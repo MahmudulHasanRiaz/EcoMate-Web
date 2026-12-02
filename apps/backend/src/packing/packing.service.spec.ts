@@ -23,7 +23,11 @@ describe('PackingService', () => {
       updateMany: jest.fn(),
     },
     packingLock: {
+      findUnique: jest.fn(),
       deleteMany: jest.fn(),
+    },
+    dispatch: {
+      count: jest.fn(),
     },
   };
 
@@ -59,12 +63,15 @@ describe('PackingService', () => {
     mockTx.order.update = mockPrisma.order.update;
     mockTx.order.updateMany = mockPrisma.order.updateMany;
     mockTx.packingLock.deleteMany = mockPrisma.packingLock.deleteMany;
+    mockTx.packingLock.findUnique = mockPrisma.packingLock.findUnique;
+    mockTx.dispatch.count.mockResolvedValue(0);
     mockTx.$queryRaw.mockResolvedValue([{ id: 'order-1', statusId: 'status-confirmed' }]);
 
     const statusMap: Record<string, { id: string; name: string }> = {
       Confirmed: { id: 'status-confirmed', name: 'Confirmed' },
       'Packing Hold': { id: 'status-hold', name: 'Packing Hold' },
       Packed: { id: 'status-packed', name: 'Packed' },
+      Cancelled: { id: 'status-cancelled', name: 'Cancelled' },
     };
     mockPrisma.orderStatus.findUnique.mockImplementation(async (args) => {
       const name = args.where.name;
@@ -996,6 +1003,79 @@ describe('PackingService', () => {
       await expect(
         service.markHold('order-1', 'packer-1', 'Missing item'),
       ).rejects.toThrow(BadRequestException);
+      expect(ordersService.updateStatus).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('cancelHeldOrder', () => {
+    const stubHeld = () => {
+      mockTx.$queryRaw.mockResolvedValue([
+        { id: 'order-1', statusId: 'status-hold' },
+      ]);
+      (prisma.packingLock.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue({
+        firstName: 'Mahmudul',
+        lastName: 'Riaz',
+      });
+      (prisma.packingLock.deleteMany as jest.Mock).mockResolvedValue({
+        count: 0,
+      });
+    };
+
+    it('delegates Packing Hold → Cancelled to OrdersService.updateStatus', async () => {
+      stubHeld();
+
+      const result = await service.cancelHeldOrder('order-1', 'packer-1');
+
+      expect(result).toEqual({ success: true, orderId: 'order-1' });
+      expect(ordersService.updateStatus).toHaveBeenCalledWith(
+        'order-1',
+        {
+          statusId: 'status-cancelled',
+          note: 'Order cancelled from packing hold.',
+        },
+        'packer-1',
+        'Mahmudul Riaz',
+        mockTx,
+      );
+      expect(mockTx.packingLock.deleteMany).toHaveBeenCalledWith({
+        where: { orderId: 'order-1' },
+      });
+    });
+
+    it('rejects when the order is no longer on Packing Hold', async () => {
+      stubHeld();
+      mockTx.$queryRaw.mockResolvedValue([
+        { id: 'order-1', statusId: 'status-packed' },
+      ]);
+
+      await expect(
+        service.cancelHeldOrder('order-1', 'packer-1'),
+      ).rejects.toThrow(BadRequestException);
+      expect(ordersService.updateStatus).not.toHaveBeenCalled();
+    });
+
+    it('rejects while another packer holds a live lock', async () => {
+      stubHeld();
+      (prisma.packingLock.findUnique as jest.Mock).mockResolvedValue({
+        orderId: 'order-1',
+        packerId: 'packer-2',
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+
+      await expect(
+        service.cancelHeldOrder('order-1', 'packer-1'),
+      ).rejects.toThrow(ConflictException);
+      expect(ordersService.updateStatus).not.toHaveBeenCalled();
+    });
+
+    it('rejects a held order with a live dispatch and points to order detail', async () => {
+      stubHeld();
+      mockTx.dispatch.count.mockResolvedValue(1);
+
+      await expect(
+        service.cancelHeldOrder('order-1', 'packer-1'),
+      ).rejects.toThrow(/live courier dispatch/);
       expect(ordersService.updateStatus).not.toHaveBeenCalled();
     });
   });

@@ -84,6 +84,21 @@ export function useMarkHold() {
   })
 }
 
+export function useCancelHeldOrder() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ orderId, note }: { orderId: string; note?: string }) =>
+      packingApi.cancelHeldOrder(orderId, note),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: PACKING_KEYS.queue })
+      queryClient.invalidateQueries({ queryKey: PACKING_KEYS.stats })
+      queryClient.invalidateQueries({ queryKey: PACKING_KEYS.history })
+      queryClient.invalidateQueries({ queryKey: ['orders'] })
+      queryClient.invalidateQueries({ queryKey: ['order', variables.orderId] })
+    },
+  })
+}
+
 export function useReleaseLock() {
   const queryClient = useQueryClient()
   return useMutation({

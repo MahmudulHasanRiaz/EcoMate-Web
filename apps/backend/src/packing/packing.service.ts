@@ -452,6 +452,16 @@ export class PackingService {
     return row.statusId;
   }
 
+  private async getPackerName(packerId: string): Promise<string> {
+    const packer = await this.prisma.userProfile.findUnique({
+      where: { id: packerId },
+      select: { firstName: true, lastName: true },
+    });
+    return packer
+      ? `${packer.firstName} ${packer.lastName}`
+      : 'System Packer';
+  }
+
   async markDone(orderId: string, packerId: string, verificationMode: string) {
     const lock = await this.prisma.packingLock.findUnique({
       where: { orderId },
@@ -468,13 +478,7 @@ export class PackingService {
     const { confirmed, hold } = await this.getPackableStatusIds();
     const allowedStatusIds = [confirmed.id, hold.id];
 
-    const packer = await this.prisma.userProfile.findUnique({
-      where: { id: packerId },
-      select: { firstName: true, lastName: true },
-    });
-    const packerName = packer
-      ? `${packer.firstName} ${packer.lastName}`
-      : 'System Packer';
+    const packerName = await this.getPackerName(packerId);
 
     // Fail fast (and with a useful message) before opening a transaction.
     await this.assertStillPackable(orderId, allowedStatusIds);
@@ -520,13 +524,7 @@ export class PackingService {
     const { confirmed, hold } = await this.getPackableStatusIds();
     const allowedStatusIds = [confirmed.id, hold.id];
 
-    const packer = await this.prisma.userProfile.findUnique({
-      where: { id: packerId },
-      select: { firstName: true, lastName: true },
-    });
-    const packerName = packer
-      ? `${packer.firstName} ${packer.lastName}`
-      : 'System Packer';
+    const packerName = await this.getPackerName(packerId);
 
     // Symmetric with markDone: without this guard a stale lock could drag an
     // already-Packed order backwards through the flow (Packed → Packing Hold is
@@ -556,6 +554,70 @@ export class PackingService {
     });
 
     return { success: true, orderId, reason, notes };
+  }
+
+  /**
+   * Cancel an order that is currently on Packing Hold.
+   *
+   * Scoped on purpose: the generic status endpoint is not open to the
+   * packing_assistant role, and widening it would let packers change any
+   * status. This path accepts exactly one move (Packing Hold → Cancelled)
+   * and delegates to OrdersService.updateStatus, so the transition gate,
+   * refund gate, dispatch eligibility, stock-reservation release and
+   * timeline all stay authoritative in one place.
+   */
+  async cancelHeldOrder(orderId: string, packerId: string, note?: string) {
+    const [holdStatus, cancelledStatus] = await Promise.all([
+      this.prisma.orderStatus.findUnique({ where: { name: 'Packing Hold' } }),
+      this.prisma.orderStatus.findUnique({ where: { name: 'Cancelled' } }),
+    ]);
+    if (!holdStatus)
+      throw new NotFoundException('Packing Hold status not found');
+    if (!cancelledStatus)
+      throw new NotFoundException('Cancelled status not found');
+
+    const packerName = await this.getPackerName(packerId);
+    const cancelNote =
+      note?.trim() || 'Order cancelled from packing hold.';
+
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockAndAssertPackable(tx, orderId, [holdStatus.id]);
+
+      // A resumed order is being packed under a live lock — cancelling it
+      // from the held list would pull it out from under that packer.
+      const lock = await tx.packingLock.findUnique({ where: { orderId } });
+      const lockIsLive =
+        lock && (!lock.expiresAt || new Date(lock.expiresAt) > new Date());
+      if (lockIsLive && lock.packerId !== packerId) {
+        throw new ConflictException(
+          'Order is being packed by another user. Ask them to finish or release it before cancelling.',
+        );
+      }
+
+      // A live dispatch must go through the order-detail dispatched-cancel
+      // flow, where the courier cancel is pushed before the DB transaction.
+      // Packing Hold orders normally have none; never push a courier call
+      // from inside this transaction.
+      const liveDispatches = await tx.dispatch.count({
+        where: { orderId, status: { not: 'CANCELLED' } },
+      });
+      if (liveDispatches > 0) {
+        throw new BadRequestException(
+          'This order has a live courier dispatch. Cancel it from the order detail page so the dispatch is cancelled with the courier first.',
+        );
+      }
+
+      await this.ordersService.updateStatus(
+        orderId,
+        { statusId: cancelledStatus.id, note: cancelNote },
+        packerId,
+        packerName,
+        tx,
+      );
+      await tx.packingLock.deleteMany({ where: { orderId } });
+    });
+
+    return { success: true, orderId };
   }
 
   async releaseLock(orderId: string, packerId: string) {

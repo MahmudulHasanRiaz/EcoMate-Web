@@ -791,6 +791,34 @@ describe('OrdersService', () => {
       });
     });
 
+    it('exposes gate-aligned transitions for staff even when DB nextStatuses drifted', async () => {
+      (prisma.order.findUnique as jest.Mock).mockResolvedValue({
+        ...mockOrder,
+        statusId: 'status-hold',
+        status: {
+          id: 'status-hold',
+          name: 'Packing Hold',
+          color: '#D97706',
+          nextStatuses: [],
+        },
+      });
+      (prisma.orderStatus as any).findMany = jest.fn().mockResolvedValue([
+        { id: 'status-packed', name: 'Packed', nextStatuses: [] },
+        { id: 'status-hold', name: 'Packing Hold', nextStatuses: [] },
+        { id: 'status-cancelled', name: 'Cancelled', nextStatuses: [] },
+      ]);
+
+      const result = await service.findOne('order-id-1', {
+        userId: 'admin-1',
+        role: 'admin',
+      });
+
+      expect(result.status.nextStatuses).toEqual([
+        'status-packed',
+        'status-cancelled',
+      ]);
+    });
+
     it('attaches a derived source to every timeline entry (staff / courier / system)', async () => {
       (prisma.order.findUnique as jest.Mock).mockResolvedValue({
         ...mockOrder,
@@ -3302,6 +3330,75 @@ describe('OrdersService', () => {
       await expect(
         service.updateStatus('order-id-1', invalidStatusDto, userId),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('allows Packing Hold → Cancelled and releases the reservation', async () => {
+      const heldOrder = {
+        ...mockOrder,
+        statusId: 'status-hold',
+        status: { id: 'status-hold', name: 'Packing Hold', nextStatuses: [] },
+      };
+      const cancelledStatus = {
+        id: 'status-cancelled',
+        name: 'Cancelled',
+        isInitial: false,
+        nextStatuses: [],
+      };
+      (prisma.order.findUnique as jest.Mock).mockResolvedValue(heldOrder);
+      (prisma.orderStatus.findUnique as jest.Mock).mockResolvedValue(
+        cancelledStatus,
+      );
+      (prisma.order.update as jest.Mock).mockResolvedValue({
+        ...heldOrder,
+        statusId: 'status-cancelled',
+        status: cancelledStatus,
+      });
+      (prisma.$transaction as jest.Mock).mockImplementation(async (cb) =>
+        cb(prisma),
+      );
+      (prisma.orderItem as any).findMany = jest.fn().mockResolvedValue([]);
+      (prisma.orderItem as any).update = jest.fn().mockResolvedValue({});
+
+      const result = await service.updateStatus(
+        'order-id-1',
+        { statusId: 'status-cancelled', note: 'Cancelled from packing hold' },
+        userId,
+      );
+
+      expect(result.statusId).toBe('status-cancelled');
+      const cancelReturnStock = module.get<CancelReturnStockService>(
+        CancelReturnStockService,
+      );
+      expect(cancelReturnStock.releaseForCancellation).toHaveBeenCalledWith(
+        expect.objectContaining({ orderId: 'order-id-1' }),
+      );
+    });
+
+    it('blocks Packing Hold → Cancelled while money is still out', async () => {
+      (prisma.order.findUnique as jest.Mock).mockResolvedValue({
+        ...mockOrder,
+        statusId: 'status-hold',
+        status: { id: 'status-hold', name: 'Packing Hold' },
+      });
+      (prisma.orderStatus.findUnique as jest.Mock).mockResolvedValue({
+        id: 'status-cancelled',
+        name: 'Cancelled',
+      });
+      (prisma.payment.aggregate as jest.Mock).mockResolvedValue({
+        _sum: { amount: 1500 },
+      });
+      (prisma.refund.aggregate as jest.Mock).mockResolvedValue({
+        _sum: { amount: 0 },
+      });
+
+      await expect(
+        service.updateStatus(
+          'order-id-1',
+          { statusId: 'status-cancelled' },
+          userId,
+        ),
+      ).rejects.toThrow(/outstanding paid balance/);
+      expect(prisma.order.update).not.toHaveBeenCalled();
     });
 
     it('allows Pending → Recall (call-center pre-confirmation)', async () => {

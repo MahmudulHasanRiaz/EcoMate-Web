@@ -39,6 +39,11 @@ export const packingApi = {
   markHold: (id: string, data: HoldFormData) =>
     apiClient.post(`/packing/queue/${id}/hold`, data).then((r) => r.data),
 
+  cancelHeldOrder: (id: string, note?: string) =>
+    apiClient
+      .post(`/packing/queue/${id}/cancel`, { note })
+      .then((r) => r.data),
+
   releaseLock: (id: string) =>
     apiClient.delete(`/packing/queue/${id}/lock`).then((r) => r.data),
 

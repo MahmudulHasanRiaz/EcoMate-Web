@@ -134,6 +134,61 @@ describe('Orders row actions and bulk assignment', () => {
     })
   })
 
+  it('offers Cancelled in the row status select for a Packing Hold order', async () => {
+    const statuses = [
+      { id: 's-packed', name: 'Packed', color: '#059669', nextStatuses: [] },
+      { id: 's-hold', name: 'Packing Hold', color: '#D97706', nextStatuses: [] },
+      { id: 's-cancelled', name: 'Cancelled', color: '#EF4444', nextStatuses: [] },
+    ]
+    const heldOrder = {
+      ...mockOrder,
+      statusId: 's-hold',
+      // Backend-derived payload ids (gate-aligned) even though the
+      // status-list row above is stale.
+      status: {
+        id: 's-hold',
+        name: 'Packing Hold',
+        color: '#D97706',
+        nextStatuses: ['s-packed', 's-cancelled'],
+      },
+    }
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/order-statuses') return Promise.resolve({ data: statuses })
+      if (url === '/orders')
+        return Promise.resolve({
+          data: {
+            data: [heldOrder],
+            meta: { total: 1, page: 1, perPage: 10, totalPages: 1 },
+          },
+        })
+      if (url === '/orders/staff/list') return Promise.resolve({ data: staff })
+      if (url === '/couriers/credentials') return Promise.resolve({ data: [] })
+      return Promise.reject(new Error('Unexpected URL: ' + url))
+    })
+
+    const { container, getByText } = await renderOrders()
+    await expect.element(getByText('#ORD-001')).toBeInTheDocument()
+
+    const trigger = Array.from(container.querySelectorAll('button')).find((b) =>
+      (b.textContent || '').includes('Packing Hold'),
+    )
+    expect(trigger).toBeTruthy()
+    await act(async () => {
+      trigger!.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse', cancelable: true }),
+      )
+      trigger!.click()
+    })
+
+    await vi.waitFor(() => {
+      const options = Array.from(document.body.querySelectorAll('[role="option"]')).map(
+        (el) => el.textContent || '',
+      )
+      expect(options.some((t) => t.includes('Cancelled'))).toBe(true)
+      expect(options.some((t) => t.includes('Packed'))).toBe(true)
+    })
+  })
+
   it('bulk-bar Unassign posts assignedToId null (no "unassigned" string leak)', async () => {
     mockSuccessfulAPIs()
     const { container, getByText } = await renderOrders()
