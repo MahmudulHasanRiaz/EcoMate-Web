@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CacheService } from '../cache/cache.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveRevalidationSecret } from './revalidation-secret';
 
 /**
  * "Purge all cache" — the manual escape hatch for stale devices
@@ -24,8 +25,10 @@ import { PrismaService } from '../prisma/prisma.service';
  *     server-side env, never in the client bundle, never logged. When
  *     unset the layer reports `not_configured` with the owner-side step.
  *  3. storefront — POST the storefront's /api/revalidate (tags products,
- *     config) with the shared REVALIDATION_SECRET. When unset the layer
- *     reports `not_configured`.
+ *     config) with the effective revalidation secret: explicit
+ *     REVALIDATION_SECRET when set, otherwise the per-stack generated
+ *     secret persisted on the shared revalidation volume. When neither
+ *     is available the layer reports `not_configured`.
  *  4. versionBump — upserts SystemSetting `cache_version` to a strictly
  *     increasing value. Runs LAST and always: a failure in another layer
  *     must never stop the bump. A bump failure itself is reported as a
@@ -344,14 +347,15 @@ export class CachePurgeService {
     tags: readonly string[] = ['products', 'config'],
   ): Promise<PurgeLayerResult> {
     const url = storefrontUrl ?? (await this.resolveStorefrontUrl());
-    const secret = process.env['REVALIDATION_SECRET'];
+    const resolvedSecret = resolveRevalidationSecret();
+    const secret = resolvedSecret.secret;
     if (!secret) {
       return {
         status: 'not_configured',
         detail:
-          'Storefront revalidation is not configured — set ' +
-          'REVALIDATION_SECRET (same value on the backend and the ' +
-          'storefront). The storefront page cache was NOT revalidated.',
+          resolvedSecret.detail ??
+          'Storefront revalidation is not configured. The storefront ' +
+            'page cache was NOT revalidated.',
       };
     }
     try {

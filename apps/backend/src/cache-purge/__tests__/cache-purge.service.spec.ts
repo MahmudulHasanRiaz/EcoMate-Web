@@ -1,5 +1,8 @@
 import { CachePurgeService } from '../cache-purge.service';
 import { CacheService } from '../../cache/cache.service';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 
 /**
  * Cache-purge service tests (P0 stale-bundle round, 2026-11-12).
@@ -45,6 +48,7 @@ describe('CachePurgeService', () => {
     delete process.env['CLOUDFLARE_API_TOKEN'];
     delete process.env['CLOUDFLARE_ZONE_ID'];
     delete process.env['REVALIDATION_SECRET'];
+    delete process.env['REVALIDATION_SECRET_FILE'];
     delete process.env['STOREFRONT_URL'];
     delete process.env['CLIENT_DOMAIN'];
     versionCounter = 1000;
@@ -202,6 +206,69 @@ describe('CachePurgeService', () => {
     expect(result.layers.storefront.status).toBe('not_configured');
     expect(result.layers.storefront.detail).toContain('REVALIDATION_SECRET');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('auto-generates and persists a secret file when env is absent, then reuses it', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'revalidation-secret-'));
+    const file = path.join(dir, 'revalidation.secret');
+    process.env['REVALIDATION_SECRET_FILE'] = file;
+    const { calls } = mockFetchOnce([
+      { ok: true, status: 200, body: { revalidated: true } },
+      { ok: true, status: 200, body: { revalidated: true } },
+    ]);
+
+    const first = await service.revalidateStorefront('https://shop.example.com');
+    const persisted = fs.readFileSync(file, 'utf8').trim();
+    const second = await service.revalidateStorefront('https://shop.example.com');
+
+    expect(first.status).toBe('purged');
+    expect(second.status).toBe('purged');
+    expect(persisted).toHaveLength(64);
+    expect(calls[0].init.headers['x-revalidation-secret']).toBe(persisted);
+    expect(calls[1].init.headers['x-revalidation-secret']).toBe(persisted);
+    expect(fs.readFileSync(file, 'utf8').trim()).toBe(persisted);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('falls back to the persisted secret after env is removed', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'revalidation-secret-'));
+    const file = path.join(dir, 'revalidation.secret');
+    const persisted = 'persisted-secret-value-with-enough-length';
+    fs.writeFileSync(file, persisted);
+    process.env['REVALIDATION_SECRET_FILE'] = file;
+    process.env['REVALIDATION_SECRET'] = 'env-secret-value';
+    const { calls } = mockFetchOnce([
+      { ok: true, status: 200, body: { revalidated: true } },
+      { ok: true, status: 200, body: { revalidated: true } },
+    ]);
+
+    await service.revalidateStorefront('https://shop.example.com');
+    delete process.env['REVALIDATION_SECRET'];
+    const afterRemoval = await service.revalidateStorefront(
+      'https://shop.example.com',
+    );
+
+    expect(calls[0].init.headers['x-revalidation-secret']).toBe(
+      'env-secret-value',
+    );
+    expect(afterRemoval.status).toBe('purged');
+    expect(calls[1].init.headers['x-revalidation-secret']).toBe(persisted);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('reports not_configured when the secret file cannot be created', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'revalidation-secret-'));
+    process.env['REVALIDATION_SECRET_FILE'] = dir;
+    const { fetchMock } = mockFetchOnce([]);
+
+    const result = await service.revalidateStorefront(
+      'https://shop.example.com',
+    );
+
+    expect(result.status).toBe('not_configured');
+    expect(result.detail).toContain('generated secret file');
+    expect(fetchMock).not.toHaveBeenCalled();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('reports a storefront fetch failure as failed and keeps going', async () => {

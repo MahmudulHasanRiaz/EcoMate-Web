@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 
 vi.mock('next/cache', () => ({
   revalidateTag: vi.fn(),
@@ -31,14 +34,68 @@ describe('POST /api/revalidate (P4)', () => {
 
   afterEach(() => {
     delete process.env.REVALIDATION_SECRET;
+    delete process.env.REVALIDATION_SECRET_FILE;
     vi.restoreAllMocks();
   });
 
   it('is disabled (401, no revalidation) when REVALIDATION_SECRET is unset', async () => {
     delete process.env.REVALIDATION_SECRET;
+    delete process.env.REVALIDATION_SECRET_FILE;
     const res = await POST(makeRequest({ secret: SECRET, body: { tags: ['products'] } }));
     expect(res.status).toBe(401);
     expect(mockedRevalidateTag).not.toHaveBeenCalled();
+  });
+
+  it('accepts the generated secret file when env is absent', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'revalidation-route-'));
+    const file = path.join(dir, 'revalidation.secret');
+    const fileSecret = 'generated-file-secret-with-enough-length';
+    fs.writeFileSync(file, fileSecret);
+    delete process.env.REVALIDATION_SECRET;
+    process.env.REVALIDATION_SECRET_FILE = file;
+
+    const res = await POST(makeRequest({ secret: fileSecret, body: { tags: ['products'] } }));
+
+    expect(res.status).toBe(200);
+    expect(mockedRevalidateTag).toHaveBeenCalledWith('products', { expire: 0 });
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('falls back to the generated secret file after env is removed', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'revalidation-route-'));
+    const file = path.join(dir, 'revalidation.secret');
+    const fileSecret = 'generated-file-secret-with-enough-length';
+    fs.writeFileSync(file, fileSecret);
+    process.env.REVALIDATION_SECRET_FILE = file;
+    process.env.REVALIDATION_SECRET = SECRET;
+
+    const envRes = await POST(makeRequest({ secret: fileSecret, body: { tags: ['products'] } }));
+    expect(envRes.status).toBe(401);
+
+    delete process.env.REVALIDATION_SECRET;
+    const fallbackRes = await POST(makeRequest({ secret: fileSecret, body: { tags: ['products'] } }));
+
+    expect(fallbackRes.status).toBe(200);
+    expect(mockedRevalidateTag).toHaveBeenCalledWith('products', { expire: 0 });
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('picks up a secret file created after boot', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'revalidation-route-'));
+    const file = path.join(dir, 'revalidation.secret');
+    const fileSecret = 'generated-file-secret-with-enough-length';
+    delete process.env.REVALIDATION_SECRET;
+    process.env.REVALIDATION_SECRET_FILE = file;
+
+    const before = await POST(makeRequest({ secret: fileSecret, body: { tags: ['products'] } }));
+    expect(before.status).toBe(401);
+
+    fs.writeFileSync(file, fileSecret);
+    const after = await POST(makeRequest({ secret: fileSecret, body: { tags: ['products'] } }));
+
+    expect(after.status).toBe(200);
+    expect(mockedRevalidateTag).toHaveBeenCalledWith('products', { expire: 0 });
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('rejects a wrong secret with 401 and does not revalidate', async () => {
