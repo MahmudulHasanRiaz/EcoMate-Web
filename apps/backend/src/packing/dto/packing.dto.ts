@@ -17,6 +17,12 @@ export class HoldOrderDto {
   notes?: string;
 }
 
+export class CancelHeldOrderDto {
+  @IsOptional()
+  @IsString()
+  note?: string;
+}
+
 export class PackingQueueQueryDto {
   @IsOptional()
   @IsString()

@@ -12,6 +12,7 @@ import { RequiresFeature } from '@ecomate/feature-flags';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { withCanonicalNextStatuses } from './order-transitions';
 
 @Controller('order-statuses')
 @RequiresFeature('admin_orders')
@@ -20,8 +21,13 @@ export class OrderStatusController {
 
   @Roles('superadmin', 'admin', 'employee')
   @Get()
-  findAll() {
-    return this.prisma.orderStatus.findMany({ orderBy: { sortOrder: 'asc' } });
+  async findAll() {
+    const rows = await this.prisma.orderStatus.findMany({
+      orderBy: { sortOrder: 'asc' },
+    });
+    // Canonical statuses report the transitions the runtime gate enforces;
+    // the DB row remains the record for unknown/custom statuses.
+    return rows.map((row) => withCanonicalNextStatuses(row, rows));
   }
 
   @Permissions('edit_orders')
@@ -43,6 +49,13 @@ export class OrderStatusController {
       }
     }
 
-    return this.prisma.orderStatus.update({ where: { id }, data: dto as any });
+    const updated = await this.prisma.orderStatus.update({
+      where: { id },
+      data: dto as any,
+    });
+    const rows = await this.prisma.orderStatus.findMany({
+      orderBy: { sortOrder: 'asc' },
+    });
+    return withCanonicalNextStatuses(updated, rows);
   }
 }

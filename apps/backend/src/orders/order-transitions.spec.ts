@@ -1,4 +1,8 @@
-import { ORDER_TRANSITIONS } from './order-transitions';
+import {
+  ORDER_TRANSITIONS,
+  allowedNextStatusIdsForStatus,
+  withCanonicalNextStatuses,
+} from './order-transitions';
 
 /**
  * E (owner-locked): Recall / No Response — the call-center PRE-CONFIRMATION
@@ -97,5 +101,36 @@ describe('ORDER_TRANSITIONS — Recall / No Response (E)', () => {
         expect(from).not.toBe(to);
       }
     }
+  });
+});
+
+describe('allowedNextStatusIdsForStatus — gate-aligned payload transitions', () => {
+  const statuses = [
+    { id: 'status-packed', name: 'Packed', nextStatuses: ['status-cancelled'] },
+    { id: 'status-hold', name: 'Packing Hold', nextStatuses: [] },
+    { id: 'status-cancelled', name: 'Cancelled', nextStatuses: [] },
+    { id: 'status-custom', name: 'Custom Review', nextStatuses: ['status-packed', 'missing-id'] },
+  ];
+
+  it('offers Packing Hold → Cancelled even when the DB row is stale', () => {
+    expect(
+      allowedNextStatusIdsForStatus(statuses[1], statuses),
+    ).toEqual(['status-packed', 'status-cancelled']);
+    expect(withCanonicalNextStatuses(statuses[1], statuses).nextStatuses).toEqual([
+      'status-packed',
+      'status-cancelled',
+    ]);
+  });
+
+  it('never offers Packed → Cancelled from a stale DB row', () => {
+    expect(allowedNextStatusIdsForStatus(statuses[0], statuses)).toEqual([
+      'status-hold',
+    ]);
+  });
+
+  it('keeps configured transitions for unknown/custom statuses', () => {
+    expect(allowedNextStatusIdsForStatus(statuses[3], statuses)).toEqual([
+      'status-packed',
+    ]);
   });
 });

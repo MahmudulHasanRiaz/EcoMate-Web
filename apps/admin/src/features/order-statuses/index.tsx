@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Card, CardContent } from '@/components/ui/card'
 import { Loader2, GripVertical } from 'lucide-react'
+import { isCanonicalOrderStatus } from '@/features/orders/status-transitions'
 
 export function OrderStatusSettings() {
   const queryClient = useQueryClient()
@@ -26,8 +27,10 @@ export function OrderStatusSettings() {
 
   return (
     <div className='space-y-4'>
-      <p className='text-sm text-muted-foreground'>Click badges to toggle allowed transitions. Edit name or color inline.</p>
-      {sorted.map((s: { id: string; name: string; color: string; isInitial: boolean; isFinal: boolean; nextStatuses: string[] | null; sortOrder: number }) => (
+      <p className='text-sm text-muted-foreground'>Click badges to toggle custom allowed transitions. Canonical order transitions are system-managed. Edit name or color inline.</p>
+      {sorted.map((s: { id: string; name: string; color: string; isInitial: boolean; isFinal: boolean; nextStatuses: string[] | null; sortOrder: number }) => {
+        const canonical = isCanonicalOrderStatus(s.name)
+        return (
         <Card key={s.id}>
           <CardContent className='p-4 space-y-3'>
             <div className='flex items-center gap-3'>
@@ -43,21 +46,32 @@ export function OrderStatusSettings() {
             </div>
             <div className='pl-8'>
               <Label className='text-[10px] text-muted-foreground mb-1.5 block'>Allowed transitions →</Label>
+              {canonical && (
+                <p className='text-[11px] text-muted-foreground mb-1.5'>System-managed transitions</p>
+              )}
               <div className='flex flex-wrap gap-1'>
                 {sorted.filter((t: { id: string }) => t.id !== s.id).map((target: { id: string; name: string; color: string }) => {
                   const allowed = (Array.isArray(s.nextStatuses) ? s.nextStatuses : []).includes(target.id)
                   return (
-                    <Badge key={target.id} variant={allowed ? 'default' : 'outline'} className='cursor-pointer text-[11px] select-none' style={allowed ? { backgroundColor: target.color, color: '#fff' } : {}} onClick={() => {
-                      const next = Array.isArray(s.nextStatuses) ? [...s.nextStatuses] : []
-                      updateMut.mutate({ id: s.id, data: { nextStatuses: allowed ? next.filter(id => id !== target.id) : [...next, target.id] } })
-                    }}>{target.name}</Badge>
+                    <Badge
+                      key={target.id}
+                      variant={allowed ? 'default' : 'outline'}
+                      className={canonical ? 'cursor-not-allowed text-[11px] select-none opacity-80' : 'cursor-pointer text-[11px] select-none'}
+                      style={allowed ? { backgroundColor: target.color, color: '#fff' } : {}}
+                      title={canonical ? 'System-managed transition' : undefined}
+                      onClick={canonical ? undefined : () => {
+                        const next = Array.isArray(s.nextStatuses) ? [...s.nextStatuses] : []
+                        updateMut.mutate({ id: s.id, data: { nextStatuses: allowed ? next.filter(id => id !== target.id) : [...next, target.id] } })
+                      }}
+                    >{target.name}</Badge>
                   )
                 })}
               </div>
             </div>
           </CardContent>
         </Card>
-      ))}
+        )
+      })}
     </div>
   )
 }

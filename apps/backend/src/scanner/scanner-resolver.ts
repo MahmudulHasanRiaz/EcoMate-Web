@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DispatchPreview, OrderPreview, ResolveOutcome, ScanItemPreview } from './scanner.types';
+import { allowedNextStatusIdsForStatus } from '../orders/order-transitions';
 
 /**
  * Identifier resolution — the single backend path for EVERY scan input
@@ -173,9 +174,14 @@ export function toDispatchPreview(d: any): DispatchPreview {
 }
 
 export function toOrderPreview(o: any, statusMap: Map<string, string>): OrderPreview {
-  const next: string[] = Array.isArray(o.status?.nextStatuses)
-    ? o.status.nextStatuses
-    : [];
+  // Scanner previews offer the same gate-aligned transitions as order
+  // payloads; the DB nextStatuses row only governs custom statuses.
+  const statusRows = Array.from(statusMap.entries()).map(([id, name]) => ({
+    id,
+    name,
+    nextStatuses: id === o.status?.id ? o.status?.nextStatuses : [],
+  }));
+  const next = allowedNextStatusIdsForStatus(o.status, statusRows);
   return {
     id: o.id,
     displayId: o.displayId,

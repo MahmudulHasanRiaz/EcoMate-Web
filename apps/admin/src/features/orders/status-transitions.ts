@@ -33,6 +33,27 @@ export const ORDER_TRANSITIONS: Record<string, string[]> = {
   'Damaged': [],
 }
 
+/** Canonical statuses have code-owned transitions; custom statuses keep DB config. */
+export function isCanonicalOrderStatus(name: string): boolean {
+  return Object.prototype.hasOwnProperty.call(ORDER_TRANSITIONS, name)
+}
+
+/**
+ * Resolve the status rows a staff UI may offer for an order. The ids come
+ * from the backend order payload, which derives canonical transitions from
+ * the same map the backend gate enforces — the status list only supplies
+ * display rows (name/color), never the authority.
+ */
+export function resolveAllowedStatuses<T extends { id: string }>(
+  nextStatusIds: unknown,
+  statusList: T[],
+): T[] {
+  const ids = Array.isArray(nextStatusIds) ? nextStatusIds : []
+  return ids
+    .map((sid) => statusList.find((s) => s.id === sid))
+    .filter((s): s is T => Boolean(s))
+}
+
 export const STATUS_COLORS: Record<string, string> = {
   'Pending': '#F59E0B',
   'Payment Pending': '#F59E0B',
