@@ -1,8 +1,9 @@
 import { useEffect, useCallback, useState, useRef } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth-store'
-import { usePackingQueuePage, usePackingStats, useOpenOrder, useOrderDetail, useMarkDone, useMarkHold, usePackingHistory, useReleaseLock, useCheckOrderStatus } from './hooks'
+import { usePackingQueuePage, usePackingStats, useOpenOrder, useOrderDetail, useMarkDone, useMarkHold, useCancelHeldOrder, usePackingHistory, useReleaseLock, useCheckOrderStatus } from './hooks'
 import { HoldModal } from './HoldModal'
+import { CancelHeldOrderDialog, cancelErrorMessage, isCancelRefundBlocked } from './CancelHeldOrderDialog'
 import { Input } from '@/components/ui/input'
 import { Html5Qrcode, type CameraDevice } from 'html5-qrcode'
 import { pickDefaultCamera } from '@/features/camera/camera-controller'
@@ -87,6 +88,8 @@ export function PackingWorkspace() {
   // exist in ./types, these were `any`.)
   const [viewedPackedOrder, setViewedPackedOrder] = useState<HistoryEntry | null>(null)
   const [viewedHeldOrder, setViewedHeldOrder] = useState<QueueItem | null>(null)
+  const [cancelHeldOrder, setCancelHeldOrder] = useState<QueueItem | null>(null)
+  const [cancelBlockedReason, setCancelBlockedReason] = useState<string | null>(null)
 
   // Camera scanner states
   const [scannerActive, setScannerActive] = useState(true)
@@ -194,6 +197,7 @@ export function PackingWorkspace() {
   const orderDetail = useOrderDetail()
   const markDone = useMarkDone()
   const markHold = useMarkHold()
+  const cancelHeld = useCancelHeldOrder()
   const releaseLock = useReleaseLock()
   const checkStatus = useCheckOrderStatus()
 
@@ -525,6 +529,34 @@ export function PackingWorkspace() {
       submittingRef.current = false
     }
   }, [holdOrderId, markHold, clearChecklist])
+
+  const handleCancelHeldConfirm = useCallback(async (note?: string) => {
+    if (!cancelHeldOrder) return
+    if (submittingRef.current) return
+    submittingRef.current = true
+    setCancelBlockedReason(null)
+    try {
+      await cancelHeld.mutateAsync({ orderId: cancelHeldOrder.id, note })
+      clearChecklist(cancelHeldOrder.id)
+      if (selectedOrderId === cancelHeldOrder.id) {
+        setSelectedOrderId(null)
+        setOutOfPageOrder(null)
+        setOutOfPageCatalog(null)
+      }
+      setCancelHeldOrder(null)
+      setViewedHeldOrder(null)
+      toast.success("Order cancelled. Reserved stock released.")
+    } catch (err: unknown) {
+      const msg = cancelErrorMessage(err)
+      if (isCancelRefundBlocked(err)) {
+        setCancelBlockedReason(msg)
+      } else {
+        toast.error(msg)
+      }
+    } finally {
+      submittingRef.current = false
+    }
+  }, [cancelHeldOrder, cancelHeld, clearChecklist, selectedOrderId])
 
   // Auto-slide to the next product. The timer is tracked and cleared so a
   // pending slide can never fire against a different order (P2-2).
@@ -1471,6 +1503,15 @@ export function PackingWorkspace() {
               >
                 Close
               </button>
+              <button
+                onClick={() => {
+                  setCancelBlockedReason(null)
+                  setCancelHeldOrder(viewedHeldOrder)
+                }}
+                className="flex-1 py-2.5 bg-transparent border border-danger/50 rounded-xl text-xs font-extrabold text-danger hover:bg-danger/10 cursor-pointer"
+              >
+                Cancel Order
+              </button>
               <button 
                 onClick={() => {
                   const ordId = viewedHeldOrder.id
@@ -1491,6 +1532,27 @@ export function PackingWorkspace() {
             </div>
           </div>
         </div>
+      )}
+
+      {cancelHeldOrder && (
+        <CancelHeldOrderDialog
+          order={cancelHeldOrder}
+          onClose={() => {
+            setCancelHeldOrder(null)
+            setCancelBlockedReason(null)
+          }}
+          onConfirm={handleCancelHeldConfirm}
+          isSubmitting={cancelHeld.isPending}
+          blockedReason={cancelBlockedReason}
+          canOpenOrderDetail={currentPackerRole !== 'packing_assistant'}
+          onOpenOrderDetail={() => {
+            navigate({
+              to: '/op/orders/$id',
+              params: { id: cancelHeldOrder.id },
+              search: { action: 'cancel' },
+            })
+          }}
+        />
       )}
 
       {/* 7. Full-screen Image zoom overlay */}

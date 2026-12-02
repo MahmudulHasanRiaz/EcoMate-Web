@@ -2,7 +2,9 @@
  * The single source of truth for order-status transitions.
  *
  * Consumed by:
- *  - OrdersService (runtime transition gate)
+ *  - OrdersService (runtime transition gate + staff order payloads, so the
+ *    admin never offers a transition the gate would reject — or hides one
+ *    it would allow — because a tenant DB row drifted)
  *  - prisma/seed.ts (creates the OrderStatus.nextStatuses rows on a fresh DB
  *    ONLY — an existing installation's configured transitions are never
  *    overwritten by a reseed)
@@ -42,6 +44,53 @@ export const ORDER_TRANSITIONS: Record<string, string[]> = {
   Cancelled: ['Hold', 'Confirmed'],
   Damaged: [],
 };
+
+export interface OrderStatusTransitionRow {
+  id: string;
+  name: string;
+  nextStatuses?: unknown;
+}
+
+/**
+ * The transition ids a staff client may offer for one status.
+ *
+ * Canonical statuses derive from ORDER_TRANSITIONS — the same map the
+ * runtime gate enforces — so a stale or hand-edited DB `nextStatuses` row
+ * can neither hide Packing Hold → Cancelled nor offer Packed → Cancelled.
+ * Unknown/custom statuses keep their configured DB transitions (filtered to
+ * statuses that still exist), preserving tenant-defined lifecycles.
+ */
+export function allowedNextStatusIdsForStatus(
+  status: OrderStatusTransitionRow | null | undefined,
+  statuses: OrderStatusTransitionRow[],
+): string[] {
+  if (!status?.name) return [];
+  const rows = Array.isArray(statuses) ? statuses : [];
+  const canonicalTargets = ORDER_TRANSITIONS[status.name];
+  if (canonicalTargets) {
+    const idByName = new Map(rows.map((row) => [row.name, row.id]));
+    return canonicalTargets
+      .map((name) => idByName.get(name))
+      .filter((id): id is string => typeof id === 'string');
+  }
+  const knownIds = new Set(rows.map((row) => row.id));
+  const configured = Array.isArray(status.nextStatuses)
+    ? status.nextStatuses
+    : [];
+  return configured.filter(
+    (id): id is string => typeof id === 'string' && knownIds.has(id),
+  );
+}
+
+export function withCanonicalNextStatuses<T extends OrderStatusTransitionRow>(
+  status: T,
+  statuses: OrderStatusTransitionRow[],
+): T {
+  return {
+    ...status,
+    nextStatuses: allowedNextStatusIdsForStatus(status, statuses),
+  };
+}
 
 /**
  * Statuses in which an order's LINE ITEMS may no longer be added, changed or

@@ -11,7 +11,11 @@ import { RequiresFeature } from '@ecomate/feature-flags';
 import { PackingService } from './packing.service';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { HoldOrderDto, PackingQueueQueryDto } from './dto/packing.dto';
+import {
+  CancelHeldOrderDto,
+  HoldOrderDto,
+  PackingQueueQueryDto,
+} from './dto/packing.dto';
 
 // The `admin_packing` plan feature was declared in the license system but
 // never enforced — the workspace was reachable by role alone.
@@ -61,6 +65,15 @@ export class PackingController {
     @CurrentUser() user: any,
   ) {
     return this.svc.markHold(id, user.userId, dto.reason, dto.notes);
+  }
+  @Roles('packing_assistant', 'admin', 'superadmin')
+  @Post('queue/:id/cancel')
+  async cancelHeldOrder(
+    @Param('id') id: string,
+    @Body() dto: CancelHeldOrderDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.svc.cancelHeldOrder(id, user.userId, dto?.note);
   }
   @Roles('packing_assistant', 'admin', 'superadmin')
   @Delete('queue/:id/lock')

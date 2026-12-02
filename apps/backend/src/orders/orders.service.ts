@@ -107,6 +107,8 @@ import {
   ORDER_TRANSITIONS,
   ITEM_EDIT_BLOCKED_STATUSES,
   CUSTOMIZATION_EDIT_LOCKED_STATUSES,
+  withCanonicalNextStatuses,
+  type OrderStatusTransitionRow,
 } from './order-transitions';
 export { ORDER_TRANSITIONS };
 
@@ -724,7 +726,32 @@ export class OrdersService {
     return Array.isArray(timeline) ? timeline : [];
   }
 
-  private transformOrder(order: any) {
+  /**
+   * Status rows used to derive staff-facing allowed transitions. Best-effort:
+   * a read failure (or a unit-test mock without the delegate) leaves the raw
+   * DB transitions in place instead of breaking the order read.
+   */
+  private async loadStatusTransitionRows(): Promise<
+    OrderStatusTransitionRow[]
+  > {
+    const findMany = (this.prisma as any)?.orderStatus?.findMany;
+    if (typeof findMany !== 'function') return [];
+    try {
+      const rows = await findMany.call((this.prisma as any).orderStatus, {
+        select: { id: true, name: true, nextStatuses: true },
+        orderBy: { sortOrder: 'asc' },
+      });
+      return Array.isArray(rows) ? rows : [];
+    } catch (err) {
+      this.logger.warn(`Failed to load order status transitions: ${err}`);
+      return [];
+    }
+  }
+
+  private transformOrder(
+    order: any,
+    statusTransitionRows?: OrderStatusTransitionRow[],
+  ) {
     if (!order) return order;
     const sa = order.shippingAddress;
     const normalizedAddress =
@@ -804,8 +831,26 @@ export class OrdersService {
             : {}),
         }))
       : order.dispatches;
+    const deriveStatus = (status: any) =>
+      statusTransitionRows?.length && status?.name
+        ? withCanonicalNextStatuses(status, statusTransitionRows)
+        : status;
+    const deriveNestedOrder = (nested: any) =>
+      nested?.status ? { ...nested, status: deriveStatus(nested.status) } : nested;
     const transformed: any = {
       ...order,
+      // Order payloads expose gate-aligned transitions for canonical
+      // statuses (see order-transitions.ts); raw DB rows remain the
+      // settings record and still govern unknown/custom statuses.
+      ...(statusTransitionRows?.length && order.status?.name
+        ? { status: deriveStatus(order.status) }
+        : {}),
+      ...(statusTransitionRows?.length && order.returnOfOrder
+        ? { returnOfOrder: deriveNestedOrder(order.returnOfOrder) }
+        : {}),
+      ...(statusTransitionRows?.length && Array.isArray(order.returnOrders)
+        ? { returnOrders: order.returnOrders.map(deriveNestedOrder) }
+        : {}),
       dispatches,
       editLock,
       // Badge flags for the order list (from the _count include in findAll —
@@ -1085,8 +1130,11 @@ export class OrdersService {
       {} as Record<string, number>,
     );
 
+    const statusTransitionRows = await this.loadStatusTransitionRows();
     return {
-      data: data.map((o: any) => this.transformOrder(o)),
+      data: data.map((o: any) =>
+        this.transformOrder(o, statusTransitionRows),
+      ),
       meta: {
         total,
         page,
@@ -1132,8 +1180,11 @@ export class OrdersService {
       }),
       this.prisma.order.count({ where }),
     ]);
+    const statusTransitionRows = await this.loadStatusTransitionRows();
     return {
-      data: data.map((o: any) => this.transformOrder(o)),
+      data: data.map((o: any) =>
+        this.transformOrder(o, statusTransitionRows),
+      ),
       meta: { total, page, perPage, totalPages: Math.ceil(total / perPage) },
     };
   }
@@ -1162,7 +1213,7 @@ export class OrdersService {
     });
     if (!order || order.trashedAt)
       throw new NotFoundException('Order not found');
-    return this.transformOrder(order);
+    return this.transformOrder(order, await this.loadStatusTransitionRows());
   }
 
   async findOne(
@@ -1374,7 +1425,10 @@ export class OrdersService {
       delete (order as any).returnOfOrder;
       delete (order as any).returnOrders;
     }
-    const transformed = this.transformOrder(order);
+    const transformed = this.transformOrder(
+      order,
+      isAdmin ? await this.loadStatusTransitionRows() : undefined,
+    );
     if (!isAdmin) {
       transformed.timeline = this.toPublicTimeline(order.timeline);
     } else {
@@ -4901,6 +4955,16 @@ export class OrdersService {
       ? await statusChange(tx)
       : await this.prisma.$transaction(statusChange);
 
+    // The status-change response carries the same gate-aligned transitions
+    // as order reads, never the raw DB row.
+    const statusTransitionRows = await this.loadStatusTransitionRows();
+    if (statusTransitionRows.length && (updated as any).status?.name) {
+      (updated as any).status = withCanonicalNextStatuses(
+        (updated as any).status,
+        statusTransitionRows,
+      );
+    }
+
     this.events.emit({
       type: 'order.status_changed',
       data: {
@@ -5927,7 +5991,10 @@ export class OrdersService {
       },
       orderBy: { createdAt: 'desc' },
     });
-    return orders.map((o: any) => this.transformOrder(o));
+    const statusTransitionRows = await this.loadStatusTransitionRows();
+    return orders.map((o: any) =>
+      this.transformOrder(o, statusTransitionRows),
+    );
   }
 
   async bulkStatusChange(ids: string[], statusId: string, userId = 'system') {

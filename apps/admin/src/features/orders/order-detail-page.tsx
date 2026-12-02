@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -85,7 +85,7 @@ import {
 } from 'lucide-react'
 import { DISPATCH_STATUSES, getDispatchIdentifierLabels } from '@/features/dispatch/data/data'
 import { formatCourierDispatchToast } from '@/features/dispatch/courier-errors'
-import { STATUS_COLORS as statusColors } from '@/features/orders/status-transitions'
+import { STATUS_COLORS as statusColors, resolveAllowedStatuses } from '@/features/orders/status-transitions'
 import { countTimelineSources, filterTimeline, loadTimelineFilter, saveTimelineFilter, timelineActorBadge, type TimelineFilter } from '@/features/orders/timeline-filter'
 import { resolvePhysicalStockConfirmError, type PhysicalStockConfirmError } from '@/features/orders/physical-stock-confirm-error'
 import { PhysicalStockConfirmHelp } from '@/features/orders/components/physical-stock-confirm-help'
@@ -263,9 +263,10 @@ export interface OrderDetailPageProps {
   id: string
   backTo?: string
   backLabel?: string
+  initialAction?: 'cancel'
 }
 
-export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back' }: OrderDetailPageProps) {
+export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back', initialAction }: OrderDetailPageProps) {
   const queryClient = useQueryClient()
 
   // A live edit lock held by ANOTHER staff member makes the backend return
@@ -538,6 +539,24 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back' 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showStatusDialog, statusDialogTargetName])
 
+  // Deep-link from packing (action=cancel): open the existing Cancelled
+  // status dialog once, so the dispatch preview and refund-block handling
+  // below stay the single cancel flow. Fires only when Cancelled is an
+  // allowed transition for the loaded order.
+  const initialCancelHandledRef = useRef(false)
+  useEffect(() => {
+    if (initialAction !== 'cancel' || initialCancelHandledRef.current) return
+    if (!order || statusList.length === 0) return
+    const cancelledId = statusList.find((s: any) => s.name === 'Cancelled')?.id
+    const allowedIds = Array.isArray(order.status?.nextStatuses)
+      ? order.status.nextStatuses
+      : []
+    if (cancelledId && allowedIds.includes(cancelledId)) {
+      initialCancelHandledRef.current = true
+      setShowStatusDialog(cancelledId)
+    }
+  }, [initialAction, order, statusList])
+
   const noteMut = useMutation({
     mutationFn: ({ id, note, visibility }: { id: string; note: string; visibility: 'public' | 'private' }) => ordersApi.addNote(id, note, visibility),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['order', id] }); toast.success('Note added') },
@@ -796,7 +815,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back' 
 
   if (!order) return <div className='p-6 text-muted-foreground'>Order not found</div>
 
-  const allowedStatuses = ((order.status.nextStatuses as string[]) || []).map((sid: string) => statusList.find((s: any) => s.id === sid)).filter(Boolean)
+  const allowedStatuses = resolveAllowedStatuses(order.status.nextStatuses, statusList)
 
   // Cancel a DISPATCHED order (owner directive, 2026-10-21): the status
   // dialog must tell the staff what happens to the dispatch BEFORE they

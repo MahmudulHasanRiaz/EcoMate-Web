@@ -136,6 +136,26 @@ describe('scanner-resolver — resolveScanIdentifier', () => {
     expect(outcome.order?.allowedStatuses.map((s: any) => s.name)).toEqual([
       'Delivered',
       'Partial',
+      'Return Pending',
+    ]);
+  });
+
+  it('offers Packing Hold → Cancelled even when the DB row is stale', async () => {
+    const order = saleOrder({
+      status: { id: 'st-hold', name: 'Packing Hold', nextStatuses: [] },
+    });
+    const { prisma } = makePrismaFake({
+      orders: [order],
+      statuses: [
+        { id: 'st-packed', name: 'Packed' },
+        { id: 'st-hold', name: 'Packing Hold' },
+        { id: 'st-cancelled', name: 'Cancelled' },
+      ],
+    });
+    const outcome = await resolveScanIdentifier(prisma, 'ORD-260930-0001');
+    expect(outcome.order?.allowedStatuses.map((s: any) => s.name)).toEqual([
+      'Packed',
+      'Cancelled',
     ]);
   });
 
