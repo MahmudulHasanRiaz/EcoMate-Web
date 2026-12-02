@@ -93,7 +93,10 @@ export default async function LandingPage(props: {
   if (allProductIds.length > 0) {
     const uniqueIds = [...new Set(allProductIds)].slice(0, 12);
     try {
-      const res = await serverFetch(`/products?ids=${uniqueIds.join(",")}&isActive=true&perPage=12`);
+      const res = await serverFetch(`/products?ids=${uniqueIds.join(",")}&isActive=true&perPage=12`, {
+        revalidate: 60,
+        tags: ["products"],
+      });
       products = (res as any)?.data || [];
     } catch {}
   }

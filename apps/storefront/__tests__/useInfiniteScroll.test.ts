@@ -224,6 +224,53 @@ describe('useInfiniteScroll', () => {
   });
 });
 
+describe('useInfiniteScroll — Back-navigation restore', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+  });
+
+  it('reserves restoringCount on remount and refetches missing pages without the sentinel', async () => {
+    const persistKey = 'restore-back-test';
+    const first = setupHook({ persistKey });
+    first.fetchPage.mockResolvedValueOnce(makePage(2, 3, true));
+    act(() => triggerIntersection(true));
+    await waitFor(() => expect(first.hook.result.current.items.length).toBe(4));
+    first.hook.unmount();
+
+    // Back remount: server delivers page 1 only, but the hook knows
+    // 4 items were loaded before leaving.
+    const fetchPage = createFetch();
+    let resolveRestore!: (value: ReturnType<typeof makePage>) => void;
+    fetchPage.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveRestore = resolve; }),
+    );
+    const hook = renderHook(() =>
+      useInfiniteScroll<Item>({
+        initialItems: [{ id: 'id-1', name: 'Item 1' }],
+        initialCursor: 'cursor-after-1',
+        initialHasMore: true,
+        fetchPage,
+        getId: (item) => item.id,
+        pageSize: 3,
+        persistKey,
+      }),
+    );
+
+    expect(hook.result.current.restoringCount).toBe(3);
+    expect(hook.result.current.isRestoring).toBe(true);
+    await waitFor(() => expect(fetchPage).toHaveBeenCalledTimes(1));
+    expect(fetchPage.mock.calls[0][0]).toBe('cursor-after-1');
+
+    await act(async () => {
+      resolveRestore(makePage(2, 3, true));
+    });
+    await waitFor(() => expect(hook.result.current.items.length).toBe(4));
+    expect(hook.result.current.restoringCount).toBe(0);
+    expect(hook.result.current.isRestoring).toBe(false);
+  });
+});
+
 describe('useInfiniteScroll — new initial page (filter/search navigation in place)', () => {
   beforeEach(() => {
     vi.clearAllMocks();

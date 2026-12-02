@@ -23,6 +23,15 @@ export interface UseInfiniteScrollOpts<T> {
    * set. Callers that never change it keep the original mount-only behavior.
    */
   resetKey?: string;
+  /**
+   * Back-navigation restore identity. When set, the hook remembers how
+   * many items were loaded for this identity (module-level, same tab
+   * session only) and, after a remount with only page 1, reports
+   * `restoringCount` so the caller can reserve skeleton height while
+   * the missing pages refetch fresh. Product data itself is never
+   * persisted, so restored pages always carry current stock.
+   */
+  persistKey?: string;
 }
 
 export interface UseInfiniteScrollResult<T> {
@@ -34,7 +43,19 @@ export interface UseInfiniteScrollResult<T> {
   retry: () => void;
   loadMore: () => void;
   requiresManualLoad: boolean;
+  /** Missing restored items still to refetch after a Back remount. */
+  restoringCount: number;
+  /** True while restored pages are still missing (skeletons should reserve height). */
+  isRestoring: boolean;
 }
+
+interface PersistedScrollState {
+  count: number;
+  cursor: string | null;
+  hasMore: boolean;
+}
+
+const persistedScrollStates = new Map<string, PersistedScrollState>();
 
 interface NavigatorWithConnection extends Navigator {
   connection?: { saveData?: boolean };
@@ -67,6 +88,7 @@ export function useInfiniteScroll<T>(opts: UseInfiniteScrollOpts<T>): UseInfinit
     pageSize: _pageSize = 8,
     urlSyncKey = "after",
     resetKey,
+    persistKey,
   } = opts;
 
   const [items, setItems] = useState<T[]>(initialItems);
@@ -76,6 +98,15 @@ export function useInfiniteScroll<T>(opts: UseInfiniteScrollOpts<T>): UseInfinit
   const [error, setError] = useState<Error | null>(null);
   const [requiresManualLoad] = useState<boolean>(getSaveData());
   const [sentinelNode, setSentinelNode] = useState<HTMLElement | null>(null);
+  // Back-navigation restore target, read synchronously on mount so
+  // the first client render after Back already reserves skeleton
+  // height for the pages that were loaded before leaving. Only the
+  // loaded count/cursor are remembered — never product data.
+  const [restoreTarget, setRestoreTarget] = useState<PersistedScrollState | null>(() => {
+    if (!persistKey) return null;
+    const persisted = persistedScrollStates.get(persistKey);
+    return persisted && persisted.count > initialItems.length ? persisted : null;
+  });
 
   const seenIdsRef = useRef<Set<string>>(new Set(initialItems.map(getId)));
   const resetKeyRef = useRef<string | undefined>(resetKey);
@@ -94,6 +125,9 @@ export function useInfiniteScroll<T>(opts: UseInfiniteScrollOpts<T>): UseInfinit
     setHasMore(initialHasMore);
     setError(null);
     setIsLoading(false);
+    // A filter/search change is a new result set, not a Back restore:
+    // never resurrect the previous set's loaded height for it.
+    setRestoreTarget(null);
   }, [resetKey, initialItems, initialCursor, initialHasMore, getId]);
   const isVisibleRef = useRef<boolean>(typeof document === "undefined" || document.visibilityState === "visible");
   const manualTriggerRef = useRef<boolean>(false);
@@ -135,6 +169,43 @@ export function useInfiniteScroll<T>(opts: UseInfiniteScrollOpts<T>): UseInfinit
       setIsLoading(false);
     }
   }, [fetchPage, ingest, urlSyncKey]);
+
+  const restoreComplete =
+    !restoreTarget ||
+    items.length >= restoreTarget.count ||
+    (restoreTarget.cursor !== null && cursor === restoreTarget.cursor) ||
+    (!hasMore && !isLoading && !error);
+  const restoringCount = restoreComplete
+    ? 0
+    : Math.max(0, (restoreTarget?.count ?? 0) - items.length);
+  const isRestoring = restoringCount > 0;
+
+  // Remember the loaded depth for a later Back remount. While a
+  // restore is still missing pages, keep the deeper target instead
+  // of overwriting it with the remount's page-1 count.
+  useEffect(() => {
+    if (!persistKey) return;
+    if (restoreTarget && items.length < restoreTarget.count) {
+      persistedScrollStates.set(persistKey, restoreTarget);
+      return;
+    }
+    persistedScrollStates.set(persistKey, {
+      count: items.length,
+      cursor,
+      hasMore,
+    });
+  }, [persistKey, restoreTarget, items.length, cursor, hasMore]);
+
+  // Refetch the missing restored pages fresh, one cursor at a time,
+  // without waiting for the sentinel: after Back the shopper is
+  // already deep in the list, and the sentinel sits below the
+  // reserved skeletons. Save-data visitors keep manual loading.
+  useEffect(() => {
+    if (!isRestoring || isLoading || error || !hasMore) return;
+    if (requiresManualLoad) return;
+    if (!isVisibleRef.current) return;
+    void runFetch(cursor);
+  }, [isRestoring, isLoading, error, hasMore, requiresManualLoad, runFetch, cursor]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -205,7 +276,9 @@ export function useInfiniteScroll<T>(opts: UseInfiniteScrollOpts<T>): UseInfinit
       retry,
       loadMore,
       requiresManualLoad,
+      restoringCount,
+      isRestoring,
     }),
-    [items, isLoading, hasMore, error, sentinelRef, retry, loadMore, requiresManualLoad],
+    [items, isLoading, hasMore, error, sentinelRef, retry, loadMore, requiresManualLoad, restoringCount, isRestoring],
   );
 }

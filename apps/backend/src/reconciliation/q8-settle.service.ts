@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
+import { CacheService } from '../cache/cache.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StockReconciliationService } from '../stock/stock-reconciliation.service';
 
@@ -83,6 +84,10 @@ export class Q8SettleService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reconciliation: StockReconciliationService,
+    // Optional so unit constructions that predate freshness wiring
+    // keep working; CacheModule is global in the real app.
+    @Optional()
+    private readonly cache?: CacheService,
   ) {}
 
   /** One flagged order line holding (or having held) a managed reservation. */
@@ -453,6 +458,16 @@ export class Q8SettleService {
         scannedIcProducts: fresh.scannedIcProducts,
       };
     });
+
+    if (applied.settledUnits > 0) {
+      // Settlement moves reservedStock directly; expire the product
+      // cache so storefront availability reflects the release.
+      try {
+        await this.cache?.invalidateByPrefix('product:');
+      } catch (err) {
+        this.logger.warn(`Product cache invalidation failed: ${err}`);
+      }
+    }
 
     // Q8 re-check over the affected units (preview keys + settled keys —
     // a concurrent settle may have taken a preview unit first).

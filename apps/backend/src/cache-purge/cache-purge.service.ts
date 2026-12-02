@@ -63,6 +63,8 @@ export interface PurgeAllResult {
 
 const CLOUDFLARE_API_BASE = 'https://api.cloudflare.com/client/v4';
 const FETCH_TIMEOUT_MS = 10_000;
+const STOCK_INVALIDATION_DEBOUNCE_MS = 250;
+const STOCK_NOT_CONFIGURED_LOG_THROTTLE_MS = 5 * 60_000;
 
 function safeMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -71,11 +73,28 @@ function safeMessage(error: unknown): string {
 @Injectable()
 export class CachePurgeService {
   private readonly logger = new Logger(CachePurgeService.name);
+  private stockInvalidationTimer: ReturnType<typeof setTimeout> | null = null;
+  private stockInvalidationInFlight = false;
+  private stockInvalidationPending = false;
+  private stockInvalidationFlushPromise: Promise<void> | null = null;
+  private readonly stockInvalidationReasons = new Set<string>();
+  private lastStockNotConfiguredLogAt = 0;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
-  ) {}
+  ) {
+    // Stock/product mutations already invalidate the backend product
+    // cache. Piggyback storefront freshness on that choke point so
+    // every stock path (adjustments, reserves, order effects, purchase
+    // receives, returns, imports, reconciliation repairs) expires the
+    // storefront `products` tag without each caller wiring its own
+    // webhook. Optional chaining keeps unit-test cache doubles that
+    // predate the listener working.
+    this.cache.setProductInvalidationListener?.(() =>
+      this.scheduleStorefrontStockInvalidation('product-cache'),
+    );
+  }
 
   /** Current cache version, or null when no purge has ever run. */
   async getCacheVersion(): Promise<{ version: string | null }> {
@@ -83,6 +102,101 @@ export class CachePurgeService {
       where: { key: CACHE_VERSION_KEY },
     });
     return { version: row?.value ?? null };
+  }
+
+  /**
+   * Schedule storefront invalidation for a stock/product change.
+   *
+   * Fire-and-forget by design: the stock mutation has already
+   * committed (or is in its final invalidation step) and must never
+   * fail or block on storefront/CDN reachability. Bursts coalesce —
+   * calls inside the debounce window share one flush, and calls that
+   * arrive while a flush is running set a single pending flag that
+   * triggers exactly one follow-up flush.
+   */
+  scheduleStorefrontStockInvalidation(reason = 'stock-change'): void {
+    this.stockInvalidationReasons.add(reason);
+    if (this.stockInvalidationInFlight) {
+      this.stockInvalidationPending = true;
+      return;
+    }
+    if (this.stockInvalidationTimer) return;
+    this.stockInvalidationTimer = setTimeout(() => {
+      this.stockInvalidationTimer = null;
+      void this.flushStorefrontStockInvalidation();
+    }, STOCK_INVALIDATION_DEBOUNCE_MS);
+    // Never keep a CLI/test process alive just for a pending flush.
+    (this.stockInvalidationTimer as { unref?: () => void }).unref?.();
+  }
+
+  /**
+   * Run one coalesced stock invalidation flush now. Never throws:
+   * storefront revalidation and Cloudflare purge failures are logged
+   * and swallowed so a stock mutation can never fail on freshness
+   * plumbing. Public for tests and operational callers.
+   */
+  async flushStorefrontStockInvalidation(): Promise<void> {
+    if (this.stockInvalidationTimer) {
+      clearTimeout(this.stockInvalidationTimer);
+      this.stockInvalidationTimer = null;
+    }
+    if (this.stockInvalidationInFlight) {
+      this.stockInvalidationPending = true;
+      return this.stockInvalidationFlushPromise ?? Promise.resolve();
+    }
+
+    this.stockInvalidationInFlight = true;
+    const reasons = [...this.stockInvalidationReasons];
+    this.stockInvalidationReasons.clear();
+    this.stockInvalidationFlushPromise = (async () => {
+      try {
+        const storefront = await this.revalidateStorefront(undefined, [
+          'products',
+        ]);
+        this.logStockInvalidationResult('storefront', storefront, reasons);
+        const cloudflare = await this.purgeCloudflare();
+        this.logStockInvalidationResult('cloudflare', cloudflare, reasons);
+      } catch (error) {
+        this.logger.warn(
+          `Storefront stock invalidation failed: ${safeMessage(error)}`,
+        );
+      } finally {
+        this.stockInvalidationInFlight = false;
+        this.stockInvalidationFlushPromise = null;
+        if (this.stockInvalidationPending) {
+          this.stockInvalidationPending = false;
+          this.scheduleStorefrontStockInvalidation('pending-stock-change');
+        }
+      }
+    })();
+    return this.stockInvalidationFlushPromise;
+  }
+
+  private logStockInvalidationResult(
+    layer: 'storefront' | 'cloudflare',
+    result: PurgeLayerResult,
+    reasons: string[],
+  ): void {
+    const reasonText = reasons.length > 0 ? reasons.join(',') : 'stock-change';
+    if (result.status === 'failed') {
+      this.logger.warn(
+        `Storefront stock invalidation ${layer} failed (${reasonText}): ${result.detail}`,
+      );
+      return;
+    }
+    if (result.status === 'not_configured') {
+      const now = Date.now();
+      if (now - this.lastStockNotConfiguredLogAt >= STOCK_NOT_CONFIGURED_LOG_THROTTLE_MS) {
+        this.lastStockNotConfiguredLogAt = now;
+        this.logger.warn(
+          `Storefront stock invalidation ${layer} not configured (${reasonText}): ${result.detail}`,
+        );
+      }
+      return;
+    }
+    this.logger.debug(
+      `Storefront stock invalidation ${layer}=${result.status} (${reasonText}).`,
+    );
   }
 
   /**
@@ -227,6 +341,7 @@ export class CachePurgeService {
    */
   async revalidateStorefront(
     storefrontUrl?: string,
+    tags: readonly string[] = ['products', 'config'],
   ): Promise<PurgeLayerResult> {
     const url = storefrontUrl ?? (await this.resolveStorefrontUrl());
     const secret = process.env['REVALIDATION_SECRET'];
@@ -240,7 +355,7 @@ export class CachePurgeService {
       };
     }
     try {
-      const revalidateUrl = `${url.replace(/\/$/, '')}/api/revalidate?tags=products,config`;
+      const revalidateUrl = `${url.replace(/\/$/, '')}/api/revalidate?tags=${tags.join(',')}`;
       const res = await fetch(revalidateUrl, {
         method: 'POST',
         headers: { 'x-revalidation-secret': secret },
@@ -255,11 +370,10 @@ export class CachePurgeService {
             (text ? `: ${text.slice(0, 200)}` : '.'),
         };
       }
-      this.logger.log('Storefront revalidated (tags products,config).');
+      this.logger.log(`Storefront revalidated (tags ${tags.join(',')}).`);
       return {
         status: 'purged',
-        detail:
-          'Asked the storefront to revalidate the products and config caches.',
+        detail: `Asked the storefront to revalidate the ${tags.join(' and ')} caches.`,
       };
     } catch (error) {
       return {

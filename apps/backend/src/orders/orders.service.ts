@@ -4478,6 +4478,18 @@ export class OrdersService {
       });
     });
     await this.invalidateAnalytics();
+    if (dto.items !== undefined) {
+      // Item edits can release combo physical reservations directly
+      // inside the transaction (bypassing StockService), so expire
+      // the product cache after commit as well; its listener expires
+      // the storefront products tag. Resilient: freshness plumbing
+      // must never fail the order edit.
+      try {
+        await this.cache?.invalidateByPrefix('product:');
+      } catch (err) {
+        this.logger.warn(`Product cache invalidation failed: ${err}`);
+      }
+    }
     // Order edit changes the collectable (total/shipping/discount) — refresh
     // the post-dispatch COD alert (Feature A, resilient no-op if no dispatch).
     await this.refreshCodAlert(id);

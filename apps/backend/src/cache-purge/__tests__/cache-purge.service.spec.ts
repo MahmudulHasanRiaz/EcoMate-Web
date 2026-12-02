@@ -298,6 +298,80 @@ describe('CachePurgeService', () => {
     expect(result.layers.backendCache.status).toBe('purged');
   });
 
+  it('stock invalidation coalesces a burst into one products revalidate + one Cloudflare purge', async () => {
+    process.env['CLOUDFLARE_API_TOKEN'] = 'cf-token';
+    process.env['CLOUDFLARE_ZONE_ID'] = 'zone-1';
+    process.env['REVALIDATION_SECRET'] = 'reval-secret';
+    process.env['STOREFRONT_URL'] = 'https://shop.example.com';
+    const { fetchMock, calls } = mockFetchOnce([
+      { ok: true, status: 200, body: { revalidated: true } },
+      { ok: true, status: 200, body: { success: true, errors: [] } },
+    ]);
+
+    service.scheduleStorefrontStockInvalidation('adjustment');
+    service.scheduleStorefrontStockInvalidation('reserve');
+    service.scheduleStorefrontStockInvalidation('purchase-receive');
+    await service.flushStorefrontStockInvalidation();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(calls[0].url).toBe(
+      'https://shop.example.com/api/revalidate?tags=products',
+    );
+    expect(calls[0].init.headers['x-revalidation-secret']).toBe('reval-secret');
+    expect(calls[1].url).toBe(
+      'https://api.cloudflare.com/client/v4/zones/zone-1/purge_cache',
+    );
+  });
+
+  it('stock invalidation is a safe no-op when secrets are unset', async () => {
+    const { fetchMock } = mockFetchOnce([]);
+    service.scheduleStorefrontStockInvalidation('adjustment');
+    await expect(
+      service.flushStorefrontStockInvalidation(),
+    ).resolves.toBeUndefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('stock invalidation HTTP failure never throws', async () => {
+    process.env['REVALIDATION_SECRET'] = 'reval-secret';
+    process.env['STOREFRONT_URL'] = 'https://shop.example.com';
+    (global as any).fetch = jest.fn(async () => {
+      throw new Error('connect ECONNREFUSED');
+    });
+    service.scheduleStorefrontStockInvalidation('adjustment');
+    await expect(
+      service.flushStorefrontStockInvalidation(),
+    ).resolves.toBeUndefined();
+  });
+
+  it('registers a product-cache listener that schedules stock invalidation', async () => {
+    process.env['REVALIDATION_SECRET'] = 'reval-secret';
+    process.env['STOREFRONT_URL'] = 'https://shop.example.com';
+    const { calls } = mockFetchOnce([
+      { ok: true, status: 200, body: { revalidated: true } },
+    ]);
+    const listenerCache = {
+      clearAll: jest.fn(async () => ({
+        memoryCleared: 0,
+        redisDeleted: 0,
+        redisSkipped: 0,
+        redisAvailable: false,
+      })),
+      setProductInvalidationListener: jest.fn(),
+    };
+    const listeningService = new CachePurgeService(
+      prisma,
+      listenerCache as any,
+    );
+    expect(listenerCache.setProductInvalidationListener).toHaveBeenCalledTimes(1);
+    const listener = listenerCache.setProductInvalidationListener.mock.calls[0][0];
+    listener();
+    await listeningService.flushStorefrontStockInvalidation();
+    expect(calls[0].url).toBe(
+      'https://shop.example.com/api/revalidate?tags=products',
+    );
+  });
+
   it('getCacheVersion returns the stored version, and null when never purged', async () => {
     await expect(service.getCacheVersion()).resolves.toEqual({
       version: '1000',

@@ -118,6 +118,10 @@ export const fetchProductCardsServer = cache(async function fetchProductCardsSer
   try {
     const data = await serverFetch<any>(url, {
       revalidate: 60,
+      // Stock-bearing cards must expire with the products tag: without
+      // it, on-demand revalidation after a stock change cannot refresh
+      // homepage/PLP/related cards until the 60s window lapses.
+      tags: ["products"],
       maxRetries: 1,
       timeout: 5000,
     });
