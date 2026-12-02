@@ -33,7 +33,7 @@
     },
     "@fastify/static": {
       ".": "^10.1.2",
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "postcss": "8.5.25",
     "vitest": "4.1.12",
@@ -48,7 +48,7 @@
     "dompurify": "3.4.17",
     "deepmerge-ts": "^8.0.0",
     "multer": "2.5.0",
-    "minimatch": "^11.0.4",
+    "minimatch": "^11.0.10",
     "fastify": "5.12.6",
     "@nestjs/common": "11.2.5",
     "@nestjs/core": "11.2.5",
@@ -62,31 +62,34 @@
     "@xmldom/xmldom": "0.9.12",
     "mysql2": "3.24.4",
     "jest-config": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "jest-runtime": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "@jest/reporters": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "@nestjs/cli": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "rimraf": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "test-exclude": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "workbox-build": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.7"
     },
     "eslint": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.10"
     },
     "@eslint/config-array": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.10"
+    },
+    "@capacitor/cli": {
+      "tar": "^8.0.5"
     },
     "effect": "^3.22.1"
   },
