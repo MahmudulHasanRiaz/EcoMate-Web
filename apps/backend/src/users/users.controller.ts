@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Put,
-  Delete,
   Body,
   Param,
   Query,
@@ -20,7 +19,7 @@ import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InviteUserDto } from './dto/invite-user.dto';
-import { BulkDeleteUsersDto, BulkUpdateUsersDto } from './dto/bulk-user.dto';
+import { BulkUpdateUsersDto } from './dto/bulk-user.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 
 @Controller('users')
@@ -76,25 +75,30 @@ export class UsersController {
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: UpdateUserDto, @CurrentUser() user?: any) {
     assertCanAssignRole(user?.permissions, dto.role, getAllPermissions());
-    return this.usersService.update(id, dto);
+    return this.usersService.update(user, id, dto);
   }
 
-  @Permissions('delete_users')
-  @Delete(':id')
-  async remove(@Param('id') id: string) {
-    return this.usersService.remove(id);
+  // Staff accounts are deactivated, never hard-deleted: deactivation flips
+  // status to inactive and revokes every live session, and the account can
+  // be reactivated later. There is deliberately no DELETE route here.
+  @Permissions('edit_users')
+  @Post(':id/deactivate')
+  @HttpCode(HttpStatus.OK)
+  async deactivate(@Param('id') id: string, @CurrentUser() user?: any) {
+    return this.usersService.deactivate(user, id);
   }
 
-  @Permissions('delete_users')
-  @Post('bulk-delete')
-  async bulkDelete(@Body() dto: BulkDeleteUsersDto) {
-    return this.usersService.bulkDelete(dto.ids);
+  @Permissions('edit_users')
+  @Post(':id/reactivate')
+  @HttpCode(HttpStatus.OK)
+  async reactivate(@Param('id') id: string, @CurrentUser() user?: any) {
+    return this.usersService.reactivate(user, id);
   }
 
   @Permissions('edit_users')
   @Post('bulk-update')
-  async bulkUpdate(@Body() dto: BulkUpdateUsersDto) {
-    return this.usersService.bulkUpdateStatus(dto.ids, dto.status);
+  async bulkUpdate(@Body() dto: BulkUpdateUsersDto, @CurrentUser() user?: any) {
+    return this.usersService.bulkUpdateStatus(user, dto.ids, dto.status);
   }
 
   @Permissions('create_users')

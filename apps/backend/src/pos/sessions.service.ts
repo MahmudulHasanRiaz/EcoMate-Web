@@ -45,9 +45,18 @@ export class SessionsService {
     });
   }
 
-  async close(id: string, dto: CloseSessionDto, cashierId: string) {
+  async close(
+    id: string,
+    dto: CloseSessionDto,
+    cashierId: string,
+    actorRole?: string,
+  ) {
+    // A cashier closes only their own till. An admin/superadmin may close
+    // any open till — e.g. when the cashier was deactivated mid-shift.
+    // Deactivation itself never auto-closes a till.
+    const isAdmin = actorRole === 'admin' || actorRole === 'superadmin';
     const session = await this.prisma.posSession.findFirst({
-      where: { id, cashierId, status: 'open' },
+      where: { id, status: 'open', ...(isAdmin ? {} : { cashierId }) },
       include: { orders: { where: { paymentStatus: 'PAID' } } },
     });
     if (!session) throw new NotFoundException('Active session not found');

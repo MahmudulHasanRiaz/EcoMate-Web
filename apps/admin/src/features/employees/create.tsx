@@ -41,8 +41,13 @@ import {
   type BankAccountType,
   type EmployeeResponse,
   type EmployeeGender,
+  type BaUserSearchResult,
   GENDER_LABELS,
+  getLinkedAccess,
+  isBaUserSelectable,
+  activeManagerOptions,
 } from './api'
+import { Badge } from '@/components/ui/badge'
 
 const EMPLOYMENT_TYPES: { label: string; value: EmploymentType }[] = [
   { label: 'Full Time', value: 'full_time' },
@@ -140,16 +145,19 @@ export default function CreateEmployeePage() {
   const { data: presets } = useAccessPresetsQuery(1, '')
   const { data: departments } = useDepartmentsQuery()
   const { data: shiftPresets = [] } = useShiftPresetsQuery()
+  // Reporting managers must be active employees. Ask the API for active only
+  // and filter again client-side, so a manager who left can never be picked
+  // even if the list endpoint returns everyone.
   const { data: allEmployees } = useQuery({
-    queryKey: ['employees', 'picker'],
-    queryFn: () => employeesApi.list({ page: 1, perPage: 100 }).then((r) => r.data.data),
+    queryKey: ['employees', 'manager-picker'],
+    queryFn: () => employeesApi.list({ page: 1, perPage: 100, status: 'active' }).then((r) => r.data.data),
   })
 
   const [step, setStep] = useState<'search' | 'basics' | 'compensation' | 'bank' | 'review'>('search')
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<any[]>([])
+  const [searchResults, setSearchResults] = useState<BaUserSearchResult[]>([])
   const [searching, setSearching] = useState(false)
-  const [selectedUser, setSelectedUser] = useState<any>(null)
+  const [selectedUser, setSelectedUser] = useState<BaUserSearchResult | null>(null)
 
   const [basics, setBasics] = useState<BasicsForm>({
     joiningDate: undefined,
@@ -205,7 +213,7 @@ export default function CreateEmployeePage() {
     if (q.length < 2) return
     setSearching(true)
     try {
-      const res = await apiClient.get<{ data: any[] }>('/employees/search/ba-users', { params: { q } })
+      const res = await apiClient.get<{ data: BaUserSearchResult[] }>('/employees/search/ba-users', { params: { q } })
       setSearchResults(res.data.data)
     } catch {
       toast.error('Search failed')
@@ -348,19 +356,45 @@ export default function CreateEmployeePage() {
               </div>
               {searching && <div className='flex justify-center'><Loader2 className='animate-spin h-5 w-5' /></div>}
               <div className='space-y-2'>
-                {searchResults.map((user) => (
-                  <div
-                    key={user.id}
-                    className='flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:bg-muted/50'
-                    onClick={() => { setSelectedUser(user); setStep('basics') }}
-                  >
-                    <div>
-                      <p className='font-medium'>{user.name}</p>
-                      <p className='text-sm text-muted-foreground'>{user.email}</p>
+                {searchResults.map((user) => {
+                  // Deactivated users are excluded by the backend; if one is
+                  // returned anyway, show its access state and refuse the pick.
+                  const selectable = isBaUserSelectable(user)
+                  return (
+                    <div
+                      key={user.id}
+                      className={
+                        selectable
+                          ? 'flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:bg-muted/50'
+                          : 'flex items-center justify-between p-3 border rounded-lg opacity-60 cursor-not-allowed'
+                      }
+                      onClick={() => {
+                        if (!selectable) return
+                        setSelectedUser(user)
+                        setStep('basics')
+                      }}
+                    >
+                      <div>
+                        <p className='font-medium'>{user.name}</p>
+                        <p className='text-sm text-muted-foreground'>{user.email}</p>
+                        {user.profileStatus && (
+                          <Badge
+                            variant='secondary'
+                            className={`mt-1 ${getLinkedAccess(user.profileStatus).badgeClass}`}
+                          >
+                            {getLinkedAccess(user.profileStatus).label}
+                          </Badge>
+                        )}
+                        {!selectable && (
+                          <p className='mt-1 text-xs text-destructive'>
+                            This user is deactivated and cannot be added as an employee.
+                          </p>
+                        )}
+                      </div>
+                      <Button size='sm' disabled={!selectable}>Select</Button>
                     </div>
-                    <Button size='sm'>Select</Button>
-                  </div>
-                ))}
+                  )
+                })}
                 {!searching && searchQuery.length >= 2 && searchResults.length === 0 && (
                   <p className='text-center text-muted-foreground py-4'>No users found</p>
                 )}
@@ -380,6 +414,14 @@ export default function CreateEmployeePage() {
                   <div>
                     <p className='font-medium'>{selectedUser.name}</p>
                     <p className='text-sm text-muted-foreground'>{selectedUser.email}</p>
+                    {selectedUser.profileStatus && (
+                      <Badge
+                        variant='secondary'
+                        className={`mt-1 ${getLinkedAccess(selectedUser.profileStatus).badgeClass}`}
+                      >
+                        {getLinkedAccess(selectedUser.profileStatus).label}
+                      </Badge>
+                    )}
                   </div>
                   <Button variant='outline' size='sm' onClick={() => { setStep('search') }}>
                     <Pencil className='h-3.5 w-3.5 mr-1' /> Change
@@ -460,7 +502,7 @@ export default function CreateEmployeePage() {
                       <div className='col-span-1 sm:col-span-2 grid gap-2'>
                         <Label>Reporting Manager</Label>
                         <SearchableSelect
-                          options={(allEmployees || []).map((e: any) => ({
+                          options={activeManagerOptions(allEmployees).map((e: any) => ({
                             id: e.id,
                             label: `${e.employeeId} · ${e.betterAuthUser?.name || '—'}`,
                           }))}

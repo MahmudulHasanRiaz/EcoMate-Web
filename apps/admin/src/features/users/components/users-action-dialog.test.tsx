@@ -10,8 +10,8 @@ vi.mock('../hooks', () => ({
   useUserMutations: () => ({
     createUser: { mutate: vi.fn() },
     updateUser: { mutate: vi.fn() },
-    deleteUser: { mutate: vi.fn() },
-    bulkDeleteUsers: { mutate: vi.fn() },
+    deactivateUser: { mutate: vi.fn() },
+    reactivateUser: { mutate: vi.fn() },
     bulkUpdateUsers: { mutate: vi.fn() },
   }),
 }))

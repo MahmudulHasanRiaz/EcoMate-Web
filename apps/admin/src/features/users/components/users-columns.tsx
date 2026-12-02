@@ -1,4 +1,5 @@
 import { type ColumnDef } from '@tanstack/react-table'
+import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -6,6 +7,8 @@ import { DataTableColumnHeader } from '@/components/data-table'
 import { LongText } from '@/components/long-text'
 import { callTypes, roles } from '../data/data'
 import { type UserResponse } from '../api'
+import { statusLabel } from '../user-status'
+import { USER_ROLE_LABELS } from '../constants'
 import { DataTableRowActions } from './data-table-row-actions'
 
 export const usersColumns: ColumnDef<UserResponse>[] = [
@@ -42,7 +45,13 @@ export const usersColumns: ColumnDef<UserResponse>[] = [
       <DataTableColumnHeader column={column} title='Username' />
     ),
     cell: ({ row }) => (
-      <LongText className='max-w-36 ps-3'>{row.getValue('username')}</LongText>
+      <Link
+        to='/mon/users/$id'
+        params={{ id: row.original.id }}
+        className='hover:underline'
+      >
+        <LongText className='max-w-36 ps-3'>{row.getValue('username')}</LongText>
+      </Link>
     ),
     meta: {
       className: cn(
@@ -91,8 +100,8 @@ export const usersColumns: ColumnDef<UserResponse>[] = [
       const badgeColor = callTypes.get(status as any)
       return (
         <div className='flex space-x-2'>
-          <Badge variant='outline' className={cn('capitalize', badgeColor)}>
-            {row.getValue('status')}
+          <Badge variant='outline' className={cn(badgeColor)}>
+            {statusLabel(status)}
           </Badge>
         </div>
       )
@@ -121,7 +130,7 @@ export const usersColumns: ColumnDef<UserResponse>[] = [
           {userType.icon && (
             <userType.icon size={16} className='text-muted-foreground' />
           )}
-          <span className='text-sm capitalize'>{row.getValue('role')}</span>
+          <span className='text-sm'>{USER_ROLE_LABELS[role] ?? role}</span>
         </div>
       )
     },

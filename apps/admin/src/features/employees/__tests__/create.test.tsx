@@ -220,6 +220,56 @@ describe('CreateEmployeePage — G-15 nested create flow', () => {
     })
   })
 
+  it('requests active employees only for the reporting-manager picker', async () => {
+    await wrap(<CreateEmployeePage />)
+    await vi.waitFor(
+      () => {
+        const calls = mockGet.mock.calls.filter(([url]: [string]) => url === '/employees')
+        expect(calls.some(([, c]: [string, any]) => c?.params?.status === 'active')).toBe(true)
+      },
+      { timeout: 2000, interval: 50 },
+    )
+  })
+
+  it('refuses a deactivated user returned by BA search', async () => {
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/employees/search/ba-users') {
+        return Promise.resolve({
+          data: {
+            data: [
+              { id: 'u2', name: 'Inactive Ivan', email: 'ivan@ecomate.com', role: 'employee', profileStatus: 'inactive' },
+              { id: 'u1', name: 'John Doe', email: 'john@ecomate.com', role: 'employee', profileStatus: 'active' },
+            ],
+          },
+        })
+      }
+      if (url === '/employees') {
+        return Promise.resolve({ data: { data: [], meta: { total: 0, page: 1, perPage: 100, totalPages: 0 } } })
+      }
+      if (url === '/designations') return Promise.resolve({ data: [] })
+      if (url === '/access-presets') return Promise.resolve({ data: { data: [], meta: {} } })
+      if (url === '/departments') return Promise.resolve({ data: { data: [], meta: {} } })
+      if (url === '/hr/shifts' || url === '/hr/shifts/presets') return Promise.resolve({ data: [] })
+      return Promise.resolve({ data: {} })
+    })
+
+    const { getByText } = await wrap(<CreateEmployeePage />)
+    await userEvent.type(document.body.querySelector('input')!, 'ivan')
+
+    await expect.element(getByText('Access inactive')).toBeInTheDocument()
+    await expect.element(getByText(/cannot be added as an employee/)).toBeInTheDocument()
+
+    const selectButtons = Array.from(document.querySelectorAll('button')).filter(
+      (b) => b.textContent === 'Select',
+    )
+    expect(selectButtons).toHaveLength(2)
+    expect(selectButtons[0].disabled).toBe(true)
+    expect(selectButtons[1].disabled).toBe(false)
+
+    selectButtons[0].click()
+    expect(document.body.textContent).not.toContain('Step 2 — User & Basics')
+  })
+
   it('sends rotation items under the DTO field name shiftPresetId', async () => {
     // This mode used to send `presetId`, which the global whitelist pipe strips,
     // so `shiftPresetId` arrived undefined and the server rejected the request

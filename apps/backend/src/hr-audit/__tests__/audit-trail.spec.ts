@@ -136,6 +136,13 @@ describe('G-19/G-05/G-20 — HR audit trail (actor fields)', () => {
         employee: { update: jest.fn().mockResolvedValue({}) },
         employmentHistory: { createMany: jest.fn().mockResolvedValue({ count: 0 }) },
         leaveRequest: { update: jest.fn().mockResolvedValue({ id: 'lr1' }) },
+        userProfile: {
+          findUnique: jest.fn().mockResolvedValue({ id: 'profile-1', role: 'employee', status: 'active' }),
+          update: jest.fn().mockResolvedValue({}),
+          count: jest.fn().mockResolvedValue(1),
+        },
+        refreshToken: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        betterAuthSession: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       };
       return fn(txMock);
     });

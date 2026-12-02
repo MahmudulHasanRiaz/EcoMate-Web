@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   AttendanceMethod,
@@ -22,6 +23,15 @@ import { assertNoEscalation } from '../common/permissions/no-escalation';
 import { sanitizePermissions } from '../common/permissions/effective-permissions';
 
 const TERMINAL_STATUSES: EmployeeStatus[] = ['terminated', 'resigned'];
+
+// Employee statuses that revoke login access on the linked UserProfile.
+// `active` restores access; `on_leave` leaves access untouched.
+const ACCESS_REMOVING_STATUSES: EmployeeStatus[] = [
+  'terminated',
+  'resigned',
+  'inactive',
+  'suspended',
+];
 
 const EMPLOYEE_STATUS_TRANSITIONS: Record<EmployeeStatus, EmployeeStatus[]> = {
   active: ['inactive', 'on_leave', 'suspended', 'terminated', 'resigned'],
@@ -185,6 +195,144 @@ export class EmployeesService {
     return preset?.id;
   }
 
+  /**
+   * Attach the linked UserProfile status inside `betterAuthUser` as
+   * `profileStatus` (null when the login has no profile — legacy BA-only
+   * accounts). Returns a shallow copy; rows without a betterAuthUser object
+   * are returned untouched.
+   */
+  private withProfileStatus<T extends { betterAuthUser?: any }>(
+    employee: T,
+    profileStatus: string | null,
+  ): T {
+    if (!employee?.betterAuthUser) return employee;
+    return {
+      ...employee,
+      betterAuthUser: { ...employee.betterAuthUser, profileStatus },
+    };
+  }
+
+  private async attachProfileStatus<T extends { betterAuthUser?: any }>(
+    employee: T,
+  ): Promise<T> {
+    const baId = employee?.betterAuthUser?.id;
+    if (!baId) return employee;
+    const profile = await this.prisma.userProfile.findUnique({
+      where: { betterAuthUserId: baId },
+      select: { status: true },
+    });
+    return this.withProfileStatus(employee, profile?.status ?? null);
+  }
+
+  private async attachProfileStatuses<T extends { betterAuthUser?: any }>(
+    employees: T[],
+  ): Promise<T[]> {
+    const baIds = employees
+      .map((e) => e?.betterAuthUser?.id)
+      .filter((id): id is string => !!id);
+    if (baIds.length === 0) return employees;
+    const profiles = await this.prisma.userProfile.findMany({
+      where: { betterAuthUserId: { in: baIds } },
+      select: { betterAuthUserId: true, status: true },
+    });
+    const statusByBaId = new Map(
+      profiles.map((p) => [p.betterAuthUserId, p.status as string]),
+    );
+    return employees.map((e) =>
+      this.withProfileStatus(
+        e,
+        statusByBaId.get(e.betterAuthUser?.id) ?? null,
+      ),
+    );
+  }
+
+  private async resolveActorRole(
+    tx: Prisma.TransactionClient,
+    actorId?: string,
+  ): Promise<string | undefined> {
+    if (!actorId) return undefined;
+    const actor = await tx.userProfile.findUnique({
+      where: { id: actorId },
+      select: { role: true },
+    });
+    return actor?.role;
+  }
+
+  /**
+   * Keep the linked login's access in step with an employee status change.
+   * Runs inside the update transaction, before the employee row is written,
+   * so a guard failure rolls the whole update back. Returns the profile
+   * status after the sync (null when no profile is linked).
+   */
+  private async syncLinkedProfileAccess(
+    tx: Prisma.TransactionClient,
+    newStatus: EmployeeStatus,
+    betterAuthUserId: string,
+    actorId?: string,
+  ): Promise<string | null> {
+    const profile = await tx.userProfile.findUnique({
+      where: { betterAuthUserId },
+      select: { id: true, role: true, status: true },
+    });
+
+    if (ACCESS_REMOVING_STATUSES.includes(newStatus)) {
+      if (profile && profile.status !== 'inactive') {
+        if (actorId && profile.id === actorId) {
+          throw new ForbiddenException(
+            'You cannot deactivate your own account.',
+          );
+        }
+        const actorRole = await this.resolveActorRole(tx, actorId);
+        if (profile.role === 'superadmin' && actorRole !== 'superadmin') {
+          throw new ForbiddenException(
+            'Only a superadmin can deactivate a superadmin account.',
+          );
+        }
+        if (profile.role === 'superadmin' && profile.status === 'active') {
+          const activeSuperadmins = await tx.userProfile.count({
+            where: { role: 'superadmin', status: 'active' },
+          });
+          if (activeSuperadmins <= 1) {
+            throw new ForbiddenException(
+              'Cannot deactivate the last active superadmin.',
+            );
+          }
+        }
+        await tx.userProfile.update({
+          where: { id: profile.id },
+          data: { status: 'inactive' },
+        });
+        await tx.refreshToken.deleteMany({ where: { userId: profile.id } });
+      }
+      // Purge Better Auth sessions even when no profile is linked (legacy
+      // BA-only employee) or the profile was already inactive.
+      await tx.betterAuthSession.deleteMany({
+        where: { userId: betterAuthUserId },
+      });
+      return profile ? 'inactive' : null;
+    }
+
+    if (newStatus === 'active') {
+      if (!profile) return null;
+      if (profile.role === 'superadmin') {
+        const actorRole = await this.resolveActorRole(tx, actorId);
+        if (actorRole !== 'superadmin') {
+          throw new ForbiddenException(
+            'Only a superadmin can reactivate a superadmin account.',
+          );
+        }
+      }
+      await tx.userProfile.update({
+        where: { id: profile.id },
+        data: { status: 'active', lockoutUntil: null, failedLoginAttempts: 0 },
+      });
+      return 'active';
+    }
+
+    // on_leave: no access change.
+    return profile?.status ?? null;
+  }
+
   async findAll(query: EmployeeListQuery = {}) {
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 20;
@@ -258,7 +406,7 @@ export class EmployeesService {
     ]);
 
     return {
-      data,
+      data: await this.attachProfileStatuses(data),
       meta: { total, page, perPage, totalPages: Math.ceil(total / perPage) },
     };
   }
@@ -269,7 +417,7 @@ export class EmployeesService {
       include: EMPLOYEE_DETAIL_INCLUDE,
     });
     if (!employee) throw new NotFoundException('Employee not found');
-    return employee;
+    return this.attachProfileStatus(employee);
   }
 
   // AttendanceSettings (id='global') declares which attendanceMethod values
@@ -583,7 +731,7 @@ export class EmployeesService {
       // the cashier role instead of the preset HR chose.
       const profile = await tx.userProfile.findUnique({
         where: { betterAuthUserId: dto.betterAuthUserId },
-        select: { id: true, role: true },
+        select: { id: true, role: true, status: true },
       });
 
       const ROLE_EXEMPT_FROM_HIRE_DEMOTION = new Set(['admin', 'superadmin']);
@@ -609,11 +757,14 @@ export class EmployeesService {
         });
       }
 
-      return {
-        ...employee,
-        bankAccounts: dto.bankAccount ? [createdBank] : [],
-        salaryStructures: dto.salaryStructure ? [createdStructure] : [],
-      } as any;
+      return this.withProfileStatus(
+        {
+          ...employee,
+          bankAccounts: dto.bankAccount ? [createdBank] : [],
+          salaryStructures: dto.salaryStructure ? [createdStructure] : [],
+        } as any,
+        profile?.status ?? null,
+      );
     });
   }
 
@@ -847,6 +998,22 @@ export class EmployeesService {
         updateData.exitReason = null;
       }
 
+      // Sync the linked login's access with the status change before any
+      // write, so a guard failure (self / superadmin / last superadmin)
+      // rolls the whole update back. The status history row below remains
+      // the audit trail for the change.
+      let responseProfileStatus: string | null = null;
+      let profileStatusResolved = false;
+      if (dto.status !== undefined && dto.status !== current.status) {
+        responseProfileStatus = await this.syncLinkedProfileAccess(
+          tx,
+          dto.status,
+          current.betterAuthUserId,
+          actorId,
+        );
+        profileStatusResolved = true;
+      }
+
       const employee = await tx.employee.update({
         where: { id },
         data: updateData,
@@ -1010,7 +1177,15 @@ export class EmployeesService {
         await tx.employmentHistory.createMany({ data: historyRows });
       }
 
-      return employee;
+      if (!profileStatusResolved) {
+        const profile = await tx.userProfile.findUnique({
+          where: { betterAuthUserId: current.betterAuthUserId },
+          select: { status: true },
+        });
+        responseProfileStatus = profile?.status ?? null;
+      }
+
+      return this.withProfileStatus(employee, responseProfileStatus);
     });
 
     // HR-only custom access (owner Q3): additions widen the preset,
@@ -1294,6 +1469,16 @@ export class EmployeesService {
   }
 
   async searchBaUsers(query: string) {
+    // A deactivated login must not be pickable for a new hire. BA users with
+    // no linked profile (legacy/social) remain eligible.
+    const inactiveProfiles = await this.prisma.userProfile.findMany({
+      where: { status: { not: 'active' } },
+      select: { betterAuthUserId: true },
+    });
+    const excludedIds = inactiveProfiles
+      .map((p) => p.betterAuthUserId)
+      .filter((id): id is string => !!id);
+
     const users = await baPrisma.betterAuthUser.findMany({
       where: {
         OR: [
@@ -1301,12 +1486,30 @@ export class EmployeesService {
           { email: { contains: query, mode: 'insensitive' } },
         ],
         employee: null,
+        ...(excludedIds.length > 0 ? { id: { notIn: excludedIds } } : {}),
       },
       take: 20,
       orderBy: { name: 'asc' },
       select: { id: true, name: true, email: true, role: true },
     });
-    return { data: users };
+
+    const profiles =
+      users.length > 0
+        ? await this.prisma.userProfile.findMany({
+            where: { betterAuthUserId: { in: users.map((u) => u.id) } },
+            select: { betterAuthUserId: true, status: true },
+          })
+        : [];
+    const statusByBaId = new Map(
+      profiles.map((p) => [p.betterAuthUserId, p.status as string]),
+    );
+
+    return {
+      data: users.map((u) => ({
+        ...u,
+        profileStatus: statusByBaId.get(u.id) ?? null,
+      })),
+    };
   }
 
   private dateStr() {

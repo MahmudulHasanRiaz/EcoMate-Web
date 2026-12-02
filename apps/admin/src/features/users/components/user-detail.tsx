@@ -1,7 +1,16 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Loader2, ArrowLeft, Shield, UserCheck, Users, CreditCard, Mail, Calendar, Clock, Activity } from 'lucide-react'
+import { Loader2, ArrowLeft, Shield, UserCheck, UserX, Users, CreditCard, Mail, Calendar, Clock, Activity } from 'lucide-react'
 import { usersApi } from '../api'
+import { useAuthStore } from '@/stores/auth-store'
+import { USER_ROLE_LABELS } from '../constants'
+import {
+  canEditUsers,
+  statusChangeBlockReason,
+  statusLabel,
+} from '../user-status'
+import { UsersStatusDialog, type UserStatusAction } from './users-status-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,6 +29,8 @@ const roleIcons: Record<string, typeof Shield> = {
 
 export function UserDetail({ userId }: { userId: string }) {
   const navigate = useNavigate()
+  const actor = useAuthStore((s) => s.auth.user)
+  const [statusAction, setStatusAction] = useState<UserStatusAction | null>(null)
   const { data: user, isLoading } = useQuery({
     queryKey: ['user', userId],
     queryFn: () => usersApi.get(userId).then(r => r.data),
@@ -46,6 +57,8 @@ export function UserDetail({ userId }: { userId: string }) {
 
   const RoleIcon = roleIcons[user.role] || Users
   const badgeColor = callTypes.get(user.status as any)
+  const isInactive = user.status === 'inactive'
+  const statusBlocked = statusChangeBlockReason(actor, user)
 
   return (
     <>
@@ -67,12 +80,35 @@ export function UserDetail({ userId }: { userId: string }) {
           </div>
           <div className='flex items-center gap-3'>
             <Badge variant='outline' className={badgeColor}>
-              {user.status}
+              {statusLabel(user.status)}
             </Badge>
             <div className='flex items-center gap-1.5 text-sm text-muted-foreground'>
               <RoleIcon size={16} />
-              <span className='capitalize'>{user.role}</span>
+              <span>{USER_ROLE_LABELS[user.role] ?? user.role}</span>
             </div>
+            {canEditUsers(actor) && (
+              <div className='flex flex-col items-end gap-1'>
+                <Button
+                  variant={isInactive ? 'default' : 'destructive'}
+                  disabled={!!statusBlocked}
+                  onClick={() =>
+                    setStatusAction(isInactive ? 'reactivate' : 'deactivate')
+                  }
+                >
+                  {isInactive ? (
+                    <UserCheck className='h-4 w-4 mr-1' />
+                  ) : (
+                    <UserX className='h-4 w-4 mr-1' />
+                  )}
+                  {isInactive ? 'Reactivate' : 'Deactivate'}
+                </Button>
+                {statusBlocked && (
+                  <span className='text-xs text-muted-foreground'>
+                    {statusBlocked}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -106,12 +142,12 @@ export function UserDetail({ userId }: { userId: string }) {
             <CardContent className='space-y-3 text-sm'>
               <div>
                 <p className='text-xs text-muted-foreground'>Role</p>
-                <p className='font-medium capitalize'>{user.role}</p>
+                <p className='font-medium'>{USER_ROLE_LABELS[user.role] ?? user.role}</p>
               </div>
               <div>
                 <p className='text-xs text-muted-foreground'>Status</p>
                 <Badge variant='outline' className={badgeColor}>
-                  {user.status}
+                  {statusLabel(user.status)}
                 </Badge>
               </div>
             </CardContent>
@@ -180,6 +216,17 @@ export function UserDetail({ userId }: { userId: string }) {
           </CardContent>
         </Card>
       </Main>
+
+      {statusAction && (
+        <UsersStatusDialog
+          open
+          action={statusAction}
+          onOpenChange={(next) => {
+            if (!next) setStatusAction(null)
+          }}
+          currentRow={user}
+        />
+      )}
     </>
   )
 }

@@ -4,7 +4,11 @@ jest.mock('../../better-auth/prisma', () => ({
       findUnique: jest
         .fn()
         .mockResolvedValue({ id: 'ba-user-test', name: 'John Doe' }),
+      findMany: jest.fn().mockResolvedValue([]),
       update: jest.fn().mockResolvedValue({}),
+    },
+    betterAuthSession: {
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
   },
 }));
@@ -144,8 +148,16 @@ describe('EmployeesService', () => {
       userProfile: {
         findUnique: jest
           .fn()
-          .mockResolvedValue({ id: 'profile-1', role: 'customer' }),
+          .mockResolvedValue({ id: 'profile-1', role: 'customer', status: 'active' }),
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(2),
         update: jest.fn().mockResolvedValue({}),
+      },
+      refreshToken: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      betterAuthSession: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
       orderCounter: {
         upsert: jest.fn().mockResolvedValue({ date: '250624', seq: 1 }),
@@ -1933,6 +1945,319 @@ describe('EmployeesService', () => {
       const result = await service.findAll({ search: 'zzzz' });
       expect(result.data).toEqual([]);
       expect(result.meta.total).toBe(0);
+    });
+  });
+
+  describe('update — linked login access sync', () => {
+    const employeeWithLogin = {
+      ...mockEmployee,
+      betterAuthUser: {
+        id: 'ba-user-test',
+        name: 'John Doe',
+        email: 'john@example.com',
+        role: 'employee',
+      },
+    };
+
+    function mockProfiles(
+      target: { id: string; role: string; status: string } | null,
+      actor?: { id: string; role: string; status: string } | null,
+    ) {
+      (prisma.userProfile.findUnique as jest.Mock).mockImplementation(
+        async (args: any) => {
+          if (args.where.betterAuthUserId) return target;
+          if (args.where.id) return actor ?? null;
+          return null;
+        },
+      );
+    }
+
+    it.each([
+      ['terminated', { exitDate: '2025-06-01' }],
+      ['resigned', { exitDate: '2025-06-01' }],
+      ['inactive', {}],
+      ['suspended', {}],
+    ] as const)(
+      'deactivates the linked profile and purges sessions on %s',
+      async (status, extra) => {
+        (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+        (prisma.employee.update as jest.Mock).mockResolvedValue(employeeWithLogin);
+        mockProfiles({ id: 'profile-1', role: 'employee', status: 'active' });
+
+        const result: any = await service.update(
+          'emp-1',
+          { status, ...extra } as any,
+          'actor-1',
+        );
+
+        expect(prisma.userProfile.update).toHaveBeenCalledWith({
+          where: { id: 'profile-1' },
+          data: { status: 'inactive' },
+        });
+        expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
+          where: { userId: 'profile-1' },
+        });
+        expect(prisma.betterAuthSession.deleteMany).toHaveBeenCalledWith({
+          where: { userId: 'ba-user-test' },
+        });
+        expect(result.betterAuthUser.profileStatus).toBe('inactive');
+        // The status history row remains the audit trail.
+        expect(prisma.employmentHistory.createMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.arrayContaining([
+              expect.objectContaining({ field: 'status', newValue: status }),
+            ]),
+          }),
+        );
+      },
+    );
+
+    it('does not touch login access on on_leave', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+      (prisma.employee.update as jest.Mock).mockResolvedValue(employeeWithLogin);
+      mockProfiles({ id: 'profile-1', role: 'employee', status: 'active' });
+
+      const result: any = await service.update('emp-1', { status: 'on_leave' }, 'actor-1');
+
+      expect(prisma.userProfile.update).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.betterAuthSession.deleteMany).not.toHaveBeenCalled();
+      expect(result.betterAuthUser.profileStatus).toBe('active');
+    });
+
+    it('reactivates the linked profile and clears lockout on return to active', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue({
+        ...mockEmployee,
+        status: EmployeeStatus.suspended,
+      });
+      (prisma.employee.update as jest.Mock).mockResolvedValue(employeeWithLogin);
+      mockProfiles({ id: 'profile-1', role: 'employee', status: 'inactive' });
+
+      const result: any = await service.update('emp-1', { status: 'active' }, 'actor-1');
+
+      expect(prisma.userProfile.update).toHaveBeenCalledWith({
+        where: { id: 'profile-1' },
+        data: { status: 'active', lockoutUntil: null, failedLoginAttempts: 0 },
+      });
+      expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.betterAuthSession.deleteMany).not.toHaveBeenCalled();
+      expect(result.betterAuthUser.profileStatus).toBe('active');
+    });
+
+    it('reactivates the linked profile on rehire', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue({
+        ...mockEmployee,
+        status: EmployeeStatus.terminated,
+        exitDate: new Date('2025-06-01'),
+      });
+      (prisma.employee.update as jest.Mock).mockResolvedValue(employeeWithLogin);
+      mockProfiles({ id: 'profile-1', role: 'employee', status: 'inactive' });
+
+      await service.update(
+        'emp-1',
+        { status: 'active', joiningDate: '2026-08-01' },
+        'actor-1',
+      );
+
+      expect(prisma.userProfile.update).toHaveBeenCalledWith({
+        where: { id: 'profile-1' },
+        data: { status: 'active', lockoutUntil: null, failedLoginAttempts: 0 },
+      });
+    });
+
+    it('forbids deactivating your own linked profile', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+      mockProfiles({ id: 'actor-1', role: 'employee', status: 'active' });
+
+      await expect(
+        service.update('emp-1', { status: 'inactive' }, 'actor-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.employee.update).not.toHaveBeenCalled();
+      expect(prisma.userProfile.update).not.toHaveBeenCalled();
+    });
+
+    it('forbids a non-superadmin deactivating a superadmin', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+      mockProfiles(
+        { id: 'profile-1', role: 'superadmin', status: 'active' },
+        { id: 'actor-1', role: 'admin', status: 'active' },
+      );
+
+      await expect(
+        service.update('emp-1', { status: 'inactive' }, 'actor-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.userProfile.update).not.toHaveBeenCalled();
+    });
+
+    it('allows a superadmin to deactivate another superadmin when one remains', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+      mockProfiles(
+        { id: 'profile-1', role: 'superadmin', status: 'active' },
+        { id: 'actor-1', role: 'superadmin', status: 'active' },
+      );
+      (prisma.userProfile.count as jest.Mock).mockResolvedValue(2);
+
+      await service.update('emp-1', { status: 'inactive' }, 'actor-1');
+
+      expect(prisma.userProfile.update).toHaveBeenCalledWith({
+        where: { id: 'profile-1' },
+        data: { status: 'inactive' },
+      });
+    });
+
+    it('forbids deactivating the last active superadmin', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+      mockProfiles(
+        { id: 'profile-1', role: 'superadmin', status: 'active' },
+        { id: 'actor-1', role: 'superadmin', status: 'active' },
+      );
+      (prisma.userProfile.count as jest.Mock).mockResolvedValue(1);
+
+      await expect(
+        service.update('emp-1', { status: 'inactive' }, 'actor-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.userProfile.update).not.toHaveBeenCalled();
+    });
+
+    it('forbids a non-superadmin reactivating a superadmin', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue({
+        ...mockEmployee,
+        status: EmployeeStatus.inactive,
+      });
+      mockProfiles(
+        { id: 'profile-1', role: 'superadmin', status: 'inactive' },
+        { id: 'actor-1', role: 'admin', status: 'active' },
+      );
+
+      await expect(
+        service.update('emp-1', { status: 'active' }, 'actor-1'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.userProfile.update).not.toHaveBeenCalled();
+    });
+
+    it('proceeds without a linked profile but still purges BA sessions', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+      (prisma.employee.update as jest.Mock).mockResolvedValue(employeeWithLogin);
+      mockProfiles(null);
+
+      const result: any = await service.update(
+        'emp-1',
+        { status: 'terminated', exitDate: '2025-06-01' },
+        'actor-1',
+      );
+
+      expect(prisma.employee.update).toHaveBeenCalled();
+      expect(prisma.userProfile.update).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.betterAuthSession.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'ba-user-test' },
+      });
+      expect(result.betterAuthUser.profileStatus).toBeNull();
+    });
+
+    it('skips deactivation writes when the profile is already inactive', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(mockEmployee);
+      mockProfiles({ id: 'profile-1', role: 'employee', status: 'inactive' });
+
+      await service.update('emp-1', { status: 'inactive' }, 'actor-1');
+
+      expect(prisma.userProfile.update).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.betterAuthSession.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'ba-user-test' },
+      });
+    });
+  });
+
+  describe('profileStatus in responses', () => {
+    const employeeWithLogin = {
+      ...mockEmployee,
+      betterAuthUser: {
+        id: 'ba-user-test',
+        name: 'John Doe',
+        email: 'john@example.com',
+        role: 'employee',
+      },
+    };
+
+    it('includes profileStatus in findOne', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(employeeWithLogin);
+      (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue({
+        status: 'inactive',
+      });
+
+      const result: any = await service.findOne('emp-1');
+
+      expect(result.betterAuthUser.profileStatus).toBe('inactive');
+      expect(result.betterAuthUser.email).toBe('john@example.com');
+    });
+
+    it('reports profileStatus null in findOne when no profile is linked', async () => {
+      (prisma.employee.findUnique as jest.Mock).mockResolvedValue(employeeWithLogin);
+      (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(null);
+
+      const result: any = await service.findOne('emp-1');
+
+      expect(result.betterAuthUser.profileStatus).toBeNull();
+    });
+
+    it('includes profileStatus in findAll rows', async () => {
+      (prisma.employee.findMany as jest.Mock).mockResolvedValue([employeeWithLogin]);
+      (prisma.userProfile.findMany as jest.Mock).mockResolvedValue([
+        { betterAuthUserId: 'ba-user-test', status: 'active' },
+      ]);
+
+      const result: any = await service.findAll({ page: 1, perPage: 10 });
+
+      expect(result.data[0].betterAuthUser.profileStatus).toBe('active');
+    });
+
+    it('includes profileStatus in create responses', async () => {
+      (prisma.employee.create as jest.Mock).mockResolvedValue(employeeWithLogin);
+      (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue({
+        id: 'profile-1',
+        role: 'employee',
+        status: 'active',
+      });
+
+      const result: any = await service.create({
+        betterAuthUserId: 'ba-user-test',
+        joiningDate: '2025-01-15',
+      });
+
+      expect(result.betterAuthUser.profileStatus).toBe('active');
+    });
+  });
+
+  describe('searchBaUsers', () => {
+    it('excludes deactivated logins and reports profileStatus', async () => {
+      (prisma.userProfile.findMany as jest.Mock).mockImplementation(
+        async (args: any) => {
+          if (args.where.status) {
+            return [{ betterAuthUserId: 'ba-inactive' }];
+          }
+          return [{ betterAuthUserId: 'ba-active', status: 'active' }];
+        },
+      );
+      (baPrisma.betterAuthUser.findMany as jest.Mock).mockResolvedValue([
+        { id: 'ba-active', name: 'Active User', email: 'a@example.com', role: 'customer' },
+        { id: 'ba-legacy', name: 'Legacy User', email: 'l@example.com', role: 'customer' },
+      ]);
+
+      const result = await service.searchBaUsers('user');
+
+      expect(baPrisma.betterAuthUser.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            employee: null,
+            id: { notIn: ['ba-inactive'] },
+          }),
+        }),
+      );
+      expect(result.data).toEqual([
+        expect.objectContaining({ id: 'ba-active', profileStatus: 'active' }),
+        expect.objectContaining({ id: 'ba-legacy', profileStatus: null }),
+      ]);
     });
   });
 });

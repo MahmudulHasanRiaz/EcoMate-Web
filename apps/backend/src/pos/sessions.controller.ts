@@ -36,7 +36,12 @@ export class SessionsController {
     @Body() dto: CloseSessionDto,
     @Req() req: any,
   ) {
-    return this.svc.close(id, dto, req.user.id);
+    return this.svc.close(
+      id,
+      dto,
+      req.user.userId ?? req.user.id,
+      req.user.role,
+    );
   }
 
   @Get(':id/orders')

@@ -4,6 +4,7 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -12,13 +13,93 @@ import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { normalizePhone } from '../common/utils/phone-utils';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
-import { UserRole, UserStatus } from '@prisma/client';
+import { Prisma, UserRole, UserStatus } from '@prisma/client';
 import { baPrisma } from '../better-auth/prisma';
 import { hashPassword } from 'better-auth/crypto';
+
+const USER_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  username: true,
+  email: true,
+  phoneNumber: true,
+  status: true,
+  role: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+type UserActor =
+  | { userId?: string; id?: string; role?: string }
+  | null
+  | undefined;
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
+
+  private actorId(actor: UserActor): string | undefined {
+    return actor?.userId ?? actor?.id;
+  }
+
+  /**
+   * Safety gate for moving a user to a non-active status. Applied by
+   * deactivate(), status-changing update() calls, and bulkUpdateStatus().
+   */
+  private async assertCanDeactivate(
+    actor: UserActor,
+    target: { id: string; role: string; status: string },
+  ): Promise<void> {
+    if (this.actorId(actor) === target.id) {
+      throw new ForbiddenException('You cannot deactivate your own account');
+    }
+    if (target.role === 'superadmin' && actor?.role !== 'superadmin') {
+      throw new ForbiddenException(
+        'Only a superadmin can deactivate a superadmin account',
+      );
+    }
+    if (target.role === 'superadmin' && target.status === 'active') {
+      const activeSuperadmins = await this.prisma.userProfile.count({
+        where: { role: 'superadmin', status: 'active' },
+      });
+      if (activeSuperadmins <= 1) {
+        throw new ForbiddenException(
+          'Cannot deactivate the last active superadmin',
+        );
+      }
+    }
+  }
+
+  private assertCanReactivate(
+    actor: UserActor,
+    target: { role: string },
+  ): void {
+    if (target.role === 'superadmin' && actor?.role !== 'superadmin') {
+      throw new ForbiddenException(
+        'Only a superadmin can reactivate a superadmin account',
+      );
+    }
+  }
+
+  /**
+   * Kill every live session for a profile: legacy refresh tokens (JWT path)
+   * and Better Auth sessions. Runs on the caller's transaction client when
+   * given one so revocation lands with the status change.
+   */
+  private async revokeSessions(
+    client: Prisma.TransactionClient,
+    profile: { id: string; betterAuthUserId?: string | null },
+  ): Promise<void> {
+    await client.refreshToken.deleteMany({ where: { userId: profile.id } });
+    if (profile.betterAuthUserId) {
+      const sessionDelegate =
+        client.betterAuthSession ?? baPrisma.betterAuthSession;
+      await sessionDelegate.deleteMany({
+        where: { userId: profile.betterAuthUserId },
+      });
+    }
+  }
 
   private readonly ALLOWED_SORT_FIELDS = [
     'createdAt',
@@ -233,7 +314,7 @@ export class UsersService {
     });
   }
 
-  async update(id: string, dto: UpdateUserDto) {
+  async update(actor: UserActor, id: string, dto: UpdateUserDto) {
     const existingUser = await this.prisma.userProfile.findUnique({
       where: { id },
     });
@@ -260,6 +341,19 @@ export class UsersService {
       }
     }
 
+    // Status changes through update() go through the same safety gate as
+    // deactivate()/reactivate() — update() must not be a bypass.
+    const statusChanges =
+      dto.status !== undefined && dto.status !== existingUser.status;
+    const deactivates = statusChanges && dto.status !== 'active';
+    const reactivates = statusChanges && dto.status === 'active';
+    if (deactivates) {
+      await this.assertCanDeactivate(actor, existingUser);
+    }
+    if (reactivates) {
+      this.assertCanReactivate(actor, existingUser);
+    }
+
     const data: any = {};
     if (dto.firstName !== undefined) data.firstName = dto.firstName;
     if (dto.lastName !== undefined) data.lastName = dto.lastName;
@@ -273,25 +367,26 @@ export class UsersService {
     }
     if (dto.status !== undefined) data.status = dto.status;
     if (dto.role !== undefined) data.role = dto.role;
+    if (reactivates) {
+      data.lockoutUntil = null;
+      data.failedLoginAttempts = 0;
+    }
     if (dto.password) {
       data.password = await bcrypt.hash(dto.password, 12);
     }
 
-    const updated = await this.prisma.userProfile.update({
-      where: { id },
-      data,
-      select: {
-        id: true,
-        firstName: true,
-        lastName: true,
-        username: true,
-        email: true,
-        phoneNumber: true,
-        status: true,
-        role: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.userProfile.update({
+        where: { id },
+        data,
+        select: USER_SELECT,
+      });
+      // A status flip to non-active kills live sessions in the same
+      // operation as the flip itself.
+      if (deactivates) {
+        await this.revokeSessions(tx, existingUser);
+      }
+      return result;
     });
 
     // Sync to BA
@@ -324,62 +419,124 @@ export class UsersService {
       }
     }
 
+    // A password change must not leave stolen sessions alive: revoke after
+    // the new password has synced (idempotent if the status flip already
+    // revoked inside the transaction above).
+    if (dto.password) {
+      await this.revokeSessions(this.prisma, existingUser);
+    }
+
     return updated;
   }
 
-  async remove(id: string) {
-    const user = await this.prisma.userProfile.findUnique({ where: { id } });
-    if (!user) {
+  async deactivate(actor: UserActor, id: string) {
+    const target = await this.prisma.userProfile.findUnique({
+      where: { id },
+    });
+    if (!target) {
       throw new NotFoundException('User not found');
     }
 
-    if (user.betterAuthUserId) {
-      try {
-        await baPrisma.betterAuthUser.delete({
-          where: { id: user.betterAuthUserId },
-        });
-      } catch (err) {
-        console.warn(`Failed to delete BA user ${user.betterAuthUserId}`, err);
-      }
-    }
+    await this.assertCanDeactivate(actor, target);
 
-    await this.prisma.userProfile.delete({ where: { id } });
-    return { message: 'User deleted successfully' };
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.userProfile.update({
+        where: { id },
+        data: { status: UserStatus.inactive },
+        select: USER_SELECT,
+      });
+      await this.revokeSessions(tx, target);
+      return updated;
+    });
   }
 
-  async bulkDelete(ids: string[]) {
-    const users = await this.prisma.userProfile.findMany({
-      where: { id: { in: ids } },
-      select: { id: true, betterAuthUserId: true },
+  async reactivate(actor: UserActor, id: string) {
+    const target = await this.prisma.userProfile.findUnique({
+      where: { id },
     });
+    if (!target) {
+      throw new NotFoundException('User not found');
+    }
 
-    for (const user of users) {
-      if (user.betterAuthUserId) {
+    this.assertCanReactivate(actor, target);
+
+    // Sessions revoked at deactivation stay revoked — reactivation only
+    // flips status and clears lockout state; the user signs in fresh.
+    return this.prisma.userProfile.update({
+      where: { id },
+      data: {
+        status: UserStatus.active,
+        lockoutUntil: null,
+        failedLoginAttempts: 0,
+      },
+      select: USER_SELECT,
+    });
+  }
+
+  async bulkUpdateStatus(actor: UserActor, ids: string[], status: string) {
+    if (!Object.values(UserStatus).includes(status as UserStatus)) {
+      throw new BadRequestException('Invalid user status');
+    }
+    const nextStatus = status as UserStatus;
+
+    const skipped: { id: string; reason: string }[] = [];
+    let updated = 0;
+
+    for (const id of ids) {
+      const target = await this.prisma.userProfile.findUnique({
+        where: { id },
+      });
+      if (!target) {
+        skipped.push({ id, reason: 'User not found' });
+        continue;
+      }
+
+      // Safety applies per id: an unsafe target is skipped with a reason
+      // instead of failing (or silently forcing) the whole batch.
+      if (nextStatus !== target.status) {
         try {
-          await baPrisma.betterAuthUser.delete({
-            where: { id: user.betterAuthUserId },
-          });
+          if (nextStatus !== 'active') {
+            await this.assertCanDeactivate(actor, target);
+          } else {
+            this.assertCanReactivate(actor, target);
+          }
         } catch (err) {
-          console.warn(
-            `Failed to delete BA user ${user.betterAuthUserId}`,
-            err,
-          );
+          skipped.push({
+            id,
+            reason:
+              err instanceof Error ? err.message : 'Status change not allowed',
+          });
+          continue;
         }
       }
+
+      await this.prisma.$transaction(async (tx) => {
+        await tx.userProfile.update({
+          where: { id },
+          data:
+            nextStatus === 'active'
+              ? {
+                  status: nextStatus,
+                  lockoutUntil: null,
+                  failedLoginAttempts: 0,
+                }
+              : { status: nextStatus },
+        });
+        if (nextStatus !== 'active') {
+          await this.revokeSessions(tx, target);
+        }
+      });
+      updated++;
     }
 
-    const result = await this.prisma.userProfile.deleteMany({
-      where: { id: { in: ids } },
-    });
-    return { message: `${result.count} users deleted successfully` };
-  }
-
-  async bulkUpdateStatus(ids: string[], status: string) {
-    const result = await this.prisma.userProfile.updateMany({
-      where: { id: { in: ids } },
-      data: { status: status as UserStatus },
-    });
-    return { message: `${result.count} users updated successfully` };
+    return {
+      message:
+        skipped.length > 0
+          ? `${updated} users updated successfully, ${skipped.length} skipped`
+          : `${updated} users updated successfully`,
+      updated,
+      skipped,
+    };
   }
 
   async getSettings(userId: string) {

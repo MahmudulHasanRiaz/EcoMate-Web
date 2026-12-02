@@ -3,6 +3,8 @@ import { render } from 'vitest-browser-react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { EmployeeDetailPage } from '../components/employee-detail'
+import { toast } from 'sonner'
+import { userEvent } from 'vitest/browser'
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
@@ -21,10 +23,11 @@ vi.mock('@/components/layout/header', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const mockGet = vi.hoisted(() => vi.fn())
+const mockPut = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/api-client', () => ({
   apiClient: {
     get: mockGet,
-    put: vi.fn(),
+    put: mockPut,
     post: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
@@ -38,7 +41,7 @@ const EMPLOYEE = {
   status: 'active',
   joiningDate: '2024-01-15T00:00:00.000Z',
   attendanceMethod: 'APP',
-  betterAuthUser: { id: 'u1', name: 'John Doe', email: 'john@ecomate.com', role: 'employee' },
+  betterAuthUser: { id: 'u1', name: 'John Doe', email: 'john@ecomate.com', role: 'employee', profileStatus: 'active' },
   department: { id: 'dept-1', name: 'Engineering', slug: 'engineering' },
   designation: null,
   accessPreset: null,
@@ -216,5 +219,138 @@ describe('EmployeeDetailPage — Net Compensation', () => {
     )
 
     expect(document.body.textContent).not.toContain('100,000,000')
+  })
+})
+
+/**
+ * Linked login access: the hero shows the profileStatus badge, and the
+ * employment edit enforces the same rules as the full edit dialog — terminal
+ * statuses need an exit date, and removing login access needs an explicit
+ * confirmation before anything is sent.
+ */
+describe('EmployeeDetailPage — linked access & status changes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockRoutes()
+    mockPut.mockResolvedValue({ data: EMPLOYEE })
+  })
+
+  async function openEmploymentEdit() {
+    const { getByRole, getByText } = await wrap(<EmployeeDetailPage employeeId='emp-1' />)
+    await vi.waitFor(
+      () => {
+        expect(document.body.textContent).toContain('EMP-0001')
+      },
+      { timeout: 3000, interval: 50 },
+    )
+    // Radix tabs activate on pointer events, not a bare DOM .click().
+    await userEvent.click(getByRole('tab', { name: 'Employment' }))
+    await vi.waitFor(
+      () => {
+        expect(document.body.textContent).toContain('Edit Employment')
+      },
+      { timeout: 2000, interval: 50 },
+    )
+    await userEvent.click(getByRole('button', { name: /Edit Employment/ }))
+    await vi.waitFor(
+      () => {
+        expect(document.body.textContent).toContain('Linked login:')
+      },
+      { timeout: 2000, interval: 50 },
+    )
+    return { getByRole, getByText }
+  }
+
+  async function pickStatus(label: string) {
+    const trigger = Array.from(document.querySelectorAll('[role="combobox"]')).find(
+      (c) => c.textContent?.trim() === 'Active',
+    )
+    expect(trigger).toBeDefined()
+    trigger!.click()
+    await vi.waitFor(
+      () => {
+        const option = Array.from(document.querySelectorAll('[role="option"]')).find(
+          (o) => o.textContent === label,
+        )
+        expect(option).toBeDefined()
+      },
+      { timeout: 2000, interval: 50 },
+    )
+    Array.from(document.querySelectorAll('[role="option"]'))
+      .find((o) => o.textContent === label)!
+      .click()
+  }
+
+  function clickSave() {
+    Array.from(document.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Save Changes')!
+      .click()
+  }
+
+  it('shows the Access active badge and a Terminate action', async () => {
+    const { getByText } = await wrap(<EmployeeDetailPage employeeId='emp-1' />)
+    await expect.element(getByText('Access active')).toBeInTheDocument()
+    await expect.element(getByText('Terminate')).toBeInTheDocument()
+  })
+
+  it('blocks a terminal save without an exit date and sends nothing', async () => {
+    await openEmploymentEdit()
+    await pickStatus('Terminated')
+
+    await vi.waitFor(
+      () => {
+        expect(document.body.textContent).toContain('removes this employee')
+        expect(document.body.textContent).toContain('history is preserved')
+      },
+      { timeout: 2000, interval: 50 },
+    )
+
+    clickSave()
+
+    await vi.waitFor(
+      () => {
+        expect(toast.error).toHaveBeenCalledWith(
+          'Exit date is required when status is Terminated or Resigned',
+        )
+      },
+      { timeout: 2000, interval: 50 },
+    )
+    expect(mockPut).not.toHaveBeenCalled()
+  })
+
+  it('requires explicit confirmation before removing login access', async () => {
+    await openEmploymentEdit()
+    await pickStatus('Inactive')
+
+    await vi.waitFor(
+      () => {
+        expect(document.body.textContent).toContain('login access immediately')
+      },
+      { timeout: 2000, interval: 50 },
+    )
+
+    clickSave()
+
+    await vi.waitFor(
+      () => {
+        expect(document.body.textContent).toContain('Confirm: save and remove login access now?')
+      },
+      { timeout: 2000, interval: 50 },
+    )
+    expect(mockPut).not.toHaveBeenCalled()
+
+    Array.from(document.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Confirm — remove access & save'))!
+      .click()
+
+    await vi.waitFor(
+      () => {
+        expect(mockPut).toHaveBeenCalledWith(
+          '/employees/emp-1',
+          expect.objectContaining({ status: 'inactive' }),
+        )
+      },
+      { timeout: 2000, interval: 50 },
+    )
   })
 })

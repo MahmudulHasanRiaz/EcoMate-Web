@@ -90,6 +90,24 @@ export const auth = betterAuth({
         },
       },
     },
+    session: {
+      create: {
+        // The BA sign-in endpoints bypass the Nest guards, so account
+        // status is enforced here at session creation: a linked profile
+        // that is not active gets no session. No linked profile (fresh
+        // BA-only/social sign-up) is allowed — the Nest guard auto-creates
+        // an active profile for it on first API request.
+        before: async (session) => {
+          const profile = await baPrisma.userProfile.findFirst({
+            where: { betterAuthUserId: session.userId },
+            select: { status: true },
+          });
+          if (profile && profile.status !== 'active') {
+            return false;
+          }
+        },
+      },
+    },
   },
   account: { modelName: 'betterAuthAccount' },
   session: {

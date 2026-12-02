@@ -56,7 +56,12 @@ export class DualModeAuthGuard {
           };
           return true;
         }
-      } catch {
+      } catch (err) {
+        // An inactive/locked account is a hard rejection, not a bad token:
+        // rethrow instead of falling through to the BA/public paths.
+        if (err instanceof UnauthorizedException) {
+          throw err;
+        }
         // Invalid token — continue
       }
     }
@@ -136,6 +141,14 @@ export class DualModeAuthGuard {
           });
           if (!existing) {
             throw new UnauthorizedException('Failed to create user profile');
+          }
+          // The race-retry profile gets the same status/lockout gate as the
+          // primary BA path — a deactivated account must not slip in here.
+          if (existing.status !== 'active') {
+            throw new UnauthorizedException('Account is not active');
+          }
+          if (existing.lockoutUntil && existing.lockoutUntil > new Date()) {
+            throw new UnauthorizedException('Account is temporarily locked');
           }
           request.user = {
             ...existing,

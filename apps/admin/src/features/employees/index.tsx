@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Pencil, Trash2, Loader2, ChevronLeft, ChevronRight, Eye, RotateCcw, ArrowDownAZ, ArrowUpAZ, Search } from 'lucide-react'
-import { employeesApi, type EmployeeResponse, type EmploymentType, type EmployeeStatus, type AttendanceMethod, type EmployeesQuery, ATTENDANCE_METHOD_LABELS } from './api'
+import { Plus, Pencil, Trash2, Loader2, ChevronLeft, ChevronRight, Eye, RotateCcw, ArrowDownAZ, ArrowUpAZ, Search, UserX, UserCheck } from 'lucide-react'
+import { employeesApi, type EmployeeResponse, type EmploymentType, type EmployeeStatus, type AttendanceMethod, type EmployeesQuery, ATTENDANCE_METHOD_LABELS, getLinkedAccess, isAccessRemovingStatus } from './api'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -76,6 +76,7 @@ export function Employees() {
   const [search, setSearch] = useState('')
   const [editOpen, setEditOpen] = useState(false)
   const [editing, setEditing] = useState<EmployeeResponse | null>(null)
+  const [editPresetStatus, setEditPresetStatus] = useState<EmployeeStatus | undefined>(undefined)
   const [deleteTarget, setDeleteTarget] = useState<EmployeeResponse | null>(null)
 
   const { data: departments } = useDepartmentsQuery()
@@ -113,8 +114,9 @@ export function Employees() {
     onError: (e: any) => toast.error(e.response?.data?.message || 'Error deleting employee'),
   })
 
-  function openEdit(employee: EmployeeResponse) {
+  function openEdit(employee: EmployeeResponse, presetStatus?: EmployeeStatus) {
     setEditing(employee)
+    setEditPresetStatus(presetStatus)
     setEditOpen(true)
   }
 
@@ -222,7 +224,7 @@ export function Employees() {
                   <TableHead>Type</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className='text-right'>Salary</TableHead>
-                  <TableHead className='w-[80px]'></TableHead>
+                  <TableHead className='w-[120px]'></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -283,9 +285,17 @@ export function Employees() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant='secondary' className={STATUS_BADGE[employee.status]}>
-                          {STATUS_LABELS[employee.status]}
-                        </Badge>
+                        <div className='flex flex-col items-start gap-1'>
+                          <Badge variant='secondary' className={STATUS_BADGE[employee.status]}>
+                            {STATUS_LABELS[employee.status]}
+                          </Badge>
+                          <Badge
+                            variant='secondary'
+                            className={getLinkedAccess(employee.betterAuthUser?.profileStatus).badgeClass}
+                          >
+                            {getLinkedAccess(employee.betterAuthUser?.profileStatus).label}
+                          </Badge>
+                        </div>
                       </TableCell>
                       <TableCell className='text-right font-mono'>{formatCurrency(employee.salary)}</TableCell>
                       <TableCell>
@@ -297,10 +307,29 @@ export function Employees() {
                           >
                             <Eye className='h-3.5 w-3.5' />
                           </Button>
-                          <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => openEdit(employee)}>
+                          <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => openEdit(employee)} title='Edit'>
                             <Pencil className='h-3.5 w-3.5' />
                           </Button>
-                          <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => setDeleteTarget(employee)}>
+                          {isAccessRemovingStatus(employee.status) ? (
+                            <Button
+                              variant='ghost' size='icon' className='h-7 w-7'
+                              onClick={() => openEdit(employee, 'active')}
+                              title='Reactivate employee'
+                              aria-label='Reactivate employee'
+                            >
+                              <UserCheck className='h-3.5 w-3.5 text-emerald-600' />
+                            </Button>
+                          ) : (
+                            <Button
+                              variant='ghost' size='icon' className='h-7 w-7'
+                              onClick={() => openEdit(employee, 'terminated')}
+                              title='Terminate employee'
+                              aria-label='Terminate employee'
+                            >
+                              <UserX className='h-3.5 w-3.5 text-destructive' />
+                            </Button>
+                          )}
+                          <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => setDeleteTarget(employee)} title='Delete employee'>
                             <Trash2 className='h-3.5 w-3.5 text-destructive' />
                           </Button>
                         </div>
@@ -345,9 +374,13 @@ export function Employees() {
         open={editOpen}
         onOpenChange={(o) => {
           setEditOpen(o)
-          if (!o) setEditing(null)
+          if (!o) {
+            setEditing(null)
+            setEditPresetStatus(undefined)
+          }
         }}
         employee={editing}
+        presetStatus={editPresetStatus}
       />
 
       <Dialog open={!!deleteTarget} onOpenChange={o => { if (!o) setDeleteTarget(null) }}>
