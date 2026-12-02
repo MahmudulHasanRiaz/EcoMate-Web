@@ -1,5 +1,4 @@
 import { randomUUID } from 'crypto';
-import { createReadStream } from 'fs';
 import {
   copyFile,
   lstat,
@@ -15,7 +14,7 @@ import {
 } from 'fs/promises';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'path';
 import { posix } from 'path';
-import { extract, list, Parser } from 'tar';
+import { extract, list } from 'tar';
 
 export const BACKUP_MANIFEST_FILENAME = 'backup-manifest.json';
 export const BACKUP_SQL_FILENAME = 'dump.sql';
@@ -253,114 +252,85 @@ export async function validateTarBackup(
   let hasLegacyContent = false;
   const seen = new Set<string>();
 
-  let parser: Parser;
-  parser = list({
-    gzip: true,
+  await list({
+    file: archivePath,
     strict: true,
     maxDecompressionRatio: options.maxDecompressionRatio,
-    onReadEntry: (entry) => {
-      try {
-        // PAX/GNU metadata records are interpreted by tar and are not extracted
-        // as filesystem entries. The resulting real entry is validated below.
-        if (entry.meta) return;
-
-        if (
-          entry.invalid ||
-          entry.unsupported ||
-          !ALLOWED_ARCHIVE_TYPES.has(entry.type)
-        ) {
-          throw new Error(
-            `Unsupported archive entry type "${entry.type}" for ${entry.path}`,
-          );
-        }
-
-        const path = normalizeArchivePath(entry.path);
-        if (seen.has(path)) {
-          throw new Error(`Duplicate archive entry: ${path}`);
-        }
-        seen.add(path);
-
-        entryCount += 1;
-        if (entryCount > options.maxEntries) {
-          throw new Error(
-            `Archive contains more than ${options.maxEntries} entries`,
-          );
-        }
-
-        const entrySize = BigInt(entry.size || 0);
-        if (entrySize < 0n) throw new Error(`Invalid archive size for ${path}`);
-        expandedBytes += entrySize;
-        if (expandedBytes > options.maxExpandedBytes) {
-          throw new Error(
-            `Archive expands beyond the ${options.maxExpandedBytes.toString()} byte safety limit`,
-          );
-        }
-
-        if (path === BACKUP_SQL_FILENAME) {
-          if (entry.type === 'Directory') {
-            throw new Error(`${BACKUP_SQL_FILENAME} must be a file`);
-          }
-          hasDump = true;
-          return;
-        }
-
-        if (path === BACKUP_MANIFEST_FILENAME) {
-          if (entry.type === 'Directory' || entrySize > MANIFEST_MAX_BYTES) {
-            throw new Error('Invalid backup manifest');
-          }
-          hasManifest = true;
-          return;
-        }
-
-        if (isProtectedBackupPath(path)) {
-          throw new Error('Backup archives cannot contain uploads/backups');
-        }
-        const uploadRelative = path.startsWith('uploads/')
-          ? path.slice('uploads/'.length)
-          : path;
-        if (isRestoreJournalPath(uploadRelative)) {
-          throw new Error(
-            'Backup archives cannot contain internal restore journal paths',
-          );
-        }
-
-        if (path === 'uploads' || path.startsWith('uploads/')) {
-          hasUploadsLayout = true;
-        } else {
-          // Compatibility with version-1 archives, which placed configured
-          // upload-relative paths directly at archive root.
-          if (path === 'backups' || path.startsWith('backups/')) {
-            throw new Error(
-              'Backup archives cannot recursively contain backups',
-            );
-          }
-          hasLegacyContent = true;
-        }
-        contentBytes += entrySize;
-      } catch (error) {
-        parser.abort(error instanceof Error ? error : new Error(String(error)));
+    onEntry: (entry) => {
+      // tar 8 applies PAX/GNU metadata records internally and only reports
+      // real archive entries here. Throwing rejects the list() promise.
+      if (
+        entry.invalid ||
+        entry.unsupported ||
+        !ALLOWED_ARCHIVE_TYPES.has(entry.type)
+      ) {
+        throw new Error(
+          `Unsupported archive entry type "${entry.type}" for ${entry.path}`,
+        );
       }
-    },
-  });
-  await new Promise<void>((resolvePromise, rejectPromise) => {
-    const source = createReadStream(archivePath);
-    let settled = false;
-    const settle = (error?: Error) => {
-      if (settled) return;
-      settled = true;
-      if (error) {
-        source.destroy();
-        rejectPromise(error);
+
+      const path = normalizeArchivePath(entry.path);
+      if (seen.has(path)) {
+        throw new Error(`Duplicate archive entry: ${path}`);
+      }
+      seen.add(path);
+
+      entryCount += 1;
+      if (entryCount > options.maxEntries) {
+        throw new Error(
+          `Archive contains more than ${options.maxEntries} entries`,
+        );
+      }
+
+      const entrySize = BigInt(entry.size || 0);
+      if (entrySize < 0n) throw new Error(`Invalid archive size for ${path}`);
+      expandedBytes += entrySize;
+      if (expandedBytes > options.maxExpandedBytes) {
+        throw new Error(
+          `Archive expands beyond the ${options.maxExpandedBytes.toString()} byte safety limit`,
+        );
+      }
+
+      if (path === BACKUP_SQL_FILENAME) {
+        if (entry.type === 'Directory') {
+          throw new Error(`${BACKUP_SQL_FILENAME} must be a file`);
+        }
+        hasDump = true;
+        return;
+      }
+
+      if (path === BACKUP_MANIFEST_FILENAME) {
+        if (entry.type === 'Directory' || entrySize > MANIFEST_MAX_BYTES) {
+          throw new Error('Invalid backup manifest');
+        }
+        hasManifest = true;
+        return;
+      }
+
+      if (isProtectedBackupPath(path)) {
+        throw new Error('Backup archives cannot contain uploads/backups');
+      }
+      const uploadRelative = path.startsWith('uploads/')
+        ? path.slice('uploads/'.length)
+        : path;
+      if (isRestoreJournalPath(uploadRelative)) {
+        throw new Error(
+          'Backup archives cannot contain internal restore journal paths',
+        );
+      }
+
+      if (path === 'uploads' || path.startsWith('uploads/')) {
+        hasUploadsLayout = true;
       } else {
-        resolvePromise();
+        // Compatibility with version-1 archives, which placed configured
+        // upload-relative paths directly at archive root.
+        if (path === 'backups' || path.startsWith('backups/')) {
+          throw new Error('Backup archives cannot recursively contain backups');
+        }
+        hasLegacyContent = true;
       }
-    };
-    source.on('error', (error) => settle(error));
-    parser.on('error', (error) =>
-      settle(error instanceof Error ? error : new Error(String(error))),
-    );
-    parser.on('end', () => settle());
-    source.pipe(parser);
+      contentBytes += entrySize;
+    },
   });
 
   if (!hasDump) {
@@ -388,7 +358,6 @@ export async function extractValidatedTarBackup(
   await extract({
     file: archivePath,
     cwd: destination,
-    gzip: true,
     strict: true,
     preservePaths: false,
     preserveOwner: false,
@@ -429,9 +398,9 @@ export async function readBackupManifest(
     ) {
       throw new Error('Unsupported or invalid backup manifest paths');
     }
-    parsed.includePaths = normalizeBackupIncludePaths(
-      parsed.includePaths,
-    ).map((path) => (path ? `uploads/${path}` : 'uploads'));
+    parsed.includePaths = normalizeBackupIncludePaths(parsed.includePaths).map(
+      (path) => (path ? `uploads/${path}` : 'uploads'),
+    );
     return parsed as BackupManifest;
   } catch (error: any) {
     if (error?.code === 'ENOENT') return null;
@@ -709,8 +678,7 @@ export async function rollbackInterruptedContentRestore(
     .filter((candidate) => candidate.kind === 'created')
     .sort(
       (a, b) =>
-        restorePathDepth(b.relativePath) -
-        restorePathDepth(a.relativePath),
+        restorePathDepth(b.relativePath) - restorePathDepth(a.relativePath),
     )) {
     const targetPath = resolve(uploadRoot, record.relativePath);
     if (!isWithin(uploadRoot, targetPath)) {
@@ -729,8 +697,7 @@ export async function rollbackInterruptedContentRestore(
     .filter((candidate) => candidate.kind === 'original')
     .sort(
       (a, b) =>
-        restorePathDepth(b.relativePath) -
-        restorePathDepth(a.relativePath),
+        restorePathDepth(b.relativePath) - restorePathDepth(a.relativePath),
     )) {
     const targetPath = resolve(uploadRoot, record.relativePath);
     const rollbackPath = resolve(rollbackRoot, record.relativePath);
@@ -939,11 +906,7 @@ export async function prepareBackupContentRestore(
     }
     if (relativePath) {
       restoredDirectories.add(relativePath);
-      addAncestorPaths(
-        relativePath,
-        restoredDirectoryAncestorPaths,
-        true,
-      );
+      addAncestorPaths(relativePath, restoredDirectoryAncestorPaths, true);
     }
     const dir = await opendir(current);
     for await (const entry of dir) {
