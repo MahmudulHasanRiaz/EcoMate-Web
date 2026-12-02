@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { usersApi, type UsersQuery } from './api'
+import { bulkUpdateToast } from './user-status'
 
 export function useUsersQuery(query: UsersQuery) {
   const { data, isLoading, isError, error } = useQuery({
@@ -13,11 +14,16 @@ export function useUsersQuery(query: UsersQuery) {
 export function useUserMutations() {
   const queryClient = useQueryClient()
 
+  const invalidateUsers = (id?: string) => {
+    queryClient.invalidateQueries({ queryKey: ['users'] })
+    if (id) queryClient.invalidateQueries({ queryKey: ['user', id] })
+  }
+
   const createUser = useMutation({
     mutationFn: usersApi.create,
     onSuccess: () => {
       toast.success('User created successfully')
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      invalidateUsers()
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Failed to create user')
@@ -27,48 +33,49 @@ export function useUserMutations() {
   const updateUser = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) =>
       usersApi.update(id, data),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       toast.success('User updated successfully')
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+      invalidateUsers(variables.id)
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Failed to update user')
     },
   })
 
-  const deleteUser = useMutation({
-    mutationFn: (id: string) => usersApi.delete(id),
-    onSuccess: () => {
-      toast.success('User deleted successfully')
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+  const deactivateUser = useMutation({
+    mutationFn: (id: string) => usersApi.deactivate(id),
+    onSuccess: (_data, id) => {
+      toast.success('User deactivated')
+      invalidateUsers(id)
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to delete user')
+      toast.error(error.response?.data?.message || 'Failed to deactivate user')
     },
   })
 
-  const bulkDeleteUsers = useMutation({
-    mutationFn: (ids: string[]) => usersApi.bulkDelete(ids),
-    onSuccess: (_data, ids) => {
-      toast.success(`${ids.length} users deleted successfully`)
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+  const reactivateUser = useMutation({
+    mutationFn: (id: string) => usersApi.reactivate(id),
+    onSuccess: (_data, id) => {
+      toast.success('User reactivated')
+      invalidateUsers(id)
     },
     onError: (error: any) => {
-      toast.error(error.response?.data?.message || 'Failed to delete users')
+      toast.error(error.response?.data?.message || 'Failed to reactivate user')
     },
   })
 
   const bulkUpdateUsers = useMutation({
     mutationFn: ({ ids, status }: { ids: string[]; status: string }) =>
       usersApi.bulkUpdate(ids, status),
-    onSuccess: () => {
-      toast.success('Users updated successfully')
-      queryClient.invalidateQueries({ queryKey: ['users'] })
+    onSuccess: (response) => {
+      const { kind, message } = bulkUpdateToast(response.data)
+      toast[kind](message)
+      invalidateUsers()
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Failed to update users')
     },
   })
 
-  return { createUser, updateUser, deleteUser, bulkDeleteUsers, bulkUpdateUsers }
+  return { createUser, updateUser, deactivateUser, reactivateUser, bulkUpdateUsers }
 }

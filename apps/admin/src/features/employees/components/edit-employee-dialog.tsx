@@ -50,7 +50,12 @@ import {
   STATUS_LABELS,
   GENDER_LABELS,
   ATTENDANCE_METHOD_LABELS,
+  getLinkedAccess,
+  getStatusChangeNotice,
+  isTerminalStatus,
+  activeManagerOptions,
 } from '../api'
+import { Badge } from '@/components/ui/badge'
 import {
   ShiftAssignmentPicker,
   DEFAULT_SHIFT_VALUE,
@@ -82,6 +87,10 @@ interface EditEmployeeDialogProps {
   onOpenChange: (open: boolean) => void
   employee: EmployeeResponse | null
   onSuccess?: () => void
+  // Opens the dialog with the status select preset (Terminate / Reactivate
+  // row actions). The user still reviews dates and confirms access removal
+  // here — nothing is saved by the preset itself.
+  presetStatus?: EmployeeStatus
 }
 
 export function EditEmployeeDialog({
@@ -89,6 +98,7 @@ export function EditEmployeeDialog({
   onOpenChange,
   employee,
   onSuccess,
+  presetStatus,
 }: EditEmployeeDialogProps) {
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<'employment' | 'personal' | 'compensation' | 'shift'>('employment')
@@ -151,12 +161,18 @@ export function EditEmployeeDialog({
   const [customRemoves, setCustomRemoves] = useState<string[]>([])
   const [customDirty, setCustomDirty] = useState(false)
 
+  // Two-step save for access-removing status changes: the first Save click
+  // only surfaces the confirm block; the update is sent from its confirm
+  // button. Reset whenever the dialog (re)opens or the status changes.
+  const [accessConfirmPending, setAccessConfirmPending] = useState(false)
+
   // Populate when employee opens
   useEffect(() => {
     if (!employee) return
 
+    setAccessConfirmPending(false)
     setForm({
-      status: employee.status,
+      status: presetStatus ?? employee.status,
       employmentType: employee.employmentType,
       departmentId: employee.departmentId || '',
       designationId: employee.designationId || '',
@@ -223,11 +239,14 @@ export function EditEmployeeDialog({
     setCustomAdds(employee.betterAuthUser?.override_permissions ?? [])
     setCustomRemoves(employee.betterAuthUser?.denied_permissions ?? [])
     setCustomDirty(false)
-  }, [employee, rotationData])
+  }, [employee, rotationData, presetStatus])
 
   if (!employee) return null
 
-  const isTerminal = form.status === 'terminated' || form.status === 'resigned'
+  const isTerminal = isTerminalStatus(form.status)
+  const linkedAccess = getLinkedAccess(employee.betterAuthUser?.profileStatus)
+  const statusNotice = getStatusChangeNotice(employee.status, form.status)
+  const isRehire = statusNotice?.kind === 'rehire'
 
   // Permissions of the preset currently selected in this dialog: prefer the
   // employee's own preset record (always present), fall back to the paged
@@ -273,6 +292,19 @@ export function EditEmployeeDialog({
 
     if (isTerminal && !form.exitDate) {
       toast.error('Exit date is required when status is Terminated or Resigned')
+      setActiveTab('employment')
+      return
+    }
+
+    if (isRehire && !form.joiningDate) {
+      toast.error('Joining date is required to rehire this employee')
+      setActiveTab('employment')
+      return
+    }
+
+    // Access-removing change: first Save only asks for explicit confirmation.
+    if (statusNotice?.requiresConfirm && !accessConfirmPending) {
+      setAccessConfirmPending(true)
       setActiveTab('employment')
       return
     }
@@ -412,7 +444,10 @@ export function EditEmployeeDialog({
                   <Label className='text-xs'>Status</Label>
                   <Select
                     value={form.status}
-                    onValueChange={(val) => setForm((f) => ({ ...f, status: val as EmployeeStatus }))}
+                    onValueChange={(val) => {
+                      setAccessConfirmPending(false)
+                      setForm((f) => ({ ...f, status: val as EmployeeStatus }))
+                    }}
                   >
                     <SelectTrigger className='h-9 text-xs'>
                       <SelectValue placeholder='Select status' />
@@ -425,6 +460,55 @@ export function EditEmployeeDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                  <div className='flex items-center gap-1.5 pt-0.5'>
+                    <span className='text-[11px] text-muted-foreground'>Linked login:</span>
+                    <Badge variant='secondary' className={linkedAccess.badgeClass}>
+                      {linkedAccess.label}
+                    </Badge>
+                  </div>
+                  {statusNotice && (
+                    <p
+                      role='alert'
+                      className={
+                        statusNotice.kind === 'remove-access'
+                          ? 'rounded-md border border-red-500/30 bg-red-500/5 p-2 text-[11px] leading-snug text-red-700 dark:text-red-300'
+                          : statusNotice.kind === 'rehire' || statusNotice.kind === 'reactivate'
+                            ? 'rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2 text-[11px] leading-snug text-emerald-700 dark:text-emerald-300'
+                            : 'rounded-md border border-border bg-muted/40 p-2 text-[11px] leading-snug text-muted-foreground'
+                      }
+                    >
+                      {statusNotice.message}
+                    </p>
+                  )}
+                  {accessConfirmPending && statusNotice?.requiresConfirm && (
+                    <div className='rounded-md border border-red-500/40 bg-red-500/10 p-2.5 space-y-2'>
+                      <p className='text-[11px] font-semibold text-red-700 dark:text-red-300'>
+                        Confirm: save and remove login access now?
+                      </p>
+                      <div className='flex gap-2'>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='destructive'
+                          className='h-7 text-xs'
+                          disabled={saving}
+                          onClick={handleSave}
+                        >
+                          Confirm — remove access &amp; save
+                        </Button>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='outline'
+                          className='h-7 text-xs'
+                          disabled={saving}
+                          onClick={() => setAccessConfirmPending(false)}
+                        >
+                          Keep editing
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className='space-y-1.5'>
@@ -563,19 +647,20 @@ export function EditEmployeeDialog({
                       <SelectValue placeholder='No manager' />
                     </SelectTrigger>
                     <SelectContent>
-                      {(managers || [])
-                        .filter((m: any) => m.id !== employee.id)
-                        .map((m: any) => (
-                          <SelectItem key={m.id} value={m.id}>
-                            {m.betterAuthUser?.name || m.employeeId} ({m.employeeId})
-                          </SelectItem>
-                        ))}
+                      {activeManagerOptions(managers as any, {
+                        excludeId: employee.id,
+                        keepId: employee.reportingTo?.id,
+                      }).map((m: any) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          {m.betterAuthUser?.name || m.employeeId} ({m.employeeId})
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className='space-y-1.5'>
-                  <Label className='text-xs'>Joining Date</Label>
+                  <Label className='text-xs'>Joining Date{isRehire ? ' * (new joining date for rehire)' : ''}</Label>
                   <DatePicker
                     selected={form.joiningDate}
                     onSelect={(d?: Date) => setForm((f) => ({ ...f, joiningDate: d }))}
@@ -824,7 +909,11 @@ export function EditEmployeeDialog({
             </Button>
             <Button size='sm' disabled={saving} onClick={handleSave} className='gap-1.5'>
               {saving ? <Loader2 className='size-3.5 animate-spin' /> : <Save className='size-3.5' />}
-              <span>Save Changes</span>
+              <span>
+                {accessConfirmPending && statusNotice?.requiresConfirm
+                  ? 'Confirm — remove access & save'
+                  : 'Save Changes'}
+              </span>
             </Button>
           </div>
         </DialogFooter>

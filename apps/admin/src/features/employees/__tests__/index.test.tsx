@@ -23,7 +23,7 @@ vi.mock('@/lib/api-client', () => ({
 }))
 
 const EMPLOYEES = [
-  { id: 'emp-1', employeeId: 'EMP-0001', employmentType: 'full_time', status: 'active', salary: 50000, attendanceMethod: 'APP', betterAuthUser: { id: 'u1', name: 'John Doe', email: 'john@ecomate.com', role: 'employee' }, department: { id: 'dept-1', name: 'Engineering', slug: 'engineering' }, designation: null, accessPreset: null },
+  { id: 'emp-1', employeeId: 'EMP-0001', employmentType: 'full_time', status: 'active', salary: 50000, attendanceMethod: 'APP', betterAuthUser: { id: 'u1', name: 'John Doe', email: 'john@ecomate.com', role: 'employee', profileStatus: 'active' }, department: { id: 'dept-1', name: 'Engineering', slug: 'engineering' }, designation: null, accessPreset: null },
 ]
 
 const EMPTY_LIST = { data: [], meta: { total: 0, page: 1, perPage: 10, totalPages: 0 } }
@@ -96,6 +96,47 @@ describe('Employees — G-06 server-side list', () => {
         expect(withPerPage).toBeDefined()
       },
       { timeout: 2000, interval: 100 },
+    )
+  })
+})
+
+describe('Employees — linked login access', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGet.mockImplementation((url: string) => {
+      if (url === '/employees') {
+        return Promise.resolve({
+          data: {
+            data: [
+              { id: 'emp-1', employeeId: 'EMP-0001', employmentType: 'full_time', status: 'active', salary: 50000, attendanceMethod: 'APP', betterAuthUser: { id: 'u1', name: 'John Doe', email: 'john@ecomate.com', role: 'employee', profileStatus: 'active' }, department: null, designation: null, accessPreset: null },
+              { id: 'emp-2', employeeId: 'EMP-0002', employmentType: 'full_time', status: 'terminated', salary: 40000, attendanceMethod: 'APP', betterAuthUser: { id: 'u2', name: 'Jane Roe', email: 'jane@ecomate.com', role: 'employee', profileStatus: 'inactive' }, department: null, designation: null, accessPreset: null },
+              { id: 'emp-3', employeeId: 'EMP-0003', employmentType: 'part_time', status: 'on_leave', salary: 30000, attendanceMethod: 'NONE', betterAuthUser: { id: 'u3', name: 'No Profile', email: 'none@ecomate.com', role: 'employee', profileStatus: null }, department: null, designation: null, accessPreset: null },
+            ],
+            meta: { total: 3, page: 1, perPage: 10, totalPages: 1 },
+          },
+        })
+      }
+      if (url === '/designations') return Promise.resolve({ data: [] })
+      if (url === '/departments') return Promise.resolve({ data: { data: [], meta: { total: 0 } } })
+      return Promise.resolve({ data: EMPTY_LIST })
+    })
+  })
+
+  it('shows the linked access badge from profileStatus', async () => {
+    const { getByText } = await wrap(<Employees />)
+    await expect.element(getByText('Access active')).toBeInTheDocument()
+    await expect.element(getByText('Access inactive')).toBeInTheDocument()
+    await expect.element(getByText('Access unknown')).toBeInTheDocument()
+  })
+
+  it('offers Terminate for working employees and Reactivate for removed-access ones', async () => {
+    await wrap(<Employees />)
+    await vi.waitFor(
+      () => {
+        expect(document.querySelectorAll('[aria-label="Terminate employee"]').length).toBe(2)
+        expect(document.querySelectorAll('[aria-label="Reactivate employee"]').length).toBe(1)
+      },
+      { timeout: 2000, interval: 50 },
     )
   })
 })

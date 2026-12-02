@@ -210,4 +210,104 @@ describe('DualModeAuthGuard — JWT path permissions via computeEffectivePermiss
     expect(req.user.permissions).toEqual(['view_orders']);
     expect(req.user.betterAuthSession).toBeDefined();
   });
+
+  it('JWT path rejects an inactive account with Account is not active (not swallowed)', async () => {
+    (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue({
+      id: 'user-1',
+      role: 'employee',
+      status: 'inactive',
+      betterAuthUserId: 'ba-1',
+    });
+
+    const context = makeContext('Bearer token-1');
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      'Account is not active',
+    );
+    expect(auth.api.getSession).not.toHaveBeenCalled();
+  });
+
+  it('JWT path rejects a locked account with the lockout message (not swallowed)', async () => {
+    (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue({
+      id: 'user-1',
+      role: 'employee',
+      status: 'active',
+      lockoutUntil: new Date(Date.now() + 60_000),
+      betterAuthUserId: 'ba-1',
+    });
+
+    const context = makeContext('Bearer token-1');
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      'Account is temporarily locked',
+    );
+  });
+
+  it('JWT path still falls through on a genuinely invalid token', async () => {
+    mockJwt.verifyAsync.mockRejectedValueOnce(new Error('jwt malformed'));
+
+    const context = makeContext('Bearer token-1');
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      'Authentication required',
+    );
+  });
+
+  it('BA race-retry path rejects an inactive existing profile', async () => {
+    (auth.api.getSession as jest.Mock).mockResolvedValue({
+      user: {
+        id: 'ba-1',
+        email: 'emp@example.com',
+        name: 'Emp One',
+        role: 'employee',
+        permissions: ['view_orders'],
+      },
+      session: { id: 's-1' },
+    });
+    (prisma.userProfile.findFirst as jest.Mock)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'user-1',
+        role: 'employee',
+        status: 'inactive',
+        betterAuthUserId: 'ba-1',
+      });
+    (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(null);
+    (prisma.userProfile.create as jest.Mock).mockRejectedValue(
+      new Error('unique constraint'),
+    );
+
+    const context = makeContext();
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      'Account is not active',
+    );
+  });
+
+  it('BA race-retry path accepts an active existing profile', async () => {
+    (auth.api.getSession as jest.Mock).mockResolvedValue({
+      user: {
+        id: 'ba-1',
+        email: 'emp@example.com',
+        name: 'Emp One',
+        role: 'employee',
+        permissions: ['view_orders'],
+      },
+      session: { id: 's-1' },
+    });
+    (prisma.userProfile.findFirst as jest.Mock)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        id: 'user-1',
+        role: 'employee',
+        status: 'active',
+        betterAuthUserId: 'ba-1',
+      });
+    (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(null);
+    (prisma.userProfile.create as jest.Mock).mockRejectedValue(
+      new Error('unique constraint'),
+    );
+
+    const context = makeContext();
+    const result = await guard.canActivate(context);
+
+    expect(result).toBe(true);
+    expect(context.switchToHttp().getRequest().user.userId).toBe('user-1');
+  });
 });

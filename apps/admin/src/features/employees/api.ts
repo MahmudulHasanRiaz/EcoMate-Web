@@ -52,6 +52,141 @@ export const STATUS_LABELS: Record<EmployeeStatus, string> = {
   suspended: 'Suspended',
 }
 
+// Statuses that remove the linked login's access (backend syncs the linked
+// UserProfile when the employee status changes via PUT /employees/:id).
+// on_leave deliberately does NOT change access.
+export const ACCESS_REMOVING_STATUSES: EmployeeStatus[] = [
+  'terminated',
+  'resigned',
+  'inactive',
+  'suspended',
+]
+
+export function isAccessRemovingStatus(status: EmployeeStatus | '' | null | undefined): boolean {
+  return !!status && ACCESS_REMOVING_STATUSES.includes(status as EmployeeStatus)
+}
+
+// Terminal statuses require an exit date (matches the edit dialog's rule).
+export function isTerminalStatus(status: EmployeeStatus | '' | null | undefined): boolean {
+  return status === 'terminated' || status === 'resigned'
+}
+
+export type LinkedAccessState = 'active' | 'inactive' | 'unknown'
+
+export interface LinkedAccess {
+  state: LinkedAccessState
+  label: string
+  badgeClass: string
+}
+
+// betterAuthUser.profileStatus mirrors the linked UserProfile status, or null
+// when the login has no profile row. Never guess: null is "unknown", not
+// "inactive".
+export function getLinkedAccess(profileStatus: string | null | undefined): LinkedAccess {
+  if (profileStatus === 'active') {
+    return {
+      state: 'active',
+      label: 'Access active',
+      badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+    }
+  }
+  if (profileStatus) {
+    return {
+      state: 'inactive',
+      label: 'Access inactive',
+      badgeClass: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
+    }
+  }
+  return {
+    state: 'unknown',
+    label: 'Access unknown',
+    badgeClass: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
+  }
+}
+
+export type StatusChangeNoticeKind =
+  | 'remove-access'
+  | 'access-stays-removed'
+  | 'reactivate'
+  | 'rehire'
+  | 'access-unchanged'
+
+export interface StatusChangeNotice {
+  kind: StatusChangeNoticeKind
+  message: string
+  // True only for a fresh removal of access: the save must be explicitly
+  // confirmed before the update is sent.
+  requiresConfirm: boolean
+}
+
+// What changing from `current` to `next` does to the linked login. Returns
+// null when the status is not changing.
+export function getStatusChangeNotice(
+  current: EmployeeStatus,
+  next: EmployeeStatus,
+): StatusChangeNotice | null {
+  if (current === next) return null
+  if (isAccessRemovingStatus(next)) {
+    if (isAccessRemovingStatus(current)) {
+      return {
+        kind: 'access-stays-removed',
+        message:
+          'Login access is already removed for this employee and stays removed. Employee history is preserved.',
+        requiresConfirm: false,
+      }
+    }
+    return {
+      kind: 'remove-access',
+      message: `Setting status to ${STATUS_LABELS[next]} removes this employee's login access immediately. Employee history is preserved and access can be restored by reactivating.`,
+      requiresConfirm: true,
+    }
+  }
+  if (next === 'active' && isAccessRemovingStatus(current)) {
+    if (isTerminalStatus(current)) {
+      return {
+        kind: 'rehire',
+        message:
+          'Rehiring restores this employee\u2019s login access. Set the new joining date for the rehire before saving.',
+        requiresConfirm: false,
+      }
+    }
+    return {
+      kind: 'reactivate',
+      message: 'Reactivating restores this employee\u2019s login access.',
+      requiresConfirm: false,
+    }
+  }
+  if (next === 'on_leave') {
+    return {
+      kind: 'access-unchanged',
+      message: 'On Leave does not change login access.',
+      requiresConfirm: false,
+    }
+  }
+  return null
+}
+
+// A BA user from employee-create search is selectable unless the backend
+// reports a non-active linked profile. A missing/null profileStatus means
+// "no profile yet" (the normal case for a new employee) and stays selectable.
+export function isBaUserSelectable(user: { profileStatus?: string | null }): boolean {
+  return !user.profileStatus || user.profileStatus === 'active'
+}
+
+// Reporting-manager pickers list active employees only. `keepId` preserves the
+// currently assigned manager as an option even if they are no longer active,
+// so an edit form never silently drops the existing reporting line.
+export function activeManagerOptions<T extends { id: string; status: EmployeeStatus }>(
+  employees: T[] | null | undefined,
+  opts?: { excludeId?: string; keepId?: string },
+): T[] {
+  return (employees || []).filter(
+    (e) =>
+      e.id !== opts?.excludeId &&
+      (e.status === 'active' || (!!opts?.keepId && e.id === opts.keepId)),
+  )
+}
+
 export interface EmployeeBankAccount {
   id: string
   employeeId: string
@@ -219,6 +354,10 @@ export interface EmployeeResponse {
     email: string
     role: string
     image?: string | null
+    // Linked UserProfile status ('active' when login access is live), or null
+    // when the login has no profile row. Drives the Access badge only — the
+    // profile id is not exposed here, so no /mon/users link is derived.
+    profileStatus?: string | null
     override_permissions?: string[]
     denied_permissions?: string[]
   } | null
@@ -241,6 +380,17 @@ export interface EmployeeResponse {
   attendanceMethod: AttendanceMethod
   bankAccounts?: EmployeeBankAccount[]
   salaryStructures?: SalaryStructureEntry[]
+}
+
+// Row shape from GET /employees/search/ba-users. profileStatus is present
+// when the backend reports the linked profile state; deactivated users are
+// excluded server-side, and the UI still refuses non-active rows defensively.
+export interface BaUserSearchResult {
+  id: string
+  name: string
+  email: string
+  role?: string
+  profileStatus?: string | null
 }
 
 export interface PaginatedResponse<T> {

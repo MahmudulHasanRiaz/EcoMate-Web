@@ -33,6 +33,12 @@ export interface UsersQuery {
   order?: string
 }
 
+export interface BulkUpdateResult {
+  message: string
+  updated: number
+  skipped: { id: string; reason: string }[]
+}
+
 export const usersApi = {
   list: (query?: UsersQuery) =>
     apiClient.get<PaginatedResponse<UserResponse>>('/users', { params: query }),
@@ -61,17 +67,16 @@ export const usersApi = {
     password: string
     }>) => apiClient.put<UserResponse>(`/users/${id}`, data),
 
-  delete: (id: string) =>
-    apiClient.delete(`/users/${id}`),
+  // Accounts are never deleted from User Management — deactivation removes
+  // access immediately while preserving the account and its history.
+  deactivate: (id: string) =>
+    apiClient.post<UserResponse>(`/users/${id}/deactivate`),
 
-  bulkDelete: (ids: string[]) =>
-    apiClient.post('/users/bulk-delete', { ids }),
+  reactivate: (id: string) =>
+    apiClient.post<UserResponse>(`/users/${id}/reactivate`),
 
   bulkUpdate: (ids: string[], status: string) =>
-    apiClient.post('/users/bulk-update', { ids, status }),
-
-  invite: (email: string, role: string, desc?: string) =>
-    apiClient.post('/users/invite', { email, role, desc }),
+    apiClient.post<BulkUpdateResult>('/users/bulk-update', { ids, status }),
 
   findByEmail: (email: string) =>
     apiClient.get<UserResponse>(`/users/by-email/${encodeURIComponent(email)}`),

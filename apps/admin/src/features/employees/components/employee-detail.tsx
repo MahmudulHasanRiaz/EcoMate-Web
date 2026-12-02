@@ -36,7 +36,8 @@ import { DatePicker } from '@/components/date-picker'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { formatDhakaDate, toDhakaDateString, parseDhakaDateString } from '@/lib/dhaka-time'
 import { useEmployeeQuery, useUpdateEmployeeMutation, useBankAccountsQuery, useCreateBankAccountMutation, useUpdateBankAccountMutation, useDeleteBankAccountMutation, useSetPrimaryBankAccountMutation } from '../hooks'
-import { employeesApi, type EmployeeStatus, type EmploymentType, type UpdateEmployeeDto, type AttendanceMethod, type EmployeeResponse, type EmployeeGender, GENDER_LABELS, ATTENDANCE_METHOD_LABELS } from '../api'
+import { employeesApi, type EmployeeStatus, type EmploymentType, type UpdateEmployeeDto, type AttendanceMethod, type EmployeeResponse, type EmployeeGender, GENDER_LABELS, ATTENDANCE_METHOD_LABELS, getLinkedAccess, getStatusChangeNotice, isTerminalStatus, isAccessRemovingStatus, activeManagerOptions } from '../api'
+import { toast } from 'sonner'
 import { BankAccountsCard } from './bank-accounts-card'
 import { EditEmployeeDialog } from './edit-employee-dialog'
 import { EmployeeTasksTab } from './employee-tasks-tab'
@@ -117,6 +118,7 @@ interface EmploymentForm {
   departmentId: string
   designationId: string
   reportingToId: string
+  joiningDate?: Date
   exitDate?: Date
   confirmationDate?: Date
   exitReason: string
@@ -611,12 +613,14 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   }, [empTab])
 
   const [empEditOpen, setEmpEditOpen] = useState(false)
+  const [empAccessConfirmPending, setEmpAccessConfirmPending] = useState(false)
   const [empForm, setEmpForm] = useState<EmploymentForm>({
     status: '',
     employmentType: '',
     departmentId: '',
     designationId: '',
     reportingToId: '',
+    joiningDate: undefined,
     exitDate: undefined,
     confirmationDate: undefined,
     exitReason: '',
@@ -643,6 +647,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   // only reproduced on the first click after a reload, because once the query
   // was cached every render already took the full path.
   const [fullEditOpen, setFullEditOpen] = useState(false)
+  const [fullEditPresetStatus, setFullEditPresetStatus] = useState<EmployeeStatus | undefined>(undefined)
   const { data: shiftRotationData, refetch: refetchRotation } = useShiftRotationQuery(employee?.id || '')
   const { data: leaveBalances } = useBalancesQuery(employee?.id)
   const { data: todayState } = useTodayStateQuery(employee?.id || '')
@@ -686,12 +691,14 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   }
 
   const openEditEmployment = () => {
+    setEmpAccessConfirmPending(false)
     setEmpForm({
       status: employee.status,
       employmentType: employee.employmentType,
       departmentId: employee.departmentId || '',
       designationId: employee.designationId || '',
       reportingToId: employee.reportingTo?.id || '',
+      joiningDate: parseDhakaDateString(employee.joiningDate),
       exitDate: parseDhakaDateString(employee.exitDate),
       confirmationDate: parseDhakaDateString(employee.confirmationDate),
       exitReason: employee.exitReason || '',
@@ -701,19 +708,48 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     setEmpEditOpen(true)
   }
 
+  const empStatusNotice = empForm.status
+    ? getStatusChangeNotice(employee.status, empForm.status)
+    : null
+
   const handleSaveEmployment = () => {
+    // Same rule as the edit dialog: terminal statuses cannot save without an
+    // exit date. This save used to send the status change with no exitDate
+    // and let the backend reject it (or worse, accept an incomplete exit).
+    if (isTerminalStatus(empForm.status) && !empForm.exitDate) {
+      toast.error('Exit date is required when status is Terminated or Resigned')
+      return
+    }
+    if (empStatusNotice?.kind === 'rehire' && !empForm.joiningDate) {
+      toast.error('Joining date is required to rehire this employee')
+      return
+    }
+    // Access-removing change: first Save only asks for explicit confirmation.
+    if (empStatusNotice?.requiresConfirm && !empAccessConfirmPending) {
+      setEmpAccessConfirmPending(true)
+      return
+    }
     const dto: UpdateEmployeeDto = {}
     if (empForm.status) dto.status = empForm.status
     if (empForm.employmentType) dto.employmentType = empForm.employmentType
     dto.departmentId = empForm.departmentId || null
     dto.designationId = empForm.designationId || null
     dto.reportingToId = empForm.reportingToId || null
+    if (empForm.joiningDate) dto.joiningDate = toDhakaDateString(empForm.joiningDate)
     if (empForm.exitDate) dto.exitDate = toDhakaDateString(empForm.exitDate)
     if (empForm.confirmationDate) dto.confirmationDate = toDhakaDateString(empForm.confirmationDate)
     if (empForm.exitReason) dto.exitReason = empForm.exitReason
     if (empForm.attendanceMethod) dto.attendanceMethod = empForm.attendanceMethod
     dto.notes = empForm.notes || undefined
-    updateEmpMut.mutate({ id: employee.id, dto }, { onSuccess: () => setEmpEditOpen(false) })
+    updateEmpMut.mutate(
+      { id: employee.id, dto },
+      {
+        onSuccess: () => {
+          setEmpAccessConfirmPending(false)
+          setEmpEditOpen(false)
+        },
+      },
+    )
   }
 
   const displayName = employee?.betterAuthUser?.name || employee?.employeeId || '—'
@@ -750,7 +786,8 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
         ? Number(employee.salary)
         : null
 
-  const isTerminal = empForm.status === 'terminated' || empForm.status === 'resigned'
+  const isTerminal = isTerminalStatus(empForm.status)
+  const linkedAccess = getLinkedAccess(employee.betterAuthUser?.profileStatus)
 
   const overviewChips = [
     { label: 'Joined', value: formatDhakaDate(employee.joiningDate) },
@@ -826,6 +863,9 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <Badge variant='secondary' className={STATUS_BADGE[employee.status]}>
                       {STATUS_LABELS[employee.status]}
                     </Badge>
+                    <Badge variant='secondary' className={linkedAccess.badgeClass}>
+                      {linkedAccess.label}
+                    </Badge>
                     <Badge variant='secondary' className={EMPLOYMENT_TYPE_BADGE[employee.employmentType]}>
                       {EMPLOYMENT_TYPE_LABELS[employee.employmentType]}
                     </Badge>
@@ -841,12 +881,40 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
               {/* Quick Actions */}
               <div className='flex flex-wrap items-center gap-2.5'>
                 <Button
-                  onClick={() => setFullEditOpen(true)}
+                  onClick={() => {
+                    setFullEditPresetStatus(undefined)
+                    setFullEditOpen(true)
+                  }}
                   size='sm'
                   className='gap-1.5 shadow-xs'
                 >
                   <Pencil className='h-4 w-4' /> Edit Profile
                 </Button>
+                {isAccessRemovingStatus(employee.status) ? (
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    className='gap-1.5'
+                    onClick={() => {
+                      setFullEditPresetStatus('active')
+                      setFullEditOpen(true)
+                    }}
+                  >
+                    {isTerminalStatus(employee.status) ? 'Rehire' : 'Reactivate'}
+                  </Button>
+                ) : (
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    className='gap-1.5 text-destructive hover:text-destructive'
+                    onClick={() => {
+                      setFullEditPresetStatus('terminated')
+                      setFullEditOpen(true)
+                    }}
+                  >
+                    Terminate
+                  </Button>
+                )}
                 <Button
                   variant='outline'
                   size='sm'
@@ -1023,6 +1091,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       {STATUS_LABELS[employee.status]}
                     </Badge>
                   </InfoRow>
+                  <InfoRow label='Login Access'>
+                    <Badge variant='secondary' className={linkedAccess.badgeClass}>
+                      {linkedAccess.label}
+                    </Badge>
+                  </InfoRow>
+                  <InfoRow label='Access Preset'>{employee.accessPreset?.name || '—'}</InfoRow>
                   <InfoRow label='Employment Type'>
                     {EMPLOYMENT_TYPE_LABELS[employee.employmentType]}
                   </InfoRow>
@@ -1054,7 +1128,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                   <div className='grid grid-cols-2 gap-3'>
                     <div className='grid gap-2'>
                       <Label>Status</Label>
-                      <Select value={empForm.status} onValueChange={v => setEmpForm(f => ({ ...f, status: v as EmployeeStatus }))}>
+                      <Select value={empForm.status} onValueChange={v => { setEmpAccessConfirmPending(false); setEmpForm(f => ({ ...f, status: v as EmployeeStatus })) }}>
                         <SelectTrigger><SelectValue placeholder='Select status' /></SelectTrigger>
                         <SelectContent>
                           {Object.entries(STATUS_LABELS).map(([value, label]) => (
@@ -1062,6 +1136,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                           ))}
                         </SelectContent>
                       </Select>
+                      <div className='flex items-center gap-1.5'>
+                        <span className='text-[11px] text-muted-foreground'>Linked login:</span>
+                        <Badge variant='secondary' className={linkedAccess.badgeClass}>
+                          {linkedAccess.label}
+                        </Badge>
+                      </div>
                       {isTerminal && (
                         <p className='text-xs text-amber-600 dark:text-amber-400'>
                           Exit date is required for {empForm.status === 'terminated' ? 'Terminated' : 'Resigned'}.
@@ -1106,12 +1186,13 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <div className='grid gap-2 col-span-2 sm:col-span-1'>
                       <Label>Reporting Manager</Label>
                       <SearchableSelect
-                        options={(allEmployees || [])
-                          .filter(e => e.id !== employee.id)
-                          .map(e => ({
-                            id: e.id,
-                            label: `${e.employeeId} · ${e.betterAuthUser?.name || '—'}`,
-                          }))}
+                        options={activeManagerOptions(allEmployees, {
+                          excludeId: employee.id,
+                          keepId: employee.reportingTo?.id,
+                        }).map(e => ({
+                          id: e.id,
+                          label: `${e.employeeId} · ${e.betterAuthUser?.name || '—'}`,
+                        }))}
                         value={empForm.reportingToId}
                         onChange={v => setEmpForm(f => ({ ...f, reportingToId: v }))}
                         placeholder='Select reporting manager'
@@ -1119,7 +1200,15 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       />
                     </div>
                     <div className='grid gap-2 col-span-2 sm:col-span-1'>
-                      <Label>Exit Date</Label>
+                      <Label>Joining Date{empStatusNotice?.kind === 'rehire' ? ' * (new joining date for rehire)' : ''}</Label>
+                      <DatePicker
+                        selected={empForm.joiningDate}
+                        onSelect={d => setEmpForm(f => ({ ...f, joiningDate: d }))}
+                        placeholder='Pick joining date'
+                      />
+                    </div>
+                    <div className='grid gap-2 col-span-2 sm:col-span-1'>
+                      <Label>Exit Date{isTerminal ? ' *' : ''}</Label>
                       <DatePicker
                         selected={empForm.exitDate}
                         onSelect={d => setEmpForm(f => ({ ...f, exitDate: d }))}
@@ -1150,6 +1239,47 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       </Select>
                     </div>
                   </div>
+                  {empStatusNotice && (
+                    <p
+                      role='alert'
+                      className={
+                        empStatusNotice.kind === 'remove-access'
+                          ? 'rounded-md border border-red-500/30 bg-red-500/5 p-2.5 text-xs leading-snug text-red-700 dark:text-red-300'
+                          : empStatusNotice.kind === 'rehire' || empStatusNotice.kind === 'reactivate'
+                            ? 'rounded-md border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-xs leading-snug text-emerald-700 dark:text-emerald-300'
+                            : 'rounded-md border border-border bg-muted/40 p-2.5 text-xs leading-snug text-muted-foreground'
+                      }
+                    >
+                      {empStatusNotice.message}
+                    </p>
+                  )}
+                  {empAccessConfirmPending && empStatusNotice?.requiresConfirm && (
+                    <div className='rounded-md border border-red-500/40 bg-red-500/10 p-3 space-y-2'>
+                      <p className='text-xs font-semibold text-red-700 dark:text-red-300'>
+                        Confirm: save and remove login access now?
+                      </p>
+                      <div className='flex gap-2'>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='destructive'
+                          disabled={updateEmpMut.isPending}
+                          onClick={handleSaveEmployment}
+                        >
+                          Confirm — remove access &amp; save
+                        </Button>
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='outline'
+                          disabled={updateEmpMut.isPending}
+                          onClick={() => setEmpAccessConfirmPending(false)}
+                        >
+                          Keep editing
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                   <div className='grid gap-2'>
                     <Label>Exit Reason</Label>
                     <Input
@@ -1167,7 +1297,9 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                   <Button variant='outline' onClick={() => setEmpEditOpen(false)}>Cancel</Button>
                   <Button onClick={handleSaveEmployment} disabled={updateEmpMut.isPending}>
                     {updateEmpMut.isPending && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
-                    Save Changes
+                    {empAccessConfirmPending && empStatusNotice?.requiresConfirm
+                      ? 'Confirm — remove access & save'
+                      : 'Save Changes'}
                   </Button>
                 </DialogFooter>
               </DialogContent>
@@ -1287,8 +1419,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
         <EditEmployeeDialog
           open={fullEditOpen}
-          onOpenChange={setFullEditOpen}
+          onOpenChange={(o) => {
+            setFullEditOpen(o)
+            if (!o) setFullEditPresetStatus(undefined)
+          }}
           employee={employee}
+          presetStatus={fullEditPresetStatus}
           onSuccess={() => {
             refetch()
             refetchRotation()
