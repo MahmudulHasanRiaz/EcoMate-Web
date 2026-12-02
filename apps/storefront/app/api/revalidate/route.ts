@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 // On-demand cache invalidation (Speed Plan P4).
 //
@@ -17,16 +18,35 @@ import { timingSafeEqual } from "node:crypto";
 // ?tags=products,config. Only the allowlisted tags below exist — the
 // endpoint is not a generic revalidation oracle.
 //
-// Guard: the shared secret comes from the REVALIDATION_SECRET env var
-// (server-only, never NEXT_PUBLIC_). When it is unset the endpoint is
-// DISABLED — every call gets 401 — so a deployment that never opted in
-// has no open invalidation endpoint. The CDN edge cache is NOT purged by
+// Guard: the effective secret is the explicit REVALIDATION_SECRET env
+// var when set (server-only, never NEXT_PUBLIC_); otherwise it is the
+// per-stack generated secret the backend persists on the shared
+// revalidation volume (REVALIDATION_SECRET_FILE, mounted read-only
+// here). The file is read per request so a secret generated or
+// recreated after this process booted is picked up without a restart.
+// When neither source yields a secret the endpoint is DISABLED —
+// every call gets 401 — so a deployment with no shared secret has no
+// open invalidation endpoint. The CDN edge cache is NOT purged by
 // this call (Next cannot purge Cloudflare); edge copies expire within
 // the short s-maxage/SWR windows set in next.config.ts.
 export const dynamic = "force-dynamic";
 
 const ALLOWED_TAGS = ["products", "config"] as const;
 type AllowedTag = (typeof ALLOWED_TAGS)[number];
+
+function effectiveSecret(): string | null {
+  const envSecret = process.env.REVALIDATION_SECRET?.trim();
+  if (envSecret) return envSecret;
+
+  const file = process.env.REVALIDATION_SECRET_FILE?.trim();
+  if (!file) return null;
+  try {
+    const stored = readFileSync(file, "utf8").trim();
+    return stored.length >= 32 ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 function secretMatches(provided: string | null, expected: string): boolean {
   if (!provided) return false;
@@ -71,7 +91,7 @@ async function requestedTags(request: Request): Promise<string[]> {
 }
 
 export async function POST(request: Request) {
-  const secret = process.env.REVALIDATION_SECRET;
+  const secret = effectiveSecret();
   if (!secret) {
     return NextResponse.json(
       { revalidated: false, message: "Revalidation is not configured" },
