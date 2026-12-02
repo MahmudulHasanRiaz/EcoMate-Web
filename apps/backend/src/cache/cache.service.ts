@@ -37,6 +37,8 @@ export interface ClearAllResult {
   redisAvailable: boolean;
 }
 
+export type ProductInvalidationListener = () => void;
+
 @Injectable()
 export class CacheService implements OnModuleDestroy {
   private store = new Map<string, CacheEntry<any>>();
@@ -45,6 +47,8 @@ export class CacheService implements OnModuleDestroy {
   private readonly sharedConfigured =
     Boolean(process.env['REDIS_URL']) || Boolean(process.env['REDIS_HOST']);
   private cleanupTimer: ReturnType<typeof setInterval> | null = null;
+  private productInvalidationListener: ProductInvalidationListener | null =
+    null;
 
   constructor() {
     const redisUrl = process.env['REDIS_URL'];
@@ -169,6 +173,21 @@ export class CacheService implements OnModuleDestroy {
     return this.redis?.status === 'ready';
   }
 
+  /**
+   * Register the storefront freshness hook for product-cache
+   * invalidations. Product/stock mutations already converge on
+   * `invalidateByPrefix('product:')`; CachePurgeService registers here
+   * so that same choke point also expires the storefront product tag.
+   * The listener is fire-and-forget from this service's perspective:
+   * a listener failure must never break cache invalidation or the
+   * stock mutation that triggered it.
+   */
+  setProductInvalidationListener(
+    listener: ProductInvalidationListener | null,
+  ): void {
+    this.productInvalidationListener = listener;
+  }
+
   async delete(key: string): Promise<void> {
     if (this.redis) {
       try {
@@ -201,6 +220,13 @@ export class CacheService implements OnModuleDestroy {
     }
     for (const key of this.store.keys()) {
       if (key.startsWith(prefix)) this.store.delete(key);
+    }
+    if (prefix === 'product:' && this.productInvalidationListener) {
+      try {
+        this.productInvalidationListener();
+      } catch {
+        /* storefront invalidation must never break cache invalidation */
+      }
     }
   }
 

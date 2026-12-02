@@ -44,7 +44,16 @@ function slugifyFacetValue(value: string): string {
 
 function SkeletonCard() {
   return (
-    <div className="bg-gray-100 rounded-lg animate-pulse aspect-square" />
+    <div
+      data-testid="archive-skeleton-card"
+      aria-hidden="true"
+      className="bg-white rounded-lg border border-gray-100 p-2 min-h-[384px]"
+    >
+      <div className="bg-gray-100 rounded-md animate-pulse aspect-square" />
+      <div className="mt-3 h-3 rounded bg-gray-100 animate-pulse" />
+      <div className="mt-2 h-3 w-2/3 rounded bg-gray-100 animate-pulse" />
+      <div className="mt-4 h-9 rounded-md bg-gray-100 animate-pulse" />
+    </div>
   );
 }
 
@@ -339,7 +348,7 @@ export default function ArchivePageClient({
   // content open (ProductDetailClient / ComboDetailClient / landing primary
   // product) fires the event.
 
-  const { items, isLoading, hasMore, sentinelRef, error, retry, loadMore, requiresManualLoad } =
+  const { items, isLoading, hasMore, sentinelRef, error, retry, loadMore, requiresManualLoad, restoringCount, isRestoring } =
     useInfiniteScroll<ProductCardData>({
       initialItems,
       initialCursor,
@@ -349,6 +358,12 @@ export default function ArchivePageClient({
       // accumulated items with the new server page instead of keeping the
       // mount-time list (the refetch bug).
       resetKey: `${filterSignature}|${hasStock ? 'stock' : ''}`,
+      // Back from a PDP remounts with page 1 only; persist the loaded
+      // depth (count/cursor only, never product data) so the remount
+      // reserves skeleton height and refetches the missing pages
+      // instead of collapsing to page 1 + footer at the restored
+      // scroll position.
+      persistKey: `${filterSignature}|${hasStock ? 'stock' : ''}`,
       fetchPage: async (cursor, signal) => {
         // Sort comes from the URL filters (server truth), not the local
         // sortBy state — that state was mount-time stale whenever the sort
@@ -777,7 +792,7 @@ export default function ArchivePageClient({
             </div>
           </aside>
 
-          <main className="flex-1 relative" aria-busy={navigating || undefined}>
+          <main className="flex-1 relative" aria-busy={navigating || isRestoring || undefined}>
             {navigating && (
               <div className="absolute inset-0 bg-white/70 z-10 flex items-center justify-center rounded-lg">
                 <div className="flex flex-col items-center gap-2">
@@ -815,9 +830,13 @@ export default function ArchivePageClient({
               </div>
             )}
 
-            {isLoading && (
-              <div className="grid gap-3 md:gap-4 grid-cols-2 lg:grid-cols-3 mt-4">
-                {Array.from({ length: 6 }).map((_, i) => (
+            {(isLoading || isRestoring) && (
+              <div
+                data-testid="archive-loading-skeletons"
+                aria-hidden="true"
+                className={`grid gap-3 md:gap-4 mt-4 ${viewMode === 'grid' ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-1'}`}
+              >
+                {Array.from({ length: Math.max(isLoading ? 6 : 0, restoringCount) }).map((_, i) => (
                   <SkeletonCard key={`skel-${i}`} />
                 ))}
               </div>
@@ -841,11 +860,11 @@ export default function ArchivePageClient({
               </div>
             )}
 
-            {hasMore && !error && !isLoading && !requiresManualLoad && (
+            {hasMore && !error && !isLoading && !requiresManualLoad && !isRestoring && (
               <div ref={sentinelRef} aria-hidden="true" className="h-1 w-full" />
             )}
 
-            {isLoading && !requiresManualLoad && (
+            {(isLoading || isRestoring) && !requiresManualLoad && (
               <div className="mt-4 flex items-center justify-center gap-2 text-gray-500 text-sm">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 Loading more products…

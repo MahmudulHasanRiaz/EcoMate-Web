@@ -9,21 +9,26 @@ const nextConfig: NextConfig = {
     removeConsole: { exclude: ['error'] },
   },
   allowedDevOrigins: ['mac.riaz.com.bd'],
-  // P2: client-router cache lifetimes. Verified against the bundled
-  // Next 16.4.1 docs (node_modules/next/dist/docs/.../staleTimes.md):
+  // Client-router cache lifetimes. Verified against the bundled
+  // Next 16.4 docs (node_modules/next/dist/docs/.../staleTimes.md):
   // `experimental.staleTimes` is still the current API in 16.4, shape
   // { dynamic, static } in seconds (defaults: dynamic 0, static 300).
-  // dynamic: 30 reuses a visited dynamic page segment for 30s instead
-  // of refetching on every navigation; static: 180 trims the default
-  // 5-minute reuse for static segments to 3 minutes.
+  // Stock freshness wins over segment reuse: stock-bearing segments
+  // (home/PDP static shells, dynamic PLP) must refetch after a stock
+  // invalidation instead of reusing a visited segment for minutes.
+  // `static: 30` is the minimum Next 16.4 accepts (0 is rejected as
+  // an invalid config value); dynamic segments are not reused at all.
+  // The docs state staleTimes does not change back/forward caching
+  // behaviour, so scroll restoration is unaffected; the archive
+  // restores its loaded height explicitly (useInfiniteScroll).
   experimental: {
     // P5 (JS diet): per Next 16.4 bundled docs this key is still
     // `experimental.*`. lucide-react is already in Next's default-optimized
     // list, so it needs no entry; `motion` (barrel `motion/react`) is not.
     optimizePackageImports: ['motion'],
     staleTimes: {
-      dynamic: 30,
-      static: 180,
+      dynamic: 0,
+      static: 30,
     },
   },
   images: {
@@ -75,14 +80,17 @@ export default async function (phase: string) {
   return {
     ...nextConfig,
     async headers() {
-      // Short shared-cache TTLs for anonymous public pages (spike absorber).
-      // Browsers ignore s-maxage; a CDN (Cloudflare, 5.2) serves HITs from it.
-      //
-      // Per-route TTLs (Speed Plan P4): home is the most volatile public
-      // page; archive/listing pages change slower; a PDP changes slowest.
-      const homeCache = [{ key: 'Cache-Control', value: 'public, s-maxage=60, stale-while-revalidate=300' }];
-      const listingCache = [{ key: 'Cache-Control', value: 'public, s-maxage=120, stale-while-revalidate=600' }];
-      const pdpCache = [{ key: 'Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=900' }];
+      // Stock-bearing public HTML must revalidate immediately at every
+      // shared/browser cache. Origin ISR (route revalidate + tagged
+      // data cache) remains the spike absorber; a CDN or browser HIT
+      // must never serve pre-invalidation stock for minutes, which is
+      // what made one shopper see stale availability while another
+      // (fresh edge PoP) saw the update. Static assets keep their own
+      // immutable caching and are not matched by these page rules.
+      const stockFreshCache = [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=0, stale-while-revalidate=0, must-revalidate' }];
+      const homeCache = stockFreshCache;
+      const listingCache = stockFreshCache;
+      const pdpCache = stockFreshCache;
       // Private routes must NEVER be shared-cached. This is not optional
       // decoration: a route with no explicit Cache-Control of its own does
       // NOT stay uncached — Next.js derives one from the route's revalidate

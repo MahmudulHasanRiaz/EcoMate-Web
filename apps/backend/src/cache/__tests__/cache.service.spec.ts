@@ -63,6 +63,41 @@ describe('CacheService.clearAll', () => {
     }
   });
 
+  it('notifies the product invalidation listener only for the product prefix', async () => {
+    const service = new CacheService();
+    try {
+      const listener = jest.fn();
+      service.setProductInvalidationListener(listener);
+      await service.set('product:slug:x:public', { stock: 1 });
+      await service.set('analytics:x', { a: 1 });
+
+      await service.invalidateByPrefix('analytics:');
+      expect(listener).not.toHaveBeenCalled();
+
+      await service.invalidateByPrefix('product:');
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(await service.get('product:slug:x:public')).toBeUndefined();
+    } finally {
+      service.onModuleDestroy();
+    }
+  });
+
+  it('a throwing product invalidation listener never breaks invalidation', async () => {
+    const service = new CacheService();
+    try {
+      service.setProductInvalidationListener(() => {
+        throw new Error('storefront down');
+      });
+      await service.set('product:slug:x:public', { stock: 1 });
+      await expect(
+        service.invalidateByPrefix('product:'),
+      ).resolves.toBeUndefined();
+      expect(await service.get('product:slug:x:public')).toBeUndefined();
+    } finally {
+      service.onModuleDestroy();
+    }
+  });
+
   it('clear() still only clears memory (documented behaviour, not a purge)', async () => {
     const service = new CacheService();
     try {

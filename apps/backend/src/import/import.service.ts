@@ -366,6 +366,10 @@ export class ImportService {
     summary.imagesDownloaded = summary.imagesImported + summary.imagesReused;
 
     await this.cache.invalidateByPrefix('categories:');
+    // Imports write product/variant stock directly; expire the product
+    // cache (and, through its listener, the storefront products tag)
+    // once the whole import has landed.
+    await this.cache.invalidateByPrefix('product:');
 
     return { summary, errors: allErrors };
   }

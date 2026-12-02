@@ -33,9 +33,14 @@ describe('fetchProductCardsServer (P2)', () => {
     expect(String(url)).toContain('/products?');
     expect(String(url)).toContain('fields=card');
     expect(String(url)).toContain('isActive=true');
-    // The 60s data-cache options must survive untouched so sibling
-    // caching/tag work composes at merge.
-    expect(opts).toMatchObject({ revalidate: 60, maxRetries: 1, timeout: 5000 });
+    // The 60s data-cache window stays, and the fetch carries the
+    // products tag so a stock change can expire card data on demand.
+    expect(opts).toMatchObject({
+      revalidate: 60,
+      tags: ['products'],
+      maxRetries: 1,
+      timeout: 5000,
+    });
 
     expect(res.data).toHaveLength(1);
     expect(res.data[0]).not.toHaveProperty('description');

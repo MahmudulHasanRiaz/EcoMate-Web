@@ -3,8 +3,10 @@ import {
   ConflictException,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { CacheService } from '../cache/cache.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StockService } from '../stock/stock.service';
 import { CostingLotService } from '../stock/costing-lot.service';
@@ -130,6 +132,10 @@ export class ReconciliationApplyService {
     private readonly finder: ReconciliationFinderService,
     private readonly stockService: StockService,
     private readonly costingLotService: CostingLotService,
+    // Optional so unit constructions that predate freshness wiring
+    // keep working; CacheModule is global in the real app.
+    @Optional()
+    private readonly cache?: CacheService,
   ) {}
 
   async apply(input: ReconcileApplyInput): Promise<ReconcileApplyResult> {
@@ -286,6 +292,17 @@ export class ReconciliationApplyService {
           } as unknown as Prisma.InputJsonValue,
         },
       });
+
+      if (applied.length > 0) {
+        // Applied rows can write managed/physical stock directly
+        // (R6 zeroing, physical restoration); expire the product
+        // cache so the storefront products tag expires with it.
+        try {
+          await this.cache?.invalidateByPrefix('product:');
+        } catch (err) {
+          this.logger.warn(`Product cache invalidation failed: ${err}`);
+        }
+      }
 
       return { runId: run.id, applied, skipped, checks: post.checks, idempotency };
     } catch (err) {

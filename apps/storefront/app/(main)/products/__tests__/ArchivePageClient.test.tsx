@@ -540,3 +540,64 @@ describe('ArchivePageClient — server facet lists (PLP scale round)', () => {
     }
   });
 });
+
+describe('ArchivePageClient — Back-navigation restore reserves skeleton height', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setConsent(false, true);
+    window.fbq = vi.fn();
+    pushMock.mockClear();
+    searchParamsMock.mockClear();
+    searchParamsMock.mockImplementation(() => new URLSearchParams());
+    getProductsMock.mockReset();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true } as any);
+  });
+
+  const renderRestoreArchive = () =>
+    render(
+      <StorefrontConfigProvider initialConfig={CONFIG}>
+        <CartProvider>
+          <WishlistProvider>
+            <AuthProvider>
+              <ArchivePageClient
+                initialItems={[productA, productB]}
+                initialCursor="c1"
+                initialHasMore
+                initialTotal={4}
+                categories={[]}
+                filters={{ search: 'restore' }}
+              />
+            </AuthProvider>
+          </WishlistProvider>
+        </CartProvider>
+      </StorefrontConfigProvider>,
+    );
+
+  it('after loading page 2 and remounting, missing products render as tall skeletons while refetching', async () => {
+    const productC = { ...productA, id: 'p3', slug: 'restore-c', name: 'Restore C' } as any;
+    const productD = { ...productB, id: 'p4', slug: 'restore-d', name: 'Restore D' } as any;
+    getProductsMock.mockResolvedValueOnce({
+      data: [productC, productD],
+      meta: { total: 4, perPage: 24, nextCursor: 'c2', hasMore: true },
+    });
+
+    const first = renderRestoreArchive();
+    const observers = (globalThis.IntersectionObserver as any).instances;
+    for (const o of observers) act(() => o.trigger(true));
+    await vi.waitFor(() => expect(screen.getByText('Restore C')).toBeInTheDocument());
+    first.unmount();
+
+    // Back remount on a slow network: page 2 has not arrived yet, so
+    // the missing depth must be occupied by card-height skeletons —
+    // not collapsed space the footer can flash into.
+    getProductsMock.mockImplementationOnce(() => new Promise(() => {}));
+    renderRestoreArchive();
+
+    const skeletons = screen.getAllByTestId('archive-skeleton-card');
+    expect(skeletons.length).toBeGreaterThanOrEqual(2);
+    for (const skeleton of skeletons) {
+      expect(skeleton.className).toContain('min-h-[384px]');
+    }
+    expect(screen.getByTestId('archive-loading-skeletons')).toBeInTheDocument();
+  });
+});
