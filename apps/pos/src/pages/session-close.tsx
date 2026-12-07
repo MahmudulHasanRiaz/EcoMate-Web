@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { closeSession } from '../api/client'
 import { useSessionStore } from '../stores/session-store'
 import { toast } from 'sonner'
-import { Landmark, ArrowLeft, Loader2, FileText, AlertTriangle } from 'lucide-react'
+import { Landmark, ArrowLeft, FileText, AlertTriangle } from 'lucide-react'
+import { EcoMateLoader } from '../components/ecomate-loader'
 
 interface Props { onClosed: () => void }
 
@@ -32,13 +33,13 @@ export function SessionClosePage({ onClosed }: Props) {
   }
 
   return (
-    <div className="relative flex h-screen items-center justify-center overflow-hidden bg-slate-950 p-6">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-y-auto bg-slate-950 p-4 sm:p-6">
       {/* Dynamic background gradients */}
       <div className="absolute -left-20 -top-20 h-96 w-96 rounded-full bg-orange-500/5 blur-[120px]" />
       <div className="absolute -bottom-20 -right-20 h-96 w-96 rounded-full bg-red-500/5 blur-[120px]" />
 
       <div 
-        className="glass-dark relative z-10 w-full max-w-md rounded-2xl p-8 text-white shadow-2xl transition-all duration-300 animate-in fade-in zoom-in-95 duration-200"
+        className="glass-dark relative z-10 w-full max-w-md rounded-2xl p-5 sm:p-8 text-white shadow-2xl transition-all duration-300 animate-in fade-in zoom-in-95 duration-200"
       >
         <button 
           type="button"
@@ -109,7 +110,7 @@ export function SessionClosePage({ onClosed }: Props) {
         >
           {loading ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <EcoMateLoader size="sm" tone="current" />
               <span>Closing session...</span>
             </>
           ) : (

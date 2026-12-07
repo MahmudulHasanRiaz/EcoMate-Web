@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Star, Check, Loader2 } from 'lucide-react';
+import { Star, Check } from 'lucide-react';
+import { EcoMateLoader } from "../EcoMateLoader";
 import apiClient from '@/lib/api-client';
 import { normalizePhone } from '@/lib/phone-utils';
 import { SheetShell } from './SheetShell';
@@ -170,7 +171,7 @@ export function ReviewModal({ productId, productName, userLabel, onSubmitted, on
           disabled={submitting}
           className="mt-4 w-full h-10 rounded-[3px] bg-brand-blue text-white text-[13px] font-semibold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          {submitting ? <Loader2 size={16} className="animate-spin" /> : null}
+          {submitting ? <EcoMateLoader size="sm" tone="current" /> : null}
           SUBMIT REVIEW
         </button>
       </form>

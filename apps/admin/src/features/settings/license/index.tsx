@@ -8,7 +8,8 @@ import { Separator } from '@/components/ui/separator'
 import { apiClient } from '@/lib/api-client'
 import { useLicenseStore } from '@/stores/license-store'
 import { toast } from 'sonner'
-import { Loader2, RefreshCw, Key, ShieldCheck, Calendar, Globe, Award, HelpCircle, ArrowUpCircle, DollarSign, ListChecks } from 'lucide-react'
+import { RefreshCw, Key, ShieldCheck, Calendar, Globe, Award, HelpCircle, ArrowUpCircle, DollarSign, ListChecks } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { UpgradeDialog } from './components/UpgradeDialog'
 import { FeatureComparison } from './components/FeatureComparison'
 import { PageInfo } from '@/components/page-info'
@@ -63,7 +64,7 @@ export function LicenseSettings() {
   if (isLoading) {
     return (
       <div className='flex items-center justify-center min-h-[200px]'>
-        <Loader2 className='animate-spin h-6 w-6 text-primary' />
+        <EcoMateLoader size="md" className='text-primary' />
       </div>
     )
   }
@@ -165,7 +166,7 @@ export function LicenseSettings() {
                 className='flex items-center gap-2'
               >
                 {syncMutation.isPending ? (
-                  <Loader2 className='animate-spin h-4 w-4' />
+                  <EcoMateLoader size="sm" />
                 ) : (
                   <RefreshCw className='h-4 w-4' />
                 )}

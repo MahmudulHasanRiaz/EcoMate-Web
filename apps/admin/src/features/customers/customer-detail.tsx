@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
-  Loader2, ArrowLeft, Phone, Mail, ShoppingBag, Calendar, Shield, Ban,
+  ArrowLeft, Phone, Mail, ShoppingBag, Calendar, Shield, Ban,
   Globe, Plus, MapPin, Star, User, PackageCheck, PackageX, TrendingUp,
   History, Truck, CheckCircle2,
 } from 'lucide-react'

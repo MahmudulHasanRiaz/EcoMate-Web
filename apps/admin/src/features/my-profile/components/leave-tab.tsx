@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DatePicker } from '@/components/date-picker'
 import { Skeleton } from '@/components/ui/skeleton'
-import { CalendarDays, Plus, Clock, CheckCircle2, XCircle, Ban, AlertCircle, Loader2 } from 'lucide-react'
+import { CalendarDays, Plus, Clock, CheckCircle2, XCircle, Ban, AlertCircle } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import {
   useMyLeaveBalancesQuery,
   useMyLeaveTypesQuery,
@@ -187,7 +188,7 @@ export function LeaveTab({
         <CardContent>
           {requestsLoading ? (
             <div className="py-12 flex justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              <EcoMateLoader size="md" className="text-muted-foreground" />
             </div>
           ) : requests.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
@@ -369,7 +370,7 @@ export function LeaveTab({
                 createMut.isPending
               }
             >
-              {createMut.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1.5" />}
+              {createMut.isPending && <EcoMateLoader size="sm" className="mr-1.5 text-white dark:text-white" />}
               Submit Request
             </Button>
           </DialogFooter>

@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
@@ -75,7 +76,7 @@ export function ForgotPasswordForm({
         />
         <Button className='mt-2' disabled={isLoading}>
           Continue
-          {isLoading ? <Loader2 className='animate-spin' /> : <ArrowRight />}
+          {isLoading ? <EcoMateLoader size="md" className='text-white dark:text-white' /> : <ArrowRight />}
         </Button>
       </form>
     </Form>

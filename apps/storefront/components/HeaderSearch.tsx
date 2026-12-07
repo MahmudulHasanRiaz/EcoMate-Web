@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Search, X, Loader2 } from 'lucide-react';
+import { Search, X } from 'lucide-react';
+import { EcoMateLoader } from "./EcoMateLoader";
 import { useRouter } from 'next/navigation';
 import { getProductCards } from '@/lib/api/products';
 import { trackSearch, normalizeSearchQuery } from '@/lib/tracking';
@@ -231,7 +232,7 @@ export function HeaderSearch({
 
         <div className="absolute right-2 flex items-center gap-0.5">
           {loading && suggestions.length === 0 && (
-            <Loader2 size={15} className="animate-spin text-gray-400" aria-hidden="true" />
+            <EcoMateLoader size="sm" />
           )}
           {query && (
             <button
@@ -268,7 +269,7 @@ export function HeaderSearch({
           <div className="py-1.5 max-h-[320px] overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-200">
             {loading && suggestions.length === 0 ? (
               <div className="flex items-center justify-center py-8 text-gray-400 text-sm gap-2">
-                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                <EcoMateLoader size="sm" />
                 <span>Searching products…</span>
               </div>
             ) : suggestions.length === 0 ? (

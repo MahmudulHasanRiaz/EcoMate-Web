@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, ExternalLink, AlertCircle } from "lucide-react";
+import { ExternalLink, AlertCircle } from "lucide-react";
+import { EcoMateLoader } from "../EcoMateLoader";
 import { toast } from "sonner";
 import { resumeBkasPayment } from "@/lib/api/orders";
 
@@ -51,7 +52,7 @@ export function ResumePaymentButton({
     >
       {loading ? (
         <>
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <EcoMateLoader size="sm" tone="current" />
           Redirecting...
         </>
       ) : (

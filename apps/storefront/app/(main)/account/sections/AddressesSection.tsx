@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { MapPin, Plus, Pencil, Trash2, Loader2 } from 'lucide-react';
+import { MapPin, Plus, Pencil, Trash2 } from 'lucide-react';
+import { EcoMateLoader } from '../../../../components/EcoMateLoader';
 import { getAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '@/lib/api/addresses';
 import type { AddressData } from '@/lib/api/addresses';
 import { toast } from 'sonner';
@@ -51,7 +52,7 @@ function AddressForm({ initial, onSave, onCancel }: { initial?: AddressData; onS
       </div>
       <div className="flex gap-3 pt-2">
         <button type="submit" disabled={saving} className="bg-brand-blue hover:bg-brand-blue/90 text-white px-6 h-10 rounded-xl text-sm font-bold transition-all disabled:opacity-60">
-          {saving ? <Loader2 className="animate-spin inline" size={16} /> : (initial ? 'Update' : 'Add Address')}
+          {saving ? <EcoMateLoader size="sm" tone="current" /> : (initial ? 'Update' : 'Add Address')}
         </button>
         <button type="button" onClick={onCancel} className="px-6 h-10 rounded-xl text-sm font-medium text-gray-600 border border-gray-200 hover:bg-gray-50">Cancel</button>
       </div>
@@ -99,7 +100,7 @@ export function AddressesSection() {
     fetchAddresses();
   };
 
-  if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin text-brand-blue" size={28} /></div>;
+  if (loading) return <div className="flex justify-center py-12"><EcoMateLoader size="md" /></div>;
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">

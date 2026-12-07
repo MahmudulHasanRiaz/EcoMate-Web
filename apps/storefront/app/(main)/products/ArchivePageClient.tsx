@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useMemo, useState, useEffect, useTransition } from 'react';
-import { ChevronRight, Filter, ChevronDown, LayoutGrid, List, Search, X, Loader2, AlertCircle, Plus, Minus } from 'lucide-react';
+import { ChevronRight, Filter, ChevronDown, LayoutGrid, List, Search, X, AlertCircle, Plus, Minus } from 'lucide-react';
+import { EcoMateLoader } from '../../../components/EcoMateLoader';
 import ProductCard from '@/components/ProductCard';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useStorefrontConfig } from '@/context/StorefrontConfigContext';
@@ -796,7 +797,7 @@ export default function ArchivePageClient({
             {navigating && (
               <div className="absolute inset-0 bg-white/70 z-10 flex items-center justify-center rounded-lg">
                 <div className="flex flex-col items-center gap-2">
-                  <Loader2 className="w-6 h-6 animate-spin text-brand-blue" />
+                  <EcoMateLoader size="md" />
                   <span className="text-sm text-gray-500 font-medium">Updating…</span>
                 </div>
               </div>
@@ -866,7 +867,7 @@ export default function ArchivePageClient({
 
             {(isLoading || isRestoring) && !requiresManualLoad && (
               <div className="mt-4 flex items-center justify-center gap-2 text-gray-500 text-sm">
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <EcoMateLoader size="sm" />
                 Loading more products…
               </div>
             )}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { X, Store, Warehouse, MapPin, Trash2, AlertTriangle, Check, Send, CreditCard, Clock, Loader2 } from 'lucide-react'
+import { X, Store, Warehouse, MapPin, Trash2, AlertTriangle, Check, Send, CreditCard, Clock } from 'lucide-react'
+import { EcoMateLoader } from './ecomate-loader'
 import { cn } from '../lib/utils'
 import { getProductAvailability, createTransferRequest } from '../api/client'
 import { toast } from 'sonner'
@@ -213,7 +214,7 @@ export function AlternativeSourcesModal({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 outline-none animate-in fade-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-24px)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 outline-none animate-in fade-in zoom-in-95 duration-200 max-h-[calc(100dvh-24px)] flex flex-col">
           {/* Header */}
           <div className="flex items-start justify-between border-b border-slate-100 pb-3 mb-4 shrink-0">
             <div>
@@ -240,7 +241,7 @@ export function AlternativeSourcesModal({
             {loading && (
               <div className="flex items-center justify-center py-8">
                 <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600" />
+                  <EcoMateLoader size="sm" />
                   <span>Checking availability...</span>
                 </div>
               </div>
@@ -403,7 +404,7 @@ export function AlternativeSourcesModal({
                 disabled={busy || sentCount === 0}
                 className="rounded-xl bg-slate-900 py-3 text-xs font-bold text-white hover:bg-slate-800 shadow-md transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {busy ? <Loader2 size={14} className="animate-spin" /> : <CreditCard size={14} />}
+                {busy ? <EcoMateLoader size="sm" tone="current" /> : <CreditCard size={14} />}
                 <span>{busy ? 'Checking stock…' : 'Complete Checkout'}</span>
               </button>
             </div>

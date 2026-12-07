@@ -4,7 +4,8 @@ import { useSessionStore } from '../stores/session-store'
 import { type ReceiptData } from '../lib/receipt'
 import { ThermalReceiptModal } from './thermal-receipt-modal'
 import { toast } from 'sonner'
-import { X, TrendingUp, ShoppingBag, DollarSign, Clock, Package, ChevronRight, BarChart3, RefreshCw, Printer, Loader2 } from 'lucide-react'
+import { X, TrendingUp, ShoppingBag, DollarSign, Clock, Package, ChevronRight, BarChart3, RefreshCw, Printer } from 'lucide-react'
+import { EcoMateLoader } from './ecomate-loader'
 
 interface Order {
   id: string
@@ -115,7 +116,7 @@ export function CashierDashboard({ open, onOpenChange }: Props) {
       />
 
       {/* Slide-in Panel */}
-      <aside className="fixed right-0 top-0 z-50 flex h-full w-full max-w-sm flex-col bg-white shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-300">
+      <aside className="fixed right-0 top-0 z-50 flex h-dvh w-[min(24rem,100vw)] flex-col bg-white shadow-2xl border-l border-slate-200 animate-in slide-in-from-right duration-300">
         {/* Panel Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
@@ -267,7 +268,7 @@ export function CashierDashboard({ open, onOpenChange }: Props) {
                       className="rounded-lg p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 transition disabled:opacity-40 cursor-pointer"
                     >
                       {printingId === order.id ? (
-                        <Loader2 size={14} className="animate-spin" />
+                        <EcoMateLoader size="sm" />
                       ) : (
                         <Printer size={14} />
                       )}

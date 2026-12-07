@@ -66,8 +66,12 @@ export default function FloatingWidgets() {
         </div>
       </div>
 
-      {/* Floating Chat Button — hidden on PDP mobile */}
-      <div className={`fixed bottom-20 md:bottom-6 right-6 z-[60] flex flex-col items-end gap-3 ${isPdp ? 'max-[900px]:hidden' : ''}`}>
+      {/* Floating Chat Button — hidden on PDP mobile, and hidden entirely
+          when no contact channel is configured (never a dead-end widget).
+          Closed button follows the branding/settings primary colour
+          (brand-blue), not the accent (brand-coral). */}
+      {chatOptions.length > 0 && (
+      <div className={`fixed bottom-[calc(max(5rem,env(safe-area-inset-bottom))+var(--ecomate-live-chat-offset,0px))] md:bottom-[calc(max(1.5rem,env(safe-area-inset-bottom))+var(--ecomate-live-chat-offset,0px))] right-[max(1.5rem,env(safe-area-inset-right))] z-[60] flex flex-col items-end gap-3 ${isPdp ? 'max-[900px]:hidden' : ''}`}>
         <AnimatePresence>
           {isChatOpen && (
             <motion.div 
@@ -117,12 +121,13 @@ export default function FloatingWidgets() {
           <button 
             onClick={() => setIsChatOpen(!isChatOpen)}
             aria-label={isChatOpen ? "Close chat options" : "Open chat options"}
-            className={`w-14 h-14 ${isChatOpen ? 'bg-gray-800' : 'bg-brand-coral'} text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-105 transition-all outline outline-4 ${isChatOpen ? 'outline-gray-800/20' : 'outline-brand-coral/20'} z-50`}
+            className={`w-14 h-14 ${isChatOpen ? 'bg-gray-800' : 'bg-brand-blue hover:bg-brand-blue-dark'} text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-105 transition-all outline outline-4 ${isChatOpen ? 'outline-gray-800/20' : 'outline-brand-blue/20'} z-50`}
           >
             {isChatOpen ? <X size={26} strokeWidth={2.5} /> : <MessageSquare size={26} fill="currentColor" />}
           </button>
         </div>
       </div>
+      )}
     </>
   );
 }

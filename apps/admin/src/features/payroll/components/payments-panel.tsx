@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Loader2, RotateCcw, Ban } from 'lucide-react'
+import { RotateCcw, Ban } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
@@ -48,7 +49,7 @@ export function PaymentsPanel({ employeeId }: { employeeId: string }) {
       <CardContent className='space-y-4'>
         {isLoading ? (
           <div className='flex justify-center py-8'>
-            <Loader2 className='animate-spin h-6 w-6 text-muted-foreground' />
+            <EcoMateLoader size="md" className='text-muted-foreground' />
           </div>
         ) : isError ? (
           <div className='flex flex-col items-center gap-3 py-10 text-center'>
@@ -241,7 +242,7 @@ export function PaymentsForPayslip({
                 onClick={handleSubmit}
                 disabled={createMut.isPending || !gatewayCode || !accountId || !Number.isFinite(Number(amount)) || Number(amount) <= 0}
               >
-                {createMut.isPending && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
+                {createMut.isPending && <EcoMateLoader size="sm" className='mr-1 text-white dark:text-white' />}
                 Record
               </Button>
             </DialogFooter>
@@ -259,7 +260,7 @@ export function PaymentsForPayslip({
 
       {isLoading ? (
         <div className='flex justify-center py-6'>
-          <Loader2 className='animate-spin h-5 w-5 text-muted-foreground' />
+          <EcoMateLoader size="sm" className='text-muted-foreground' />
         </div>
       ) : isError ? (
         <div className='flex flex-col items-center gap-3 py-6 text-center'>
@@ -321,7 +322,7 @@ export function PaymentsForPayslip({
                         aria-label='Void payment'
                       >
                         {voidMut.isPending && voidMut.variables?.paymentId === p.id ? (
-                          <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                          <EcoMateLoader size="sm" />
                         ) : (
                           <Ban className='h-3.5 w-3.5 text-rose-600 dark:text-rose-400' />
                         )}
@@ -365,7 +366,7 @@ export function PaymentsForPayslip({
               onClick={handleVoid}
               disabled={voidMut.isPending || !voidReason.trim()}
             >
-              {voidMut.isPending && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
+              {voidMut.isPending && <EcoMateLoader size="sm" className='mr-1 text-white dark:text-white' />}
               Void Payment
             </Button>
           </DialogFooter>

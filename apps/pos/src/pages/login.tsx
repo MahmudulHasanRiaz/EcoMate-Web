@@ -1,6 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react'
 import { loginApi } from '../api/client'
-import { Store, KeyRound, Mail, Loader2 } from 'lucide-react'
+import { Store, KeyRound, Mail } from 'lucide-react'
+import { EcoMateLoader } from '../components/ecomate-loader'
 import { SafeImage } from '../components/safe-image'
 import { apiUrl } from '../lib/api-base'
 
@@ -115,7 +116,7 @@ export function LoginPage({ onSuccess }: Props) {
         >
           {loading ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <EcoMateLoader size="sm" tone="current" />
               <span>Signing you in...</span>
             </>
           ) : (

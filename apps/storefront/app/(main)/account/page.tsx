@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { EcoMateLoader } from '../../../components/EcoMateLoader';
 import { useAuth } from '@/context/AuthContext';
 import { Sidebar } from './Sidebar';
 import { ProfileSection } from './sections/ProfileSection';
@@ -10,11 +10,16 @@ import { AddressesSection } from './sections/AddressesSection';
 import { SettingsSection } from './sections/SettingsSection';
 import { HrSection } from './sections/HrSection';
 import { useRouter } from 'next/navigation';
+import {
+  CustomerSocialSignIn,
+  parseSocialAuthParams,
+} from '@/components/CustomerSocialSignIn';
+import { CustomerLoginBrandHeader } from '@/components/CustomerLoginBrandHeader';
 
 type Section = 'profile' | 'orders' | 'addresses' | 'settings' | 'hr';
 
 export default function AccountPage() {
-  const { user, loading, login, register } = useAuth();
+  const { user, loading, login, register, refreshUser } = useAuth();
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<Section>('profile');
   const [isLoginMode, setIsLoginMode] = useState(true);
@@ -27,10 +32,32 @@ export default function AccountPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Better Auth social return landing: the social widget redirects here
+  // with ?signedIn=social (success) or ?socialError=1 (failure). On
+  // success the BA session cookie is already set, so refreshUser()
+  // (GET /auth/me, dual-mode guard) picks the user up — including a
+  // fresh social sign-up, whose profile the guard auto-creates. The
+  // params are then cleared from the URL so a reload does not replay
+  // the handling. Read from window.location in an effect (not
+  // useSearchParams) so this client page needs no Suspense boundary.
+  useEffect(() => {
+    if (loading || user) return;
+    const { signedIn, socialError } = parseSocialAuthParams(
+      window.location.search,
+    );
+    if (!signedIn && !socialError) return;
+    window.history.replaceState(null, '', '/account');
+    if (socialError) {
+      setError('Social sign-in failed. Please try again or sign in with email.');
+      return;
+    }
+    refreshUser().catch(() => {});
+  }, [loading, user, refreshUser]);
+
   if (loading) {
     return (
       <div className="max-w-md mx-auto px-4 py-24 flex items-center justify-center">
-        <Loader2 className="animate-spin text-brand-blue" size={32} />
+        <EcoMateLoader size="lg" />
       </div>
     );
   }
@@ -39,15 +66,22 @@ export default function AccountPage() {
     return (
       <div className="max-w-md mx-auto px-4 py-12 md:py-24">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-          <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">
+          <div className="text-center mb-6">
+            <CustomerLoginBrandHeader />
+            <h2 className="text-2xl font-bold text-gray-800 mt-4">
               {isLoginMode ? 'Welcome Back' : 'Create Account'}
             </h2>
-            <p className="text-sm text-gray-500">
-              {isLoginMode
-                ? 'Sign in to access your orders, wishlist, and settings'
-                : 'Sign up to get started'}
-            </p>
+          </div>
+
+          <div className="mb-5">
+            <CustomerSocialSignIn
+              mode={isLoginMode ? 'sign-in' : 'sign-up'}
+              onSocialError={() =>
+                setError(
+                  'Social sign-in failed. Please try again or sign in with email.',
+                )
+              }
+            />
           </div>
 
           <form onSubmit={async (e) => {
@@ -91,7 +125,7 @@ export default function AccountPage() {
             </div>
             {error && <div className="text-red-500 text-xs font-medium bg-red-50 p-3 rounded-xl">{error}</div>}
             <button type="submit" disabled={submitting} className="w-full h-12 bg-brand-blue hover:bg-brand-blue/90 text-white font-bold rounded-xl transition-all shadow-lg shadow-brand-blue/20 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center">
-              {submitting ? <Loader2 className="animate-spin" size={20} /> : (isLoginMode ? 'Sign In' : 'Create Account')}
+              {submitting ? <EcoMateLoader size="sm" tone="current" /> : (isLoginMode ? 'Sign In' : 'Create Account')}
             </button>
           </form>
 
@@ -104,6 +138,18 @@ export default function AccountPage() {
             </button>
           </div>
         </div>
+
+        <p className="mt-4 text-center text-xs text-gray-400">
+          By continuing, you agree to our{' '}
+          <a href="/terms-conditions" className="underline hover:text-gray-600">
+            Terms of Service
+          </a>{' '}
+          and{' '}
+          <a href="/privacy-policy" className="underline hover:text-gray-600">
+            Privacy Policy
+          </a>
+          .
+        </p>
       </div>
     );
   }

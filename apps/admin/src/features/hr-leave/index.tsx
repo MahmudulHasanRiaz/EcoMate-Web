@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Loader2, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -60,7 +61,7 @@ function TypesTab() {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <div className='flex justify-center py-8'><Loader2 className='animate-spin h-6 w-6 text-muted-foreground' /></div>
+          <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
         ) : isError ? (
           <div className='flex flex-col items-center gap-3 py-10 text-center'>
             <p className='text-sm text-muted-foreground'>Could not load leave types.</p>
@@ -243,7 +244,7 @@ function RequestsTab() {
               disabled={rejectMut.isPending || !rejectNote.trim()}
               onClick={submitReject}
             >
-              {rejectMut.isPending && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
+              {rejectMut.isPending && <EcoMateLoader size="sm" className='mr-1 text-white dark:text-white' />}
               Reject Request
             </Button>
           </DialogFooter>
@@ -363,7 +364,7 @@ export function LeaveTab({ employeeId }: { employeeId: string }) {
               disabled={rejectMut.isPending || !rejectNote.trim()}
               onClick={submitReject}
             >
-              {rejectMut.isPending && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
+              {rejectMut.isPending && <EcoMateLoader size="sm" className='mr-1 text-white dark:text-white' />}
               Reject Request
             </Button>
           </DialogFooter>

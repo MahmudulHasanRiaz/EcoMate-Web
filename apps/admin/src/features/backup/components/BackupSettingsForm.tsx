@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Save, Loader2 } from 'lucide-react'
+import { Save } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 
 interface Props {
   settings: Record<string, string> | undefined
@@ -128,7 +129,7 @@ export function BackupSettingsForm({ settings, onSave, isPending }: Props) {
         </div>
 
         <Button onClick={handleSave} disabled={isPending}>
-          {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+          {isPending ? <EcoMateLoader size="sm" className="mr-2 text-white dark:text-white" /> : <Save className="mr-2 h-4 w-4" />}
           Save Settings
         </Button>
       </CardContent>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Loader2, Upload, X, Image as ImageIcon, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Upload, X, Image as ImageIcon, AlertCircle, CheckCircle2 } from "lucide-react";
+import { EcoMateLoader } from "../EcoMateLoader";
 import Image from "next/image";
 import { toast } from "sonner";
 import { submitManualPaymentProof } from "@/lib/api/orders";
@@ -172,7 +173,7 @@ export function PaymentProofUpload({
       >
         {submitting ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <EcoMateLoader size="sm" tone="current" />
             Submitting...
           </>
         ) : (

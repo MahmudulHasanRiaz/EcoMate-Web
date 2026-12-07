@@ -7,7 +7,8 @@
 // no longer ships in the checkout route's initial bundle.
 
 import React, { useState, useEffect } from 'react';
-import { Loader2, CheckCircle, ArrowLeft, ExternalLink, X, ShieldCheck } from 'lucide-react';
+import { CheckCircle, ArrowLeft, ExternalLink, X, ShieldCheck } from 'lucide-react';
+import { EcoMateLoader } from '../../../components/EcoMateLoader';
 import { PaymentLogo } from '@/components/PaymentLogo';
 import { BankAccountInstructions } from '@/components/BankAccountInstructions';
 import { getGateways } from '@/lib/api/delivery-areas';
@@ -105,7 +106,7 @@ export function PaymentPopup({ orderId, total, guestPhone, guestName, viewToken,
     return (
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
         <div className="payment-pop-in bg-white rounded-2xl p-8 max-w-sm w-full text-center" onClick={e => e.stopPropagation()}>
-          <Loader2 className="animate-spin mx-auto mb-4 text-brand-blue" size={32} />
+          <EcoMateLoader size="lg" className="mx-auto mb-4" />
           <p className="text-gray-500">Loading payment options...</p>
         </div>
       </div>
@@ -199,7 +200,7 @@ export function PaymentPopup({ orderId, total, guestPhone, guestName, viewToken,
 
             <button onClick={handleSubmitPayment} disabled={submittingPayment}
               className={`w-full text-white font-bold py-3.5 rounded-lg text-[15px] transition-all active:scale-[0.98] ${submittingPayment ? 'bg-gray-400 cursor-not-allowed' : 'bg-brand-blue hover:bg-brand-blue/90 shadow-lg shadow-brand-blue/20'}`}>
-              {submittingPayment ? <Loader2 className="animate-spin mx-auto" size={20} /> : isBank ? 'I Have Transferred the Money' : 'I Have Sent the Money'}
+              {submittingPayment ? <EcoMateLoader size="sm" tone="current" className="mx-auto" /> : isBank ? 'I Have Transferred the Money' : 'I Have Sent the Money'}
             </button>
 
             <p className="text-[11px] text-gray-400 text-center leading-relaxed">

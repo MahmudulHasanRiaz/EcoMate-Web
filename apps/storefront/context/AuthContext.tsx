@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { User } from "@/lib/types";
 import * as authApi from "@/lib/api/auth";
+import { authClient } from "@/lib/better-auth-client";
 
 interface AuthContextValue {
   user: User | null;
@@ -51,6 +52,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (token) {
           const user = await authApi.getMe();
           setUser(user);
+        } else {
+          // Better Auth (social) sessions live in a cookie, not in
+          // localStorage: a returning social user has no JWT token, so
+          // ask Better Auth first. getMe() works on the BA path too —
+          // the dual-mode guard accepts the BA session and auto-creates
+          // the profile for a fresh social sign-up. Without this check
+          // a social user would look logged out on every return visit.
+          // Any failure here just means "not signed in".
+          const { data: session } = await authClient
+            .getSession()
+            .catch(() => ({ data: null }));
+          if (session) {
+            const user = await authApi.getMe();
+            setUser(user);
+          }
         }
       } catch {
         setUser(null);

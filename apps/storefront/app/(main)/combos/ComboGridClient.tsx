@@ -2,7 +2,8 @@
 
 import React from "react";
 import Image from "next/image";
-import { Gift, Search, Loader2, AlertCircle, ChevronDown, Plus } from "lucide-react";
+import { Gift, Search, AlertCircle, ChevronDown, Plus } from "lucide-react";
+import { EcoMateLoader } from '../../../components/EcoMateLoader';
 import { useRouter } from "next/navigation";
 import { useInfiniteScroll } from "@/lib/hooks/useInfiniteScroll";
 import { getCombos } from "@/lib/api/combos";
@@ -224,7 +225,7 @@ export function ComboGridClient({
 
         {isLoading && !requiresManualLoad && (
           <div className="flex items-center justify-center gap-2 text-gray-500 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <EcoMateLoader size="sm" />
             Loading more combos…
           </div>
         )}

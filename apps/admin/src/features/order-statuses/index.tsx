@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Card, CardContent } from '@/components/ui/card'
-import { Loader2, GripVertical } from 'lucide-react'
+import { GripVertical } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { isCanonicalOrderStatus } from '@/features/orders/status-transitions'
 
 export function OrderStatusSettings() {
@@ -21,7 +22,7 @@ export function OrderStatusSettings() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['order-statuses'] }); toast.success('Saved') },
   })
 
-  if (isLoading) return <div className='flex justify-center py-12'><Loader2 className='animate-spin h-8 w-8' /></div>
+  if (isLoading) return <div className='flex justify-center py-12'><EcoMateLoader size="md" /></div>
 
   const sorted = (statuses || []).sort((a, b) => a.sortOrder - b.sortOrder)
 

@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import {
   Select,
   SelectContent,
@@ -6,6 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import {
   useClearRotationDayMutation,
   useSetRotationDayMutation,
@@ -30,7 +30,7 @@ export function RotationEditor({ employeeId }: { employeeId: string }) {
   if (isLoading) {
     return (
       <div className='flex justify-center py-8'>
-        <Loader2 className='h-5 w-5 animate-spin text-muted-foreground' />
+        <EcoMateLoader size="sm" className='text-muted-foreground' />
       </div>
     )
   }

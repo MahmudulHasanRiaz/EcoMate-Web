@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -137,7 +137,7 @@ export function RecordPaymentModal({
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={recordMut.isPending}>
-            {recordMut.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1.5" />}
+            {recordMut.isPending && <EcoMateLoader size="sm" className="mr-1.5 text-white dark:text-white" />}
             Record payment
           </Button>
         </DialogFooter>

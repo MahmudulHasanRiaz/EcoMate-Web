@@ -3,8 +3,9 @@ import { toast } from 'sonner'
 import {
   X, Download, ChevronLeft, ChevronRight, BarChart3, ShoppingBag,
   DollarSign, Package, Receipt, Banknote, BadgePercent, RotateCcw,
-  Printer, Loader2,
+  Printer,
 } from 'lucide-react'
+import { EcoMateLoader } from './ecomate-loader'
 import { useSessionStore } from '../stores/session-store'
 import {
   getPosAnalyticsOverview, getPosAnalyticsTransactions, exportPosAnalyticsExcel,
@@ -518,7 +519,7 @@ export function SalesAnalytics({ open, onOpenChange }: Props) {
                                 className="rounded-md p-1 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 transition disabled:opacity-40 cursor-pointer"
                               >
                                 {printingId === r.orderId ? (
-                                  <Loader2 size={12} className="animate-spin" />
+                                  <EcoMateLoader size="sm" />
                                 ) : (
                                   <Printer size={12} />
                                 )}

@@ -49,3 +49,23 @@ export async function updateProfile(data: {
   const { data: res } = await apiClient.put("/auth/me", data);
   return res;
 }
+
+export type SocialProviderId = "google" | "github" | "facebook";
+
+export interface EnabledSocialProvider {
+  id: SocialProviderId;
+  label: string;
+}
+
+/**
+ * Social providers the login widget may offer (GET /auth/providers).
+ * The backend resolves this with the same module the Better Auth handler
+ * uses, so a provider appears here only when it is enabled AND has valid
+ * credentials (Admin Settings row, or AUTH_* env when no row exists).
+ * Ids + labels only — never credentials.
+ */
+export async function getEnabledProviders(): Promise<EnabledSocialProvider[]> {
+  const { data } =
+    await apiClient.get<EnabledSocialProvider[]>("/auth/providers");
+  return data;
+}

@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Pencil, Trash2, Loader2, ChevronRight, ChevronDown, Image as ImageIcon, X, Search, Copy, Check } from 'lucide-react'
+import { Plus, Pencil, Trash2, ChevronRight, ChevronDown, Image as ImageIcon, X, Search, Copy, Check } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { apiClient } from '@/lib/api-client'
 import { categoriesApi, type CategoryResponse } from './api'
 import { Header } from '@/components/layout/header'
@@ -295,7 +296,7 @@ export function Categories() {
           )}
         </div>
 
-        {isLoading ? <div className='flex justify-center py-12'><Loader2 className='animate-spin h-8 w-8 text-muted-foreground' /></div> : (
+        {isLoading ? <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div> : (
           <Card>
             <CardContent className='p-4 space-y-1'>
               {searchTerm.trim() ? (

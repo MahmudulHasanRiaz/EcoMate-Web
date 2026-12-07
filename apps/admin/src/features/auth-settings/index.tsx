@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Copy, Check, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Copy, Check, Eye, EyeOff } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -14,6 +15,11 @@ import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { authSettingsApi, type AuthProviderResponse } from './api'
 import { PageInfo } from '@/components/page-info'
+import {
+  getProviderRedirectUri,
+  getProviderStatus,
+  type SocialProviderId,
+} from './redirect-uri'
 
 const PROVIDERS = [
   { key: 'google', label: 'Google', icon: 'G' },
@@ -21,17 +27,18 @@ const PROVIDERS = [
   { key: 'facebook', label: 'Facebook', icon: 'FB' },
 ]
 
-const REDIRECT_URI = `${window.location.origin}/api/auth/callback`
-
-function copyToClipboard(text: string) {
-  navigator.clipboard.writeText(text)
-}
-
+// Radius: unchanged — the multi-tenant radius reduction is NOT ported
+// (Boss 2026-12-07). This page keeps the admin's existing radius
+// language; only layout/clipping/function is fixed here.
 export default function AuthSettingsPage() {
   const queryClient = useQueryClient()
   const [secrets, setSecrets] = useState<Record<string, string>>({})
   const [visible, setVisible] = useState<Record<string, boolean>>({})
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<Record<string, boolean>>({})
+  // Secrets are hydrated from the server exactly once. Re-syncing on
+  // every refetch (the old behaviour) overwrote in-progress typing in
+  // another provider's field whenever a save invalidated the query.
+  const hydratedRef = useRef(false)
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['auth-settings'],
@@ -39,7 +46,8 @@ export default function AuthSettingsPage() {
   })
 
   useEffect(() => {
-    if (settings) {
+    if (settings && !hydratedRef.current) {
+      hydratedRef.current = true
       const map: Record<string, string> = {}
       for (const s of settings) {
         map[`clientId:${s.providerName}`] = s.clientId
@@ -58,6 +66,14 @@ export default function AuthSettingsPage() {
     onError: () => toast.error('Failed to save settings'),
   })
 
+  // Which provider (if any) has a save in flight, for its card spinner.
+  const savingProvider = upsertMutation.isPending
+    ? upsertMutation.variables?.provider
+    : undefined
+
+  const getSetting = (provider: string) =>
+    settings?.find((s: AuthProviderResponse) => s.providerName === provider)
+
   const handleToggle = useCallback(
     (provider: string, checked: boolean) => {
       upsertMutation.mutate({ provider, data: { isEnabled: checked } })
@@ -68,26 +84,26 @@ export default function AuthSettingsPage() {
   const handleBlur = useCallback(
     (provider: string, field: 'clientId' | 'clientSecret') => {
       const value = secrets[`${field}:${provider}`]
-      if (value !== undefined) {
-        upsertMutation.mutate({ provider, data: { [field]: value || '' } })
-      }
+      if (value === undefined) return
+      // Skip the save when nothing changed (the old code PUT on every
+      // blur, including a focus-and-leave with no edit).
+      const serverValue =
+        settings?.find((s) => s.providerName === provider)?.[field] ?? ''
+      if (value === serverValue) return
+      upsertMutation.mutate({ provider, data: { [field]: value } })
     },
-    [secrets, upsertMutation],
+    [secrets, settings, upsertMutation],
   )
 
-  const getSetting = (provider: string) =>
-    settings?.find((s: AuthProviderResponse) => s.providerName === provider)
-
-  const missingCredentials = (provider: string) => {
-    const s = getSetting(provider)
-    if (!s?.isEnabled) return false
-    return !secrets[`clientId:${provider}`] || !secrets[`clientSecret:${provider}`]
-  }
-
-  const handleCopy = () => {
-    copyToClipboard(REDIRECT_URI)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const handleCopy = (provider: SocialProviderId) => {
+    navigator.clipboard
+      ?.writeText(getProviderRedirectUri(provider))
+      .catch(() => {})
+    setCopied((prev) => ({ ...prev, [provider]: true }))
+    setTimeout(
+      () => setCopied((prev) => ({ ...prev, [provider]: false })),
+      2000,
+    )
   }
 
   return (
@@ -107,40 +123,70 @@ export default function AuthSettingsPage() {
 
         {isLoading ? (
           <div className='flex justify-center py-16'>
-            <Loader2 className='animate-spin h-8 w-8 text-muted-foreground' />
+            <EcoMateLoader size="md" className='text-muted-foreground' />
           </div>
         ) : (
-          <div className='grid gap-6'>
+          <div className='grid gap-4 sm:gap-6 lg:grid-cols-2'>
             {PROVIDERS.map(({ key, label }) => {
               const s = getSetting(key)
+              // Saved state (what Better Auth reads): enabled / disabled /
+              // enabled-but-incomplete. An enabled provider with missing
+              // credentials cannot sign anyone in.
+              const status = getProviderStatus(
+                s?.isEnabled ?? false,
+                s?.clientId,
+                s?.clientSecret,
+              )
+              const redirectUri = getProviderRedirectUri(
+                key as SocialProviderId,
+              )
               return (
                 <Card key={key}>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-4'>
-                    <div>
-                      <CardTitle className='flex items-center gap-2 text-lg'>
-                        {label}
-                        {missingCredentials(key) && (
-                          <span className='inline-flex items-center rounded-md bg-amber-50 dark:bg-amber-950 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20'>
+                  <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-4'>
+                    <div className='min-w-0'>
+                      <CardTitle className='flex flex-wrap items-center gap-2 text-lg'>
+                        <span className='shrink-0'>{label}</span>
+                        {status === 'missing-credentials' && (
+                          <span className='inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-amber-50 dark:bg-amber-950 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300 ring-1 ring-inset ring-amber-600/20'>
                             Missing credentials
+                          </span>
+                        )}
+                        {status === 'enabled' && (
+                          <span className='inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-green-50 dark:bg-green-950 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-300 ring-1 ring-inset ring-green-600/20'>
+                            Enabled
+                          </span>
+                        )}
+                        {status === 'disabled' && (
+                          <span className='inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground ring-1 ring-inset ring-border'>
+                            Disabled
                           </span>
                         )}
                       </CardTitle>
                       <CardDescription>Enable sign-in with {label}</CardDescription>
                     </div>
-                    <Switch
-                      checked={s?.isEnabled ?? false}
-                      onCheckedChange={(checked) => handleToggle(key, checked)}
-                    />
+                    <div className='flex shrink-0 items-center gap-2'>
+                      {savingProvider === key && (
+                        <EcoMateLoader size="sm" className='text-muted-foreground' aria-hidden />
+                      )}
+                      <Switch
+                        checked={s?.isEnabled ?? false}
+                        onCheckedChange={(checked) => handleToggle(key, checked)}
+                        aria-label={`Enable ${label} sign-in`}
+                      />
+                    </div>
                   </CardHeader>
                   <CardContent className='space-y-4'>
                     <div className='space-y-2'>
                       <Label>Redirect URI</Label>
                       <div className='flex gap-2'>
-                        <Input readOnly value={REDIRECT_URI} className='font-mono text-xs' />
-                        <Button variant='outline' size='icon' onClick={handleCopy} className='shrink-0'>
-                          {copied ? <Check className='h-4 w-4' /> : <Copy className='h-4 w-4' />}
+                        <Input readOnly value={redirectUri} className='min-w-0 font-mono text-xs' />
+                        <Button variant='outline' size='icon' onClick={() => handleCopy(key as SocialProviderId)} className='shrink-0' aria-label={`Copy ${label} redirect URI`}>
+                          {copied[key] ? <Check className='h-4 w-4' /> : <Copy className='h-4 w-4' />}
                         </Button>
                       </div>
+                      <p className='text-xs text-muted-foreground'>
+                        Register this exact URI in the {label} OAuth client.
+                      </p>
                     </div>
                     <div className='space-y-2'>
                       <Label htmlFor={`clientId-${key}`}>Client ID</Label>
@@ -150,6 +196,7 @@ export default function AuthSettingsPage() {
                         onChange={(e) => setSecrets((prev) => ({ ...prev, [`clientId:${key}`]: e.target.value }))}
                         onBlur={() => handleBlur(key, 'clientId')}
                         placeholder='Enter Client ID'
+                        className='min-w-0'
                       />
                     </div>
                     <div className='space-y-2'>
@@ -162,13 +209,14 @@ export default function AuthSettingsPage() {
                           onChange={(e) => setSecrets((prev) => ({ ...prev, [`clientSecret:${key}`]: e.target.value }))}
                           onBlur={() => handleBlur(key, 'clientSecret')}
                           placeholder='Enter Client Secret'
-                          className='font-mono'
+                          className='min-w-0 font-mono'
                         />
                         <Button
                           variant='outline'
                           size='icon'
                           onClick={() => setVisible((prev) => ({ ...prev, [`clientSecret:${key}`]: !prev[`clientSecret:${key}`] }))}
                           className='shrink-0'
+                          aria-label={`${visible[`clientSecret:${key}`] ? 'Hide' : 'Show'} ${label} client secret`}
                         >
                           {visible[`clientSecret:${key}`] ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
                         </Button>

@@ -78,11 +78,12 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from '@/components/ui/command'
 import { Separator } from '@/components/ui/separator'
 import {
-  Loader2, ArrowLeft, ArrowRight, Package, Pencil, Save, Clock, User, ChevronDown, ChevronUp,
+  ArrowLeft, ArrowRight, Package, Pencil, Save, Clock, User, ChevronDown, ChevronUp,
   Truck, ExternalLink, Printer, Eye, EyeOff, MessageSquarePlus, ArrowRightLeft, Tag, Send,
   AlertTriangle, MoreHorizontal, Minus, Plus, X, MapPin, Mail, Phone, Trash2, RefreshCcw, Ban, Shield, Lock,
   RotateCcw, Calendar, CreditCard, CheckCircle2, ShoppingBag, History
 } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { DISPATCH_STATUSES, getDispatchIdentifierLabels } from '@/features/dispatch/data/data'
 import { formatCourierDispatchToast } from '@/features/dispatch/courier-errors'
 import { STATUS_COLORS as statusColors, resolveAllowedStatuses } from '@/features/orders/status-transitions'
@@ -767,7 +768,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
     setShowCustomerSheet(false)
   }
 
-  if (isLoading) return <div className='flex justify-center py-12'><Loader2 className='animate-spin h-8 w-8' /></div>
+  if (isLoading) return <div className='flex justify-center py-12'><EcoMateLoader size="md" /></div>
 
   // Another staff member holds a live edit lock — view is blocked until the
   // viewer explicitly overrides (recorded in the order timeline).
@@ -1155,7 +1156,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                           <X className='h-3.5 w-3.5 mr-1.5' /> Cancel
                         </Button>
                         <Button size='sm' className='h-8 text-xs font-medium' onClick={handleSaveItems} disabled={updateMut.isPending}>
-                          {updateMut.isPending ? <Loader2 className='h-3.5 w-3.5 animate-spin mr-1.5' /> : <Save className='h-3.5 w-3.5 mr-1.5' />}
+                          {updateMut.isPending ? <EcoMateLoader size="sm" className='mr-1.5 text-white dark:text-white' /> : <Save className='h-3.5 w-3.5 mr-1.5' />}
                           <span className='hidden sm:inline'>Save Changes</span>
                           <span className='sm:hidden'>Save</span>
                         </Button>
@@ -1724,7 +1725,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                         )}
                         <div className='flex gap-2 pt-1'>
                           <Button size='sm' className='h-8 text-xs font-medium' onClick={handleSavePayment} disabled={updateMut.isPending}>
-                            {updateMut.isPending ? <Loader2 className='h-3.5 w-3.5 animate-spin mr-1.5' /> : <Save className='h-3.5 w-3.5 mr-1.5' />} Save
+                            {updateMut.isPending ? <EcoMateLoader size="sm" className='mr-1.5 text-white dark:text-white' /> : <Save className='h-3.5 w-3.5 mr-1.5' />} Save
                           </Button>
                           <Button size='sm' variant='ghost' className='h-8 text-xs font-medium' onClick={() => setEditingPayment(false)}>Cancel</Button>
                         </div>
@@ -1943,7 +1944,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                         disabled={!noteText.trim() || noteMut.isPending}
                         onClick={() => { if (noteText.trim()) { noteMut.mutate({ id, note: noteText.trim(), visibility: noteVisibility }); setNoteText('') } }}
                       >
-                        {noteMut.isPending ? <Loader2 className='h-3.5 w-3.5 animate-spin' /> : <Send className='h-3 w-3' />}
+                        {noteMut.isPending ? <EcoMateLoader size="sm" className='text-white dark:text-white' /> : <Send className='h-3 w-3' />}
                         <span className='hidden sm:inline'>Post</span>
                       </Button>
                     </div>
@@ -2043,7 +2044,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                                             onClick={() => confirmPanelCancelMut.mutate(d.id)}
                                           >
                                             {confirmPanelCancelMut.isPending ? (
-                                              <Loader2 className='mr-1 h-3 w-3 animate-spin' />
+                                              <EcoMateLoader size="sm" className='mr-1' />
                                             ) : (
                                               <CheckCircle2 className='mr-1 h-3 w-3' />
                                             )}
@@ -2135,7 +2136,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                                     onClick={() => confirmPanelCancelMut.mutate(d.id)}
                                   >
                                     {confirmPanelCancelMut.isPending ? (
-                                      <Loader2 className='mr-1 h-3 w-3 animate-spin' />
+                                      <EcoMateLoader size="sm" className='mr-1' />
                                     ) : (
                                       <CheckCircle2 className='mr-1 h-3 w-3' />
                                     )}
@@ -2635,7 +2636,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
             <div className='flex justify-end gap-2'>
               <Button variant='outline' onClick={() => { setShowDispatchDialog(false); setDispatchCourier(''); setDispatchSetId('') }}>Cancel</Button>
               <Button disabled={!dispatchCourier || dispatchMut.isPending} onClick={() => dispatchMut.mutate({ courier: dispatchCourier, orderId: id, ...(dispatchCourier === 'steadfast' && dispatchSetId ? { credentialSetId: dispatchSetId } : {}) })}>
-                {dispatchMut.isPending ? <Loader2 className='h-4 w-4 animate-spin mr-1' /> : <Send className='h-4 w-4 mr-1' />}
+                {dispatchMut.isPending ? <EcoMateLoader size="sm" className='mr-1 text-white dark:text-white' /> : <Send className='h-4 w-4 mr-1' />}
                 Dispatch
               </Button>
             </div>

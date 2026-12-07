@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Loader2, LogIn, CircleAlert } from 'lucide-react'
+import { LogIn, CircleAlert } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import axios from 'axios'
@@ -156,7 +157,7 @@ export function UserAuthForm({
           )}
         />
         <Button className='mt-2' disabled={isLoading}>
-          {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
+          {isLoading ? <EcoMateLoader size="md" className='text-white dark:text-white' /> : <LogIn />}
           Sign in
         </Button>
       </form>

@@ -33,10 +33,17 @@ export function AppSidebar() {
       <SidebarHeader>
         <TeamSwitcher />
       </SidebarHeader>
-      <SidebarContent className="sidebar-fade">
-        {mainGroups.map((props, idx) => (
-          <NavGroup key={props.title || props.panel || idx} {...props} />
-        ))}
+      <SidebarContent>
+        {/* No scroll-fade mask here: the old `sidebar-fade` sticky
+            gradient pseudo-elements permanently overlaid the top and
+            bottom 1.25rem of the nav, making the first/last items look
+            clipped. The content scrolls (overflow-y-auto) between the
+            pinned header/footer instead. */}
+        <nav aria-label='Primary' className='min-h-0 pb-3'>
+          {mainGroups.map((props, idx) => (
+            <NavGroup key={props.title || props.panel || idx} {...props} />
+          ))}
+        </nav>
       </SidebarContent>
       <SidebarFooter>
         {filteredFooter.length > 0 && (

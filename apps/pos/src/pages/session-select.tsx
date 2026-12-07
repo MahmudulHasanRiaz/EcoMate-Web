@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getShowrooms } from '../api/client'
 import { useSessionStore } from '../stores/session-store'
-import { MapPin, Phone, Building2, Search, LogOut, ArrowRight, Loader2 } from 'lucide-react'
+import { MapPin, Phone, Building2, Search, LogOut, ArrowRight } from 'lucide-react'
+import { EcoMateLoader } from '../components/ecomate-loader'
 
 interface Props { onSelected: () => void }
 
@@ -45,15 +46,15 @@ export function SessionSelectPage({ onSelected }: Props) {
 
   if (loading) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center bg-slate-950 text-slate-400">
-        <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-slate-950 text-slate-400">
+        <EcoMateLoader size="lg" tone="current" className="text-emerald-400" />
         <span className="mt-4 text-sm font-medium tracking-wide">Loading showrooms...</span>
       </div>
     )
   }
 
   return (
-    <div className="relative flex h-screen flex-col items-center justify-center overflow-hidden bg-slate-950 p-6">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-slate-950 p-4 sm:p-6">
       {/* Decorative background gradients */}
       <div className="absolute -left-20 -top-20 h-96 w-96 rounded-full bg-emerald-500/5 blur-[120px]" />
       <div className="absolute -bottom-20 -right-20 h-96 w-96 rounded-full bg-teal-500/5 blur-[120px]" />

@@ -284,7 +284,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
             width: 32,
             height: 32,
             border: '3px solid #e2e8f0',
-            borderTopColor: '#2563eb',
+            borderTopColor: '#1446CB',
             borderRadius: '50%',
             animation: 'auth-spin 0.8s linear infinite',
           }}

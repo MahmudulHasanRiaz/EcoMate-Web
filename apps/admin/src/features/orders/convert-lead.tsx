@@ -22,7 +22,8 @@ import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, Command
 import { PaymentGatewayAccountSelect } from '@/features/payments/components/payment-gateway-account-select'
 import { normalizeLegacyGatewayCode } from '@/features/payments/lib/gateway-normalize'
 import { gatewayApi } from '@/features/gateways/api'
-import { Loader2, ArrowLeft, Package, DollarSign, Percent } from 'lucide-react'
+import { ArrowLeft, Package, DollarSign, Percent } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 
 const statusColors: Record<string, string> = { PENDING: '#F59E0B', CONVERTED: '#22C55E', NOT_CONVERTED: '#6B7280', DELETED: '#EF4444' }
 const nn = (v: number | string) => Number(v)
@@ -186,7 +187,7 @@ export function ConvertLead({ id }: { id: string }) {
     return (
       <>
         <Header fixed><Link to='/op/orders/incomplete-leads' className='me-auto'><Button variant='ghost'><ArrowLeft className='h-4 w-4 mr-1' /> Back</Button></Link><ThemeSwitch /><ProfileDropdown /></Header>
-        <Main><div className='flex justify-center py-12'><Loader2 className='animate-spin h-8 w-8' /></div></Main>
+        <Main><div className='flex justify-center py-12'><EcoMateLoader size="md" /></div></Main>
       </>
     )
   }
@@ -234,7 +235,7 @@ export function ConvertLead({ id }: { id: string }) {
             <Badge style={{ backgroundColor: statusColors.PENDING, color: '#fff' }}>{lead.status}</Badge>
           </div>
           <Button size='sm' onClick={handleConvert} disabled={convertMut.isPending || orderItems.length === 0}>
-            {convertMut.isPending && <Loader2 className='h-4 w-4 animate-spin mr-1' />}
+            {convertMut.isPending && <EcoMateLoader size="sm" className='mr-1 text-white dark:text-white' />}
             Convert to Order
           </Button>
         </div>

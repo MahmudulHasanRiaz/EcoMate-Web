@@ -167,7 +167,7 @@ export default async function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" />
         {hasMobileDistro && (
           <>
-            <meta name="theme-color" content={initialConfig?.branding?.colors?.primary || '#0089CD'} />
+            <meta name="theme-color" content={initialConfig?.branding?.colors?.primary || '#1446CB'} />
             <meta name="apple-mobile-web-app-capable" content="yes" />
             <meta name="apple-mobile-web-app-status-bar-style" content="default" />
             <meta name="apple-mobile-web-app-title" content={initialConfig?.store?.name || 'EcoMate'} />
@@ -226,14 +226,14 @@ export default async function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col bg-brand-bg text-gray-900 antialiased" suppressHydrationWarning>
+      <body className="min-h-dvh flex flex-col bg-brand-bg text-gray-900 antialiased" suppressHydrationWarning>
         <AuthProvider>
           <CartProvider>
             <WishlistProvider>
             <StorefrontConfigProvider initialConfig={initialConfig ? pickCriticalConfig(initialConfig) : undefined} needsDeferredConfig={!!initialConfig}>
             <TrackingScripts />
             {configError ? (
-              <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9fa] text-center p-6 w-full">
+              <div className="min-h-dvh flex flex-col items-center justify-center bg-[#f8f9fa] text-center p-6 w-full">
                 <div className="max-w-md bg-white rounded-[32px] p-10 border border-gray-100/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)]">
                   <div className="w-16 h-16 bg-amber-50 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8">
@@ -255,7 +255,7 @@ export default async function RootLayout({
                 </div>
               </div>
             ) : !licenseActive ? (
-              <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9fa] text-center p-6 w-full">
+              <div className="min-h-dvh flex flex-col items-center justify-center bg-[#f8f9fa] text-center p-6 w-full">
                 <div className="max-w-md bg-white rounded-[32px] p-10 border border-gray-100/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)]">
                   <div className="w-16 h-16 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center mx-auto mb-6">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8">
@@ -270,7 +270,7 @@ export default async function RootLayout({
                 </div>
               </div>
             ) : initialConfig?.features?.maintenanceMode ? (
-              <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9fa] text-center p-6 w-full">
+              <div className="min-h-dvh flex flex-col items-center justify-center bg-[#f8f9fa] text-center p-6 w-full">
                 <div className="max-w-md bg-white rounded-[32px] p-10 border border-gray-100/80 shadow-[0_8px_30px_rgb(0,0,0,0.03)] transition-all hover:shadow-[0_12px_40px_rgb(0,0,0,0.05)]">
                   <div className="w-16 h-16 bg-brand-blue/10 text-brand-blue rounded-2xl flex items-center justify-center mx-auto mb-6 animate-pulse">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-8 h-8">

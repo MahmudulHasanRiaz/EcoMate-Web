@@ -6,7 +6,8 @@ import { createPosOrder, getPaymentGateways } from '../api/client'
 import { buildPosReceipt } from '../api/client'
 import { ReceiptData } from '../lib/receipt'
 import { toast } from 'sonner'
-import { CreditCard, X, Plus, Trash2, CheckCircle2, AlertCircle, ChevronDown, Loader2, Banknote, Smartphone, Building2 } from 'lucide-react'
+import { CreditCard, X, Plus, Trash2, CheckCircle2, AlertCircle, ChevronDown, Banknote, Smartphone, Building2 } from 'lucide-react'
+import { EcoMateLoader } from './ecomate-loader'
 
 interface Props {
   open: boolean
@@ -158,7 +159,7 @@ export function PaymentModal({ open, onOpenChange, onSuccess }: Props) {
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 outline-none animate-in fade-in zoom-in-95 duration-200">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100vw-24px)] max-w-lg max-h-[calc(100dvh-24px)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-white p-4 sm:p-6 shadow-2xl border border-slate-100 outline-none animate-in fade-in zoom-in-95 duration-200">
           
           {/* Header */}
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
@@ -186,7 +187,7 @@ export function PaymentModal({ open, onOpenChange, onSuccess }: Props) {
                   key={amt}
                   type="button"
                   onClick={() => handleQuickCash(amt)}
-                  className="flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 py-2.5 active:scale-95 transition cursor-pointer"
+                  className="min-h-11 flex-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 py-2.5 active:scale-95 transition cursor-pointer"
                 >
                   ৳{amt.toLocaleString()}
                 </button>
@@ -200,14 +201,14 @@ export function PaymentModal({ open, onOpenChange, onSuccess }: Props) {
             
             {gatewaysLoading ? (
               <div className="flex items-center justify-center gap-2 py-4 text-slate-400 text-xs">
-                <Loader2 size={14} className="animate-spin" />
+                <EcoMateLoader size="sm" />
                 <span>Loading payment methods...</span>
               </div>
             ) : (
               splits.map((sp, i) => (
                 <div key={i} className="flex gap-2.5 items-center">
                   {/* Method selector with gateway icons */}
-                  <div className="relative w-40 shrink-0">
+                  <div className="relative w-32 shrink-0 sm:w-40">
                     <select
                       className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-8 text-xs font-bold text-slate-700 outline-none transition focus:border-emerald-500 cursor-pointer"
                       value={sp.method}
@@ -225,7 +226,7 @@ export function PaymentModal({ open, onOpenChange, onSuccess }: Props) {
 
                   {/* Amount Input */}
                   <input
-                    className="flex-1 rounded-xl border border-slate-200 py-2 pl-3 pr-3.5 text-right text-base font-extrabold text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 py-2 pl-3 pr-3.5 text-right text-base font-extrabold text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10"
                     type="number"
                     min="0"
                     step="any"
@@ -282,7 +283,7 @@ export function PaymentModal({ open, onOpenChange, onSuccess }: Props) {
               className="flex-1 rounded-xl bg-emerald-500 py-3.5 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed shadow-md border border-emerald-400 transition cursor-pointer flex items-center justify-center gap-1.5"
             >
               {loading ? (
-                <><Loader2 size={14} className="animate-spin" /><span>Settling...</span></>
+                <><EcoMateLoader size="sm" tone="current" /><span>Settling...</span></>
               ) : (
                 <span>Complete Checkout</span>
               )}

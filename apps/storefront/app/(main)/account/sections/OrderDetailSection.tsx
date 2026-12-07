@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { ChevronLeft, Package, Loader2 } from 'lucide-react';
+import { ChevronLeft, Package } from 'lucide-react';
+import { EcoMateLoader } from '../../../../components/EcoMateLoader';
 import { getMyOrderById } from '@/lib/api/orders';
 import type { Order } from '@/lib/types';
 import { useStorefrontConfig } from '@/context/StorefrontConfigContext';
@@ -18,7 +19,7 @@ export function OrderDetailSection({ orderId, onBack }: { orderId: string; onBac
   if (loading) {
     return (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-brand-blue" size={28} /></div>
+        <div className="flex justify-center py-12"><EcoMateLoader size="md" /></div>
       </div>
     );
   }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { AlertTriangle, Loader2, X } from 'lucide-react'
+import { AlertTriangle, X } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import type { QueueItem } from './types'
 
 export function isCancelRefundBlocked(error: unknown): boolean {
@@ -132,7 +133,7 @@ export function CancelHeldOrderDialog({
             className="flex-1 rounded-xl bg-danger py-2.5 text-xs font-extrabold text-white hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
           >
             {isSubmitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <EcoMateLoader size="sm" className='text-white dark:text-white' />
             ) : (
               'Confirm Cancel'
             )}

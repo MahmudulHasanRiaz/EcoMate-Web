@@ -4,7 +4,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, ChevronRight, Package, Home, Truck, ShoppingBag, AlertTriangle, Clock, XCircle, Ban, Loader2, CheckCircle, ExternalLink, CreditCard, ArrowLeft, Phone, Mail, MessageCircle } from 'lucide-react';
+import { ShieldCheck, ChevronRight, Package, Home, Truck, ShoppingBag, AlertTriangle, Clock, XCircle, Ban, CheckCircle, ExternalLink, CreditCard, ArrowLeft, Phone, Mail, MessageCircle } from 'lucide-react';
+import { EcoMateLoader } from '../../../../components/EcoMateLoader';
 import { useCart } from '@/context/CartContext';
 import { useStorefrontConfig } from '@/context/StorefrontConfigContext';
 import { trackEvent } from '@/lib/tracking';
@@ -370,7 +371,7 @@ export default function ThankYouContent({
                           </h3>
                           {loadingGateways ? (
                             <div className="text-center py-4">
-                              <Loader2 className="animate-spin mx-auto text-brand-blue" size={20} />
+                              <EcoMateLoader size="sm" className="mx-auto" />
                             </div>
                           ) : gateways.length === 0 ? (
                             <p className="text-xs text-gray-400">No online payment options available.</p>
@@ -457,7 +458,7 @@ export default function ThankYouContent({
 
                           <button onClick={handleSubmitPayment} disabled={submittingPayment}
                             className={`w-full text-white font-bold py-2.5 rounded-lg text-[14px] transition-all active:scale-[0.98] ${submittingPayment ? 'bg-gray-400 cursor-not-allowed' : 'bg-brand-blue hover:bg-brand-blue/90 shadow-lg shadow-brand-blue/20'}`}>
-                            {submittingPayment ? <Loader2 className="animate-spin mx-auto" size={18} /> : isBank ? 'I Have Transferred the Money' : 'I Have Sent the Money'}
+                            {submittingPayment ? <EcoMateLoader size="sm" tone="current" className="mx-auto" /> : isBank ? 'I Have Transferred the Money' : 'I Have Sent the Money'}
                           </button>
 
                           <p className="text-[11px] text-gray-400 text-center mt-3 leading-relaxed">

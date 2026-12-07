@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { Loader2, ArrowLeft, Shield, UserCheck, UserX, Users, CreditCard, Mail, Calendar, Clock, Activity } from 'lucide-react'
+import { ArrowLeft, Shield, UserCheck, UserX, Users, CreditCard, Mail, Calendar, Clock, Activity } from 'lucide-react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { usersApi } from '../api'
 import { useAuthStore } from '@/stores/auth-store'
 import { USER_ROLE_LABELS } from '../constants'
@@ -39,7 +40,7 @@ export function UserDetail({ userId }: { userId: string }) {
   if (isLoading) {
     return (
       <div className='flex justify-center py-12'>
-        <Loader2 className='animate-spin h-8 w-8' />
+        <EcoMateLoader size="md" />
       </div>
     )
   }

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ChevronDown, ShieldCheck, X, Minus, Plus, Package2, Loader2, CreditCard, Banknote, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { ChevronDown, ShieldCheck, X, Minus, Plus, Package2, CreditCard, Banknote, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { EcoMateLoader } from '../../../components/EcoMateLoader';
 import dynamic from 'next/dynamic';
 import { GatewayChips } from './GatewayChips';
 
@@ -16,7 +17,7 @@ const PaymentPopup = dynamic(() => import('./PaymentPopup').then((m) => m.Paymen
   loading: () => (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="payment-pop-in bg-white rounded-2xl p-8 max-w-sm w-full text-center">
-        <Loader2 className="animate-spin mx-auto mb-4 text-brand-blue" size={32} />
+        <EcoMateLoader size="lg" className="mx-auto mb-4" />
         <p className="text-gray-500">Loading payment options...</p>
       </div>
     </div>
@@ -1128,7 +1129,7 @@ export default function CheckoutPage() {
   if (!mounted) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-brand-blue animate-spin" />
+        <EcoMateLoader size="lg" />
       </div>
     );
   }
@@ -1137,7 +1138,7 @@ export default function CheckoutPage() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center space-y-4">
-          <Loader2 className="w-8 h-8 text-brand-blue animate-spin mx-auto" />
+          <EcoMateLoader size="lg" className="mx-auto" />
           <p className="text-xs text-gray-500 font-medium">Payment successful — taking you to your order…</p>
         </div>
       </div>

@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { useQuery } from '@tanstack/react-query'
 import { apiClient } from '@/lib/api-client'
 import { SectionShell } from '@/features/settings/storefront/components/section-shell'
 import { Field } from '@/features/settings/storefront/components/field'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface SmtpValues {
@@ -94,7 +94,7 @@ export function SmtpSettings() {
   if (isLoading) {
     return (
       <div className='flex items-center justify-center min-h-[200px]'>
-        <Loader2 className='animate-spin h-6 w-6 text-primary' />
+        <EcoMateLoader size="md" className='text-primary' />
       </div>
     )
   }
