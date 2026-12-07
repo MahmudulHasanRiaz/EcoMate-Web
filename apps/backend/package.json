@@ -121,7 +121,7 @@
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "transformIgnorePatterns": [
-      "node_modules/(?!(uuid|better-auth)/)"
+      "node_modules/(?!(archiver|better-auth|compress-commons|crc32-stream|exceljs-hardened|is-stream|uuid|zip-stream)/)"
     ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"
