@@ -26,6 +26,12 @@ import { cn } from '../lib/utils'
  *
  * The three leaf paths are verbatim from the admin EcoMateLogo
  * (apps/admin/src/assets/ecomate-logo.tsx) — do not redraw.
+ *
+ * ACCESSIBILITY: the mark is decorative (aria-hidden) and must
+ * never carry a role or aria-label. A labelled svg inside a
+ * button becomes part of the button's accessible name while
+ * loading ("Loading Record payment"), which breaks name-based
+ * queries — the lucide Loader2 this replaced was aria-hidden.
  */
 const SIZES = {
   sm: 'ecomate-loader--sm h-4 w-4',
@@ -52,8 +58,7 @@ export function EcoMateLoader({
       viewBox='0 0 192 192'
       xmlns='http://www.w3.org/2000/svg'
       fill='currentColor'
-      role='status'
-      aria-label='Loading'
+      aria-hidden='true'
       className={cn(
         'ecomate-loader shrink-0',
         tone === 'brand' && 'text-[#1446CB]',

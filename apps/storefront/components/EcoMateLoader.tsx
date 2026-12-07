@@ -29,6 +29,12 @@ import type { SVGProps } from 'react';
  * (default #1446CB, overridden from branding at runtime), so
  * this loader uses explicit `text-[#1446CB]` for the EcoMate mark
  * instead — the mark must stay EcoMate blue, never tenant-tinted.
+ *
+ * ACCESSIBILITY: the mark is decorative (aria-hidden) and must
+ * never carry a role or aria-label. A labelled svg inside a
+ * button becomes part of the button's accessible name while
+ * loading ("Loading Record payment"), which breaks name-based
+ * queries — the lucide Loader2 this replaced was aria-hidden.
  */
 const SIZES = {
   sm: 'ecomate-loader--sm h-5 w-5',
@@ -54,8 +60,7 @@ export function EcoMateLoader({
       viewBox="0 0 192 192"
       xmlns="http://www.w3.org/2000/svg"
       fill="currentColor"
-      role="status"
-      aria-label="Loading"
+      aria-hidden="true"
       className={`ecomate-loader shrink-0 ${SIZES[size]}${tone === 'brand' ? ' text-[#1446CB]' : ''}${className ? ` ${className}` : ''}`}
       {...props}
     >
