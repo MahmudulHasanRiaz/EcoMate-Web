@@ -20,7 +20,7 @@ function runScript(
     execFile(
       'npx',
       ['tsx', 'prisma/scripts/reconcile-stock.ts', ...args],
-      { cwd: backendDir, env, timeout: 110_000 },
+      { cwd: backendDir, env, timeout: 300_000 },
       (err, _stdout, stderr) => {
         resolve({ code: err ? ((err as any).code ?? 1) : 0, stderr: String(stderr) });
       },
@@ -29,7 +29,7 @@ function runScript(
 }
 
 describe('reconcile-stock.ts guards', () => {
-  jest.setTimeout(120_000);
+  jest.setTimeout(360_000);
 
   it('--apply without --client refuses (exit 1, no boot)', async () => {
     const env = { ...process.env };

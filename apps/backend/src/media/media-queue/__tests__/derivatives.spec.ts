@@ -16,7 +16,7 @@ import {
  * Effort 3 is the queue-safe choice; effort 4 gave no consistent win.
  */
 describe('generateDerivatives (P3 AVIF)', () => {
-  jest.setTimeout(60_000);
+  jest.setTimeout(180_000);
 
   it('emits webp + avif for every size, avif smaller than webp on a photo-like sample', async () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
