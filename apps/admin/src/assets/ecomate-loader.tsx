@@ -19,6 +19,12 @@ import { cn } from '@/lib/utils'
  * `text-white dark:text-white`) for a coloured button. Sizes:
  * `sm` inline in buttons (16px), `md` inline/card (24px), `lg`
  * full-page (48px).
+ *
+ * ACCESSIBILITY: the mark is decorative (aria-hidden) and must
+ * never carry a role or aria-label. A labelled svg inside a
+ * button becomes part of the button's accessible name while
+ * loading ("Loading Record payment"), which breaks name-based
+ * queries — the lucide Loader2 this replaced was aria-hidden.
  */
 const SIZES = {
   sm: 'ecomate-loader--sm h-4 w-4',
@@ -42,8 +48,7 @@ export function EcoMateLoader({
       viewBox='0 0 192 192'
       xmlns='http://www.w3.org/2000/svg'
       fill='currentColor'
-      role='status'
-      aria-label='Loading'
+      aria-hidden='true'
       className={cn(
         'ecomate-loader shrink-0',
         'text-[#1446CB] dark:text-[#5B8CFF]',
