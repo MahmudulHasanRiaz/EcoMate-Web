@@ -17,7 +17,7 @@ import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
 import multipart from '@fastify/multipart';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
-import { auth } from './better-auth/auth.config';
+import { auth, getAuth } from './better-auth/auth.config';
 import { baPrisma } from './better-auth/prisma';
 import { CacheService } from './cache/cache.service';
 import { PrismaService } from './prisma/prisma.service';
@@ -406,7 +406,14 @@ async function bootstrap() {
         headers,
         body: rawBody || undefined,
       });
-      const response = await auth.handler(req);
+      // OAuth sign-in runs through the DYNAMIC Better Auth instance
+      // (getAuth): it re-reads the Admin Settings OAuth rows, so a
+      // provider enabled + credentialed in Settings actually works
+      // without a restart. The static `auth` below is kept for session
+      // validation + the change-password/change-email sync, which do not
+      // depend on provider credentials (same secret/database/sessions).
+      const baAuth = await getAuth();
+      const response = await baAuth.handler(req);
       const res = reply.raw;
       const body = await response.text();
       res.statusCode = response.status;

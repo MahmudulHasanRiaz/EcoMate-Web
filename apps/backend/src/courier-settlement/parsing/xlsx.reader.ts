@@ -1,9 +1,9 @@
-// ── XLSX reader (Steadfast) using exceljs (added dep).
+// ── XLSX reader (Steadfast) using exceljs-hardened (hardened fork of exceljs).
 // Reads the first worksheet, returns header-keyed string rows. Uses `cell.text`
 // so dates/numbers render as the formatted text the user sees (no formula
 // evaluation — §13: cached text only).
 
-import * as ExcelJS from 'exceljs';
+import * as ExcelJS from 'exceljs-hardened';
 import { RawRow } from './types';
 
 export interface ParsedXlsx {

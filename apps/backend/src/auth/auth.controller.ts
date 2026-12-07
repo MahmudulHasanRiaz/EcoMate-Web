@@ -26,6 +26,10 @@ import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RateLimitPolicy } from '../common/rate-limit/rate-limit-policy.decorator';
 import { SecurityService } from '../security/security.service';
+import {
+  resolveSocialProviders,
+  SOCIAL_PROVIDER_LABELS,
+} from '../better-auth/social-providers';
 
 @Controller('auth')
 export class AuthController {
@@ -142,6 +146,27 @@ export class AuthController {
     await this.authService.logout(user.userId, refreshToken, body?.logoutAllDevices);
     res.clearCookie('refreshToken', { path: '/api/auth/', sameSite: 'lax' });
     return { message: 'Logged out successfully' };
+  }
+
+  /**
+   * Public list of social providers the customer login may offer.
+   *
+   * Resolved by the SAME module the Better Auth handler uses
+   * (resolveSocialProviders), so the widget can never show a provider
+   * that cannot actually sign in: a provider appears here only when it
+   * is enabled AND has valid credentials (Admin Settings row, or the
+   * pre-existing AUTH_* env vars when no row exists). Returns ids +
+   * labels only — never credentials, never the credential source.
+   */
+  @Public()
+  @RateLimitPolicy('auth')
+  @Get('providers')
+  async providers() {
+    const { providers } = await resolveSocialProviders();
+    return providers.map((p) => ({
+      id: p.id,
+      label: SOCIAL_PROVIDER_LABELS[p.id],
+    }));
   }
 
   @RateLimitPolicy('auth')
