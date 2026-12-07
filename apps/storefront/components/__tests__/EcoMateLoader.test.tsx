@@ -11,7 +11,7 @@ import { EcoMateLoader } from '../EcoMateLoader';
 const V2_FIRST_LEAF = 'M 98.33 26.71';
 
 describe('EcoMateLoader', () => {
-  it('renders the V2 three-leaf mark assembling leaf-by-leaf, never spinning, with role=status', () => {
+  it('renders the V2 three-leaf mark assembling leaf-by-leaf, never spinning, decorative (aria-hidden)', () => {
     const html = renderToString(<EcoMateLoader size="lg" />);
     expect(html).toContain(V2_FIRST_LEAF);
     expect(html).toContain('viewBox="0 0 192 192"');
@@ -21,8 +21,12 @@ describe('EcoMateLoader', () => {
     expect(html).toContain('animation-delay:0ms');
     expect(html).toContain('animation-delay:160ms');
     expect(html).toContain('animation-delay:320ms');
-    expect(html).toContain('role="status"');
-    expect(html).toContain('aria-label="Loading"');
+    // Decorative: the loader must never carry a role or aria-label —
+    // a labelled svg inside a button becomes part of the button's
+    // accessible name while loading ("Loading Record payment").
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain('role="status"');
+    expect(html).not.toContain('aria-label="Loading"');
     expect(html).toContain('h-12');
     // Theme-aware per the brand guideline: EcoMate blue on light
     // (the storefront is light-only, so there is no dark variant).

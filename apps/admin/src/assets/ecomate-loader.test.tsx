@@ -6,21 +6,25 @@ import { EcoMateLoader } from './ecomate-loader'
  * The tenant admin has ONE loader: the V2 Polished three-leaf "E"
  * mark. This locks that in — the real EcoMate mark (same three
  * paths as `EcoMateLogo`), leaves assembling top-to-bottom, holding solid, then releasing, never
- * spinning as a whole, with role=status —
+ * spinning as a whole, decorative (aria-hidden) —
  * never a lucide loader icon and never a border-circle spinner.
  * Boss rule (2026-11-30): every loader everywhere is our latest
  * icon, animated; no shadcn loader icon may remain.
  */
 describe('EcoMateLoader (V2 brand loader)', () => {
-  it('renders the V2 three-leaf mark assembling leaf-by-leaf, never spinning, with role=status', async () => {
+  it('renders the V2 three-leaf mark assembling leaf-by-leaf, never spinning, decorative (aria-hidden)', async () => {
     const screen = await render(<EcoMateLoader size='lg' />)
     const svg = screen.container.querySelector('svg#ecomate-logo')
     expect(svg).not.toBeNull()
     expect(svg?.getAttribute('viewBox')).toBe('0 0 192 192')
     expect(svg?.querySelectorAll('path').length).toBe(3)
     expect(svg?.innerHTML).toContain('M 98.33 26.71')
-    expect(svg?.getAttribute('role')).toBe('status')
-    expect(svg?.getAttribute('aria-label')).toBe('Loading')
+    // Decorative: the loader must never carry a role or aria-label —
+    // a labelled svg inside a button becomes part of the button's
+    // accessible name while loading ("Loading Record payment").
+    expect(svg?.getAttribute('aria-hidden')).toBe('true')
+    expect(svg?.getAttribute('role')).toBeNull()
+    expect(svg?.getAttribute('aria-label')).toBeNull()
     expect(svg?.getAttribute('class')).toContain('ecomate-loader')
     expect(svg?.getAttribute('class')).not.toContain('animate-spin')
     const leaves = svg?.querySelectorAll('path.ecomate-loader__leaf')
