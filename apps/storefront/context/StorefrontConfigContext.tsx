@@ -21,7 +21,7 @@ const DEFAULT_CONFIG: StorefrontConfig = {
   payment: { info: "" },
   meta: { pixelEnabled: false, pixelId: "", purchaseMode: "instant", validatedStatus: "" },
   tiktok: { pixelEnabled: false, pixelCode: "", purchaseMode: "instant", validatedStatus: "" },
-  menu: { header: { mode: "include", showAllCategories: false, excludedCategories: [], items: [] }, mobile: { mode: "include", showAllCategories: false, excludedCategories: [], items: [] }, footer: { columns: [] } },
+  menu: { header: { mode: "include", showAllCategories: false, excludedCategories: [], items: [] }, mobile: { mode: "include", showAllCategories: false, excludedCategories: [], items: [] }, footer: { groups: [], columns: [] } },
   faq: { items: [] },
   hours: { label: "", details: [] },
   company: { name: "", registration: "", certifications: "", teamSize: "", ceoName: "" },
