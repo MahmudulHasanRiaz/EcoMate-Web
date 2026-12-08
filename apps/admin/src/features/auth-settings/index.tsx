@@ -107,7 +107,13 @@ export default function AuthSettingsPage() {
   }
 
   return (
-    <>
+    // The settings shell's Outlet wrapper is a ROW flex container, so this
+    // page's <Header> and <Main> used to sit side by side: the fixed header
+    // (w-[inherit] = full content width) pushed <Main> almost entirely
+    // off-screen and squeezed the provider cards to ~100px wide. One column
+    // wrapper restores header-on-top / content-below; no other settings
+    // page changes (none of them renders its own Header + Main here).
+    <div className='flex min-w-0 flex-1 flex-col'>
       <Header fixed>
         <GlobalSearchBar className='me-auto' />
         <ThemeSwitch />
@@ -229,6 +235,7 @@ export default function AuthSettingsPage() {
           </div>
         )}
       </Main>
-    </>
+    </div>
   )
 }
+
