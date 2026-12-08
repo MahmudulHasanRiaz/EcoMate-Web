@@ -6,6 +6,7 @@ import {
   useState,
   useEffect,
   useCallback,
+  useRef,
   type ReactNode,
 } from "react";
 import type { User } from "@/lib/types";
@@ -34,14 +35,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // The session checks below are fire-and-forget async work: they can still
+  // be pending when this provider unmounts. In tests the component is
+  // unmounted by RTL cleanup and the jsdom environment is torn down right
+  // after the file, so a setState after that point throws
+  // `ReferenceError: window is not defined` inside React's dispatchSetState
+  // and surfaces as an unhandled rejection that fails the Vitest run even
+  // though every test passes. Never setState after unmount.
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const refreshUser = useCallback(async () => {
     try {
       const u = await authApi.getMe();
-      setUser(u);
+      if (mountedRef.current) setUser(u);
     } catch {
-      setUser(null);
+      if (mountedRef.current) setUser(null);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }, []);
 
@@ -51,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const token = localStorage.getItem("token");
         if (token) {
           const user = await authApi.getMe();
-          setUser(user);
+          if (mountedRef.current) setUser(user);
         } else {
           // Better Auth (social) sessions live in a cookie, not in
           // localStorage: a returning social user has no JWT token, so
@@ -65,13 +82,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .catch(() => ({ data: null }));
           if (session) {
             const user = await authApi.getMe();
-            setUser(user);
+            if (mountedRef.current) setUser(user);
           }
         }
       } catch {
-        setUser(null);
+        if (mountedRef.current) setUser(null);
       } finally {
-        setLoading(false);
+        if (mountedRef.current) setLoading(false);
       }
     })();
   }, []);
