@@ -1,13 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
 import { ExecutionContext } from '@nestjs/common';
-import {
-  RefundPermissionGuard,
-  STAFF_REFUND_PERMISSIONS,
-} from '../refund-permission.guard';
+import { RefundPermissionGuard } from '../refund-permission.guard';
 import { OrdersController } from '../../orders/orders.controller';
 
 /**
- * Owner decision (2026-10-21): refund creation is not admin-only.
+ * Owner decision (2026-10-21, simplified 2026-12-11): refund creation is
+ * not admin-only.
  *
  * THE GATE IT REPLACES: the refund endpoints required the static
  * `@Permissions('approve_payments')`. The role decorator already allowed
@@ -16,10 +14,13 @@ import { OrdersController } from '../../orders/orders.controller';
  * cancel-with-refund failed with "Insufficient permissions" and the cancel
  * looked broken.
  *
- * NEW CONTRACT (Payment Settings → "Staff can process refunds",
+ * CONTRACT (Payment Settings → "Staff can process refunds",
  * `payments.staffRefundsAllowed`, DEFAULT ON):
  *  - admin/superadmin: always allowed;
- *  - staff + ON: allowed with one of the normal order/payment permissions;
+ *  - staff + ON: allowed — the setting IS the decision, no extra
+ *    permission key required (a preset-less employee holds none of the
+ *    order/payment keys by default, so requiring one re-created the old
+ *    failure even with the setting ON);
  *  - staff + OFF: refused with a clear message — the CANCEL itself is never
  *    blocked by this gate (it is a different endpoint).
  */
@@ -54,7 +55,7 @@ describe('RefundPermissionGuard', () => {
     ).resolves.toBe(true);
   });
 
-  it('DEFAULT (no setting row) lets STAFF record a refund with a normal order/payment permission', async () => {
+  it('DEFAULT (no setting row) lets STAFF record a refund', async () => {
     const guard = new RefundPermissionGuard(prismaWith([]));
     await expect(
       guard.canActivate(
@@ -63,15 +64,41 @@ describe('RefundPermissionGuard', () => {
     ).resolves.toBe(true);
   });
 
-  it('lets STAFF record a refund when the toggle is ON (any of the staff refund permissions)', async () => {
+  it('lets STAFF record a refund when the toggle is ON', async () => {
     const guard = new RefundPermissionGuard(
       prismaWith([{ key: 'payments.staffRefundsAllowed', value: 'true' }]),
     );
-    for (const permission of STAFF_REFUND_PERMISSIONS) {
-      await expect(
-        guard.canActivate(makeCtx({ role: 'employee', permissions: [permission] })),
-      ).resolves.toBe(true);
-    }
+    await expect(
+      guard.canActivate(
+        makeCtx({ role: 'employee', permissions: ['change_status_orders'] }),
+      ),
+    ).resolves.toBe(true);
+  });
+
+  it('lets a PRESET-LESS employee record a refund when the toggle is ON (no permission key required)', async () => {
+    // Regression (2026-12-11): a User-Management employee with no access
+    // preset holds only the four default view keys — none of the old
+    // order/payment list — and was refused with "Insufficient permissions"
+    // even though "Staff can process refunds" was ON.
+    const guard = new RefundPermissionGuard(
+      prismaWith([{ key: 'payments.staffRefundsAllowed', value: 'true' }]),
+    );
+    await expect(
+      guard.canActivate(
+        makeCtx({
+          role: 'employee',
+          permissions: [
+            'view_media',
+            'view_customer_reviews',
+            'approve_customer_reviews',
+            'view_cod_mismatch',
+          ],
+        }),
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      guard.canActivate(makeCtx({ role: 'employee', permissions: [] })),
+    ).resolves.toBe(true);
   });
 
   it('refuses STAFF with a clear message when the toggle is OFF', async () => {
@@ -88,13 +115,6 @@ describe('RefundPermissionGuard', () => {
         makeCtx({ role: 'employee', permissions: ['change_status_orders'] }),
       ),
     ).rejects.toThrow(/restricted to administrators/i);
-  });
-
-  it('refuses a staff member without any order/payment permission (the old failure mode)', async () => {
-    const guard = new RefundPermissionGuard(prismaWith([]));
-    await expect(
-      guard.canActivate(makeCtx({ role: 'employee', permissions: ['view_orders'] })),
-    ).rejects.toThrow(/Insufficient permissions/);
   });
 
   it('never gates the ORDER cancel — the refund gate must not block a cancel without a refund', () => {
