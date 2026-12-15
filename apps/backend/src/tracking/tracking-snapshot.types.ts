@@ -109,6 +109,8 @@ export interface TrackingContextView {
   fbp?: string;
   fbc?: string;
   gaClientId?: string;
+  /** GA4 browser session id (gtag `session_id`) for MP session join. */
+  gaSessionId?: string;
   gclid?: string;
   ttclid?: string;
   // future providers extend this view at the adapter boundary

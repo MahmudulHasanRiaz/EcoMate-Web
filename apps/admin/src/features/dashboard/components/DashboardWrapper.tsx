@@ -107,10 +107,13 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
             view={view}
           />
 
-          {/* Level 2: Main Workspace */}
-          <div className="grid grid-cols-1 lg:grid-cols-10 gap-6">
+          {/* Level 2: Main Workspace. The rail keeps a 320px floor
+              (minmax) so it never squeezes below a usable width on
+              narrower lg screens; the main column absorbs the shrink.
+              Wording/spacing stay this product's own. */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)] gap-6">
             {/* Left 70% Column */}
-            <div className="lg:col-span-7 space-y-6 animate-rise" style={riseStyle(1)}>
+            <div className="min-w-0 space-y-6 animate-rise" style={riseStyle(1)}>
               <PendingOrders
                 dateRange={dateRange}
                 preset={preset}
@@ -127,8 +130,8 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
               />
             </div>
 
-            {/* Right 30% Column */}
-            <div className="lg:col-span-3 space-y-6 animate-rise" style={riseStyle(2)}>
+            {/* Right 30% Column (rail, 320px minimum) */}
+            <div className="min-w-0 space-y-6 animate-rise" style={riseStyle(2)}>
               <SystemAlerts
                 dateRange={dateRange}
                 preset={preset}
@@ -157,4 +160,3 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
     </>
   )
 }
-

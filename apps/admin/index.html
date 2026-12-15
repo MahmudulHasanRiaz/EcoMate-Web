@@ -60,24 +60,26 @@
       then swapped to media="all" once it loads (or via the load event).
       The onload handler does the swap; the <noscript> fallback is for users without JS.
       `display=swap` means text is shown with a fallback font immediately.
+      Bangla (Anek Bangla) is self-hosted — see src/styles/fonts.css — so
+      only Inter + Manrope come from Google Fonts here.
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&family=Hind+Siliguri:wght@300..700&family=Noto+Sans+Bengali:wght@300..700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&display=swap"
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&family=Hind+Siliguri:wght@300..700&family=Noto+Sans+Bengali:wght@300..700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&display=swap"
       media="print"
       onload="this.media='all'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&family=Hind+Siliguri:wght@300..700&family=Noto+Sans+Bengali:wght@300..700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Manrope:wght@200..800&display=swap"
       />
     </noscript>
 
@@ -95,7 +97,7 @@
       }
       .app-boot__inner { display: flex; flex-direction: column; align-items: center; gap: 14px; }
       .app-boot__logo {
-        width: 48px; height: 48px; border-radius: 12px;
+        width: 48px; height: 48px; border-radius: 6px;
         background: linear-gradient(135deg, #1446CB 0%, #0F3497 100%);
         display: flex; align-items: center; justify-content: center;
         box-shadow: 0 4px 14px rgba(20, 70, 203, 0.25);
@@ -113,6 +115,60 @@
       .dark .app-boot__bar { background: #1e293b; }
       .app-boot--hidden { opacity: 0; pointer-events: none; }
     </style>
+    <!--
+      First paint = final paint. Runs in <head>, before the boot skeleton
+      and the module bundle: the stored theme goes on <html> (so the
+      skeleton and every later frame use the right one — no dark-mode
+      flash) and the cached client brand colour is exposed as
+      --brand-accent. Mirrors ThemeProvider / lib/brand-paint.ts, which
+      own the same rules once React is running. Never throws: with no
+      cache the defaults stand.
+    -->
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+
+          // Theme: same cookie rule as context/theme-provider.tsx.
+          var stored = null;
+          var m = document.cookie.match(/(?:^|; )vite-ui-theme=([^;]*)/);
+          if (m) stored = decodeURIComponent(m[1]);
+          var prefersDark = false;
+          try {
+            prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          } catch (_) {}
+          var theme = stored === 'dark' || (stored !== 'light' && prefersDark) ? 'dark' : 'light';
+          root.classList.add(theme);
+          root.style.colorScheme = theme;
+
+          // Client brand colour from the previous visit's cached
+          // branding payload (configured colour only; absent = default).
+          var primary = null;
+          try {
+            var raw = localStorage.getItem('admin_branding');
+            if (raw) {
+              var cached = JSON.parse(raw) || {};
+              primary = cached.colors && cached.colors.primary;
+            }
+            if (!primary) {
+              var pf = sessionStorage.getItem('admin_prefetch');
+              if (pf) {
+                var parsed = JSON.parse(pf) || {};
+                primary = parsed.branding && parsed.branding.colors && parsed.branding.colors.primary;
+              }
+            }
+          } catch (_) {}
+          if (typeof primary === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(primary.trim())) {
+            // Only the raw accent here: the derived tones/foreground are
+            // computed by brandAccentVars() in lib/brand-paint.ts (one
+            // implementation) and applied before React renders.
+            root.style.setProperty('--brand-accent', primary.trim());
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', primary.trim());
+          }
+        } catch (_) {}
+      })();
+    </script>
   </head>
 
   <body>
@@ -162,6 +218,10 @@
             if (prev.adminTitle) {
               document.title = prev.adminTitle;
             }
+            if (prev.colors && prev.colors.primary) {
+              var themeMeta = document.querySelector('meta[name="theme-color"]');
+              if (themeMeta) themeMeta.setAttribute('content', prev.colors.primary);
+            }
           }
         } catch (_) {}
 
@@ -185,6 +245,10 @@
                 if (og) og.setAttribute('content', data.adminTitle);
                 var tw = document.querySelector('meta[property="twitter:title"]');
                 if (tw) tw.setAttribute('content', data.adminTitle);
+              }
+              if (data.colors && data.colors.primary) {
+                var themeMeta = document.querySelector('meta[name="theme-color"]');
+                if (themeMeta) themeMeta.setAttribute('content', data.colors.primary);
               }
               if (data.adminFavicon) {
                 var href = data.adminFavicon;

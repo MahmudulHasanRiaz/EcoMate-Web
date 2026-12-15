@@ -9,6 +9,7 @@ import { OrdersSection } from './sections/OrdersSection';
 import { AddressesSection } from './sections/AddressesSection';
 import { SettingsSection } from './sections/SettingsSection';
 import { HrSection } from './sections/HrSection';
+import { ReferralSection } from './sections/ReferralSection';
 import { useRouter } from 'next/navigation';
 import {
   CustomerSocialSignIn,
@@ -16,7 +17,7 @@ import {
 } from '@/components/CustomerSocialSignIn';
 import { CustomerLoginBrandHeader } from '@/components/CustomerLoginBrandHeader';
 
-type Section = 'profile' | 'orders' | 'addresses' | 'settings' | 'hr';
+type Section = 'profile' | 'orders' | 'addresses' | 'settings' | 'hr' | 'referral';
 
 export default function AccountPage() {
   const { user, loading, login, register, refreshUser } = useAuth();
@@ -161,6 +162,7 @@ export default function AccountPage() {
       case 'orders': return <OrdersSection />;
       case 'addresses': return <AddressesSection />;
       case 'settings': return <SettingsSection />;
+      case 'referral': return <ReferralSection />;
       case 'hr': return canViewHr ? <HrSection /> : <ProfileSection />;
       default: return <ProfileSection />;
     }

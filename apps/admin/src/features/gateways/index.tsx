@@ -12,11 +12,12 @@ import { Switch } from '@/components/ui/switch'
 import { Card, CardContent, CardDescription, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
-import { Save, ChevronDown, ChevronUp, Phone, Settings2, Info, CheckCircle2, Truck, ShieldCheck, Zap, ImagePlus, X } from 'lucide-react'
+import { Save, ChevronDown, ChevronUp, Phone, Settings2, Info, CheckCircle2, Truck, ShieldCheck, Zap, ImagePlus, X, Lock } from 'lucide-react'
 import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { MediaPicker } from '@/components/media-picker'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
+import { useLicenseStore } from '@/stores/license-store'
 import { accountingApi } from '@/features/accounting/api'
 import { flattenEligibleAssetAccounts } from '@/features/payments/lib/eligible-accounts'
 
@@ -145,6 +146,11 @@ function GatewayOverrideRow({
 
 export function GatewaySettings() {
   const queryClient = useQueryClient()
+  // PipraPay is a licensed add-on (gateway_piprapay): unlicensed it stays
+  // visible as locked+upgrade (Q-L7); the backend also refuses saves.
+  const licenseLoaded = useLicenseStore((s) => s.loaded)
+  const hasFeature = useLicenseStore((s) => s.hasFeature)
+  const pipraLocked = licenseLoaded && !hasFeature('gateway_piprapay')
   const { data: optionsData, isLoading } = useQuery({
     queryKey: ['payment-options'],
     queryFn: () => gatewayApi.listOptions().then(r => r.data),
@@ -494,6 +500,11 @@ export function GatewaySettings() {
                             {g.name}
                             {g.enabled && <CheckCircle2 className='h-3 w-3 text-green-500' />}
                             {noSettlementBadge(g)}
+                            {g.code === 'piprapay' && pipraLocked && (
+                              <Badge variant='secondary' className='text-[10px] font-medium'>
+                                <Lock className='h-3 w-3 mr-1' /> Locked
+                              </Badge>
+                            )}
                           </CardTitle>
                           <CardDescription className='text-[11px]'>
                             {g.type === 'api' ? 'Automatic payment via API' : 'Manual payment with number verification'}
@@ -520,7 +531,8 @@ export function GatewaySettings() {
                       </div>
                       <div className='flex items-center gap-3'>
                         <Switch 
-                          checked={d.enabled} 
+                          checked={d.enabled}
+                          disabled={g.code === 'piprapay' && pipraLocked}
                           onCheckedChange={(v) => { 
                             initGatewayEdit(g); 
                             const currentMode = d.mode || g.mode || (g.type === 'api' ? 'sandbox' : 'personal');
@@ -573,6 +585,29 @@ export function GatewaySettings() {
                         {g.type === 'api' ? (
                           <div className='pt-3.5 grid gap-4 md:grid-cols-12'>
                             <div className='md:col-span-7 space-y-4'>
+                              {g.code === 'piprapay' && pipraLocked && (
+                                <div className='flex items-center justify-between gap-3 rounded border bg-muted/40 px-3 py-2'>
+                                  <span className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+                                    <Lock className='h-3.5 w-3.5' /> PipraPay is not included in your current plan.
+                                  </span>
+                                  <Button asChild size='sm' variant='outline'>
+                                    <a href='/license-denied?feature=gateway_piprapay'>Upgrade</a>
+                                  </Button>
+                                </div>
+                              )}
+                              {g.code === 'piprapay' ? (
+                                <div className='grid gap-4 sm:grid-cols-2'>
+                                  <div className='space-y-2'>
+                                    <Label className='text-xs font-semibold'>PipraPay Base URL</Label>
+                                    <Input className='h-9' disabled={pipraLocked} value={d.credentials?.baseUrl || ''} onChange={e => setGatewayEditData(p => ({ ...p, [g.code]: { ...d, credentials: { ...d.credentials, baseUrl: e.target.value } } }))} placeholder={(g.credentialKeys || []).includes('baseUrl') && !d.credentials?.baseUrl ? 'Saved — leave blank to keep' : 'https://your-piprapay-instance.example'} />
+                                  </div>
+                                  <div className='space-y-2'>
+                                    <Label className='text-xs font-semibold'>PipraPay API Key</Label>
+                                    <Input className='h-9' type='password' disabled={pipraLocked} value={d.credentials?.apiKey || ''} onChange={e => setGatewayEditData(p => ({ ...p, [g.code]: { ...d, credentials: { ...d.credentials, apiKey: e.target.value } } }))} placeholder={(g.credentialKeys || []).includes('apiKey') && !d.credentials?.apiKey ? 'Saved — leave blank to keep' : 'API Key'} />
+                                  </div>
+                                </div>
+                              ) : (
+                                <>
                               <div className='space-y-2'>
                                 <Label className='text-xs font-semibold'>API Environment</Label>
                                 <Select value={d.mode || 'sandbox'} onValueChange={v => setGatewayEditData(p => ({ ...p, [g.code]: { ...d, mode: v } }))}>
@@ -601,6 +636,8 @@ export function GatewaySettings() {
                                   <Input className='h-9' type='password' value={d.credentials?.password || ''} onChange={e => setGatewayEditData(p => ({ ...p, [g.code]: { ...d, credentials: { ...d.credentials, password: e.target.value } } }))} placeholder={(g.credentialKeys || []).includes('password') && !d.credentials?.password ? 'Saved — leave blank to keep' : 'Password'} />
                                 </div>
                               </div>
+                                </>
+                              )}
                               {settlementAccountField(g, d)}
                               <div className='grid gap-4 sm:grid-cols-2'>
                                 {surfaceVisibilityField(g, d)}
@@ -614,12 +651,21 @@ export function GatewaySettings() {
                                   <span>Integration Guide</span>
                                 </div>
                                 <ul className='text-[10px] space-y-2 text-muted-foreground'>
+                                  {g.code === 'piprapay' ? (
+                                    <>
+                                      <li className='flex gap-2'><Info className='h-3 w-3 shrink-0 mt-0.5' /> Enter your own PipraPay instance URL and API key.</li>
+                                      <li className='flex gap-2'><Info className='h-3 w-3 shrink-0 mt-0.5' /> Customers see PipraPay only when it is enabled, configured and visible on the website.</li>
+                                    </>
+                                  ) : (
+                                    <>
                                   <li className='flex gap-2'><Info className='h-3 w-3 shrink-0 mt-0.5' /> Use <b>Sandbox</b> credentials for local testing.</li>
                                   <li className='flex gap-2'><Info className='h-3 w-3 shrink-0 mt-0.5' /> <b>Production</b> credentials require official approval.</li>
                                   <li className='flex gap-2'><Info className='h-3 w-3 shrink-0 mt-0.5' /> Check official <a href='https://developer.bka.sh/' target='_blank' className='text-primary hover:underline'>bKash Documentation</a> for keys.</li>
+                                    </>
+                                  )}
                                 </ul>
                                 <Separator className='my-2' />
-                                <Button size='sm' className='w-full' onClick={() => handleGatewaySave(g.code)} disabled={updateGatewayMut.isPending}>
+                                <Button size='sm' className='w-full' onClick={() => handleGatewaySave(g.code)} disabled={updateGatewayMut.isPending || (g.code === 'piprapay' && pipraLocked)}>
                                   {updateGatewayMut.isPending ? <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' /> : <Save className='h-3.5 w-3.5 mr-2' />}
                                   Save API Settings
                                 </Button>

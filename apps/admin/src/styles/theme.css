@@ -21,6 +21,33 @@
   --primary-soft: #4f6bf21f;
   --primary-ink: #3b54c4;
 
+  /* Selected / hover accent. MUST differ from --popover/--surface-raised:
+     when --color-accent also mapped to surface-raised, the selected item in
+     every menu/select/command list rendered surface-raised on surface-raised
+     (white-on-white). Client brand accent (lib/brand-paint.ts) overrides
+     these inline when a brand colour is configured. */
+  --accent: var(--primary-soft);
+  --accent-foreground: var(--primary-ink);
+  --ring: var(--primary);
+
+  /* Raw shadcn-style aliases: var(--background) etc. are consumed directly
+     (faded-bottom utility, dialog close ring-offset, sonner, inline
+     styles), so the raw names must exist, not only the @theme --color-*
+     mappings. */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--ink);
+  --secondary: var(--sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sunken);
+  --muted-foreground: var(--ink-muted);
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --input: var(--border);
+
   /* ---- Semantic hues: solid / soft (12%) / border (25%) / ink ---- */
   --success: #10b981;
   --success-soft: #10b9811f;
@@ -57,12 +84,20 @@
   --accent-pink-border: #ec489940;
   --accent-pink-ink: #be185d;
 
-  /* ---- Radius (10 cards / 8 inputs / 999 pills) ---- */
-  --radius: 0.625rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
+  /* ---- Radius — owner rule, tokens are the source of truth:
+     sm/md/lg 4px (controls/cards), xl+ 6px (dialogs/large surfaces),
+     xs 2px (small tags/menu items), pills/dots 999px. The full scale is
+     declared so Tailwind's larger defaults (2xl/3xl/4xl) cannot leak
+     rounder corners back in through rounded-2xl etc. ---- */
+  --radius: 4px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+  --radius-4xl: 6px;
   --radius-full: 999px;
 
   /* ---- Shadows (light mode only; dark uses hairlines) ---- */
@@ -82,8 +117,8 @@
   --sidebar-foreground: var(--ink);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--surface-raised);
-  --sidebar-accent-foreground: var(--ink);
+  --sidebar-accent: var(--primary-soft);
+  --sidebar-accent-foreground: var(--primary-ink);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--primary);
 }
@@ -95,7 +130,8 @@
   --sunken: #0a0f22;
   --border: #1f2747;
   --ink: #e8ecfa;
-  --ink-muted: #8c96b8;
+  /* Lightened from #8c96b8: muted text was too dim on dark surfaces. */
+  --ink-muted: #aab4d4;
 
   --primary: #4f6bf2;
   --primary-foreground: #ffffff;
@@ -144,13 +180,20 @@
 }
 
 @theme inline {
-  --font-inter: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', 'sans-serif';
-  --font-manrope: 'Manrope', 'Hind Siliguri', 'Noto Sans Bengali', 'sans-serif';
+  /* Latin first, Anek Bangla (self-hosted, bengali subset only — see
+     styles/fonts.css) as the Bangla fallback: Latin letters and digits
+     always render in Inter/Manrope, never in the Bangla font. */
+  --font-inter: 'Inter', 'Anek Bangla', 'sans-serif';
+  --font-manrope: 'Manrope', 'Anek Bangla', 'sans-serif';
 
+  --radius-xs: var(--radius-xs);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+  --radius-4xl: var(--radius-4xl);
   --radius-full: var(--radius-full);
 
   --color-background: var(--canvas);
@@ -167,12 +210,27 @@
   --color-secondary-foreground: var(--ink);
   --color-muted: var(--sunken);
   --color-muted-foreground: var(--ink-muted);
-  --color-accent: var(--surface-raised);
-  --color-accent-foreground: var(--ink);
+  /* Wire accent/ring through the raw vars so the client brand overrides
+     in lib/brand-paint.ts (--accent/--ring inline on :root) actually
+     reach the utilities; mapping straight to surface-raised/primary
+     ignored them. */
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--danger);
   --color-border: var(--border);
   --color-input: var(--border);
-  --color-ring: var(--primary);
+  --color-ring: var(--ring);
+
+  /* Neutral token utilities used across components (bg-surface, bg-sunken,
+     text-ink, text-ink-muted, hover:bg-surface-raised, …). Without these
+     mappings Tailwind generates no such utilities at all — e.g. the
+     active tab (bg-surface) and inputs (bg-sunken) were transparent. */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);

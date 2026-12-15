@@ -6,7 +6,7 @@ import {
   Megaphone, UserPlus, UserCog, DollarSign, BookOpen, Store, ShieldAlert,
   HardDrive, Target, Plug, Wallet, BarChart3, CreditCard, CalendarDays,
   CalendarCheck, LifeBuoy, ScanLine, KeyRound, Clock, TrendingUp, Briefcase,
-  MapPin, MailOpen,
+  MapPin, MailOpen, History,
 } from 'lucide-react'
 import { type SidebarData, type HueName, type NavItem } from '../types'
 import { getPosUrl } from '@/lib/utils'
@@ -199,6 +199,7 @@ export const sidebarData: SidebarData = {
         // ── Security ──
         inSection({ title: 'Security Dashboard', url: '/mon/security', icon: ShieldAlert }, 'Security', 'danger'),
         inSection({ title: 'Blocking Settings', url: '/mon/blocking-settings', icon: ShieldCheck, feature: 'admin_blocking' }, 'Security', 'danger'),
+        inSection({ title: 'Activity Logs', url: '/mon/activity-logs', icon: History, feature: 'admin_activity_logs', lockedWhenUnlicensed: true, permissions: ['view_users'] }, 'Security', 'danger'),
         // ── Access Control ──
         // User administration lives here rather than under HR, since it governs
         // who can reach the app — not who is on payroll. Access Presets stay

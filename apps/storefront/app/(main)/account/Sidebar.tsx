@@ -1,10 +1,12 @@
 "use client";
 
-import { User, Package, MapPin, Heart, Settings, LogOut, Briefcase } from 'lucide-react';
+import { User, Package, MapPin, Heart, Settings, LogOut, Briefcase, Gift } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useStorefrontConfig } from '@/context/StorefrontConfigContext';
+import { hasLicenseFeature } from '@/lib/api/storefront-config';
 
-type Section = 'profile' | 'orders' | 'addresses' | 'settings' | 'hr';
+type Section = 'profile' | 'orders' | 'addresses' | 'settings' | 'hr' | 'referral';
 
 function SidebarItem({
   icon, label, isActive, onClick,
@@ -37,10 +39,13 @@ export function Sidebar({
   onNavigate: (section: Section) => void;
 }) {
   const { user, logout } = useAuth();
+  const { config } = useStorefrontConfig();
   const router = useRouter();
   const initials = user
     ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() || '?'
     : '?';
+  // Referral entry hides entirely when the license lacks the add-on.
+  const showReferral = hasLicenseFeature(config, 'storefront_referral');
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 md:p-8">
@@ -61,6 +66,9 @@ export function Sidebar({
         <SidebarItem icon={<Package size={18} />} label="My Orders" isActive={activeSection === 'orders'} onClick={() => onNavigate('orders')} />
         <SidebarItem icon={<MapPin size={18} />} label="Saved Addresses" isActive={activeSection === 'addresses'} onClick={() => onNavigate('addresses')} />
         <SidebarItem icon={<Heart size={18} />} label="Wishlist" onClick={() => router.push('/wishlist')} />
+        {showReferral && (
+          <SidebarItem icon={<Gift size={18} />} label="Refer a Friend" isActive={activeSection === 'referral'} onClick={() => onNavigate('referral')} />
+        )}
         <SidebarItem icon={<Settings size={18} />} label="Settings" isActive={activeSection === 'settings'} onClick={() => onNavigate('settings')} />
         {(user?.isEmployee || user?.role === 'employee') && (
           <SidebarItem icon={<Briefcase size={18} />} label="My HR" isActive={activeSection === 'hr'} onClick={() => onNavigate('hr')} />

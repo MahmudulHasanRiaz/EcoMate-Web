@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { userEvent } from 'vitest/browser'
 import { TrackingSettings } from '@/features/settings/tracking/tracking-settings'
 import { systemSettingsApi } from '@/features/settings/storage-api'
+import { useLicenseStore } from '@/stores/license-store'
 
 vi.mock('@/features/settings/storage-api', () => ({
   systemSettingsApi: {
@@ -61,6 +62,7 @@ async function renderSettings(settings: Record<string, string> = {}) {
 describe('TrackingSettings provider navigation', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useLicenseStore.setState({ features: ['*'], loaded: true })
   })
 
   it('renders Meta, TikTok, and GA4 provider tabs with Meta selected by default', async () => {
@@ -68,6 +70,8 @@ describe('TrackingSettings provider navigation', () => {
     await expect.element(screen.getByRole('tab', { name: /meta/i })).toBeVisible()
     await expect.element(screen.getByRole('tab', { name: /tiktok/i })).toBeVisible()
     await expect.element(screen.getByRole('tab', { name: /ga4/i })).toBeVisible()
+    await expect.element(screen.getByRole('tab', { name: /google ads/i })).toBeVisible()
+    await expect.element(screen.getByRole('tab', { name: /clarity/i })).toBeVisible()
     // Meta content visible; other providers hidden until selected.
     await expect.element(screen.getByText('Meta Destinations (Pixels)')).toBeVisible()
     await expect.element(screen.getByText('TikTok Events API', { exact: true })).not.toBeInTheDocument()
@@ -98,9 +102,51 @@ describe('TrackingSettings provider navigation', () => {
   })
 })
 
+describe('TrackingSettings GA4 / Google Ads / Clarity + consent', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    useLicenseStore.setState({ features: ['*'], loaded: true })
+  })
+
+  it('shows the consent banner switch, default OFF', async () => {
+    const screen = await renderSettings()
+    await expect.element(screen.getByText('Consent banner')).toBeVisible()
+    await expect.element(screen.getByRole('switch', { name: /consent banner/i })).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('GA4 tab is client-configurable (measurement id + server toggle)', async () => {
+    const screen = await renderSettings({
+      tracking_ga4_enabled: 'true',
+      tracking_ga4_measurement_id: 'G-TENANT123',
+    })
+    await userEvent.click(screen.getByRole('tab', { name: /ga4/i }))
+    await expect.element(screen.getByLabelText(/measurement id/i)).toHaveValue('G-TENANT123')
+    await expect.element(screen.getByText('Server-side events')).toBeVisible()
+  })
+
+  it('Clarity tab takes a project id', async () => {
+    const screen = await renderSettings({
+      tracking_clarity_enabled: 'true',
+      tracking_clarity_project_id: 'abc123xyz9',
+    })
+    await userEvent.click(screen.getByRole('tab', { name: /clarity/i }))
+    await expect.element(screen.getByLabelText(/project id/i)).toHaveValue('abc123xyz9')
+  })
+
+  it('unlicensed Clarity is locked+upgrade, not configurable', async () => {
+    useLicenseStore.setState({ features: ['integration_ga4'], loaded: true })
+    const screen = await renderSettings()
+    await userEvent.click(screen.getByRole('tab', { name: /clarity/i }))
+    await expect.element(screen.getByText('Not in your plan')).toBeVisible()
+    await expect.element(screen.getByRole('link', { name: /upgrade/i })).toBeVisible()
+    await expect.element(screen.getByLabelText(/project id/i)).not.toBeInTheDocument()
+  })
+})
+
 describe('TrackingSettings legacy fallback section', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useLicenseStore.setState({ features: ['*'], loaded: true })
   })
 
   it('keeps legacy fields accessible when no destinations exist', async () => {
@@ -129,6 +175,7 @@ describe('TrackingSettings legacy fallback section', () => {
 describe('TrackingSettings Meta destination rows', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    useLicenseStore.setState({ features: ['*'], loaded: true })
   })
 
   it('renders a compact row per destination and expands details on Edit', async () => {

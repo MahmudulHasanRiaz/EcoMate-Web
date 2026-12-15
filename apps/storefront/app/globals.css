@@ -3,9 +3,18 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
-  --radius-3xl: 2rem;
+  /* Radius — owner rule, same tokens as admin/POS: sm/md/lg 4px,
+     xl+ 6px (dialogs/large surfaces), xs 2px, pills/dots 999px
+     (rounded-full). Full scale declared so no Tailwind default
+     (2xl/3xl/4xl) leaks rounder corners back in. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+  --radius-4xl: 6px;
 
   --color-brand-blue: var(--color-brand-blue);
   --color-brand-blue-dark: var(--color-brand-blue-dark);

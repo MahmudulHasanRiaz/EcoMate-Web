@@ -35,6 +35,7 @@ import { CustomerCreditModule } from './customer-credit/customer-credit.module';
 import { SalesChannelModule } from './sales-channel/sales-channel.module';
 import { CourierModule } from './courier/courier.module';
 import { GatewayModule } from './gateways/gateway.module';
+import { ActivityLogsModule } from './activity-logs/activity-logs.module';
 import { HealthModule } from './health/health.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { DiscountsModule } from './discounts/discounts.module';
@@ -150,6 +151,7 @@ import { SecurityDashboardModule } from './security-dashboard/security-dashboard
     SalesChannelModule,
     CourierModule,
     GatewayModule,
+    ActivityLogsModule,
     HealthModule,
     CouponsModule,
     DiscountsModule,

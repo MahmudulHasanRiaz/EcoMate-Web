@@ -13,6 +13,11 @@ import { handleQueryError } from '@/lib/query-error-handler'
 import { APP_BASEPATH } from '@/lib/app-href'
 import { initSwUpdate } from '@/lib/sw-update'
 import { initCacheVersionCheck } from '@/lib/cache-version'
+import {
+  applyCachedBrandPaint,
+  applyInitialThemeClass,
+  refreshBrandPaint,
+} from '@/lib/brand-paint'
 import { DirectionProvider } from './context/direction-provider'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
@@ -21,6 +26,14 @@ import { routeTree } from './routeTree.gen'
 import { GeneralError } from '@/features/errors/general-error'
 // Styles
 import './styles/index.css'
+
+// First paint = final paint: theme class + cached client brand accent
+// go on <html> before React renders (the index.html boot script already
+// did the same for the boot skeleton), then the accent is revalidated
+// against the API in the background. See lib/brand-paint.ts.
+applyInitialThemeClass()
+applyCachedBrandPaint()
+void refreshBrandPaint()
 
 // D18: keep long-lived admin tabs on the latest deploy — periodic SW
 // update checks + one reload when a new SW takes control (see lib/sw-update).

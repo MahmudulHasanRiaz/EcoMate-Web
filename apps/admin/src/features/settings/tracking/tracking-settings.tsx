@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { systemSettingsApi } from '../storage-api'
 import { orderStatusApi } from '@/features/order-statuses/api'
@@ -8,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Radio, Save, ExternalLink, ChevronsUpDown } from 'lucide-react'
+import { Radio, Save, ExternalLink, ChevronsUpDown, Lock } from 'lucide-react'
 import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
@@ -16,9 +17,34 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { TrackingTabs } from './tracking-nav'
 import { MetaDestinationsCard, hasConfiguredDestinations } from './meta-destinations-card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { ProviderHeader, PurchaseTimingFields } from './tracking-ui'
+import { ProviderHeader, PurchaseTimingFields, InfoTip, FieldLabel } from './tracking-ui'
 import { OrderSourcePolicy } from './order-source-policy'
 import { PageInfo } from '@/components/page-info'
+import { useLicenseStore } from '@/stores/license-store'
+
+/**
+ * Locked+upgrade panel for a tracking platform the licence does not
+ * include (Q-L7): visible in admin, never configurable, storefront
+ * hidden server-side. Links to the existing license-denied upgrade page.
+ */
+function LockedProviderPanel({ title, feature }: { title: string; feature: string }) {
+  return (
+    <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+      <CardContent className='flex items-center justify-between gap-4 py-4'>
+        <div className='flex min-w-0 items-center gap-2 font-medium'>
+          <Lock className='h-4 w-4 shrink-0 text-muted-foreground' />
+          {title}
+          <Badge variant='secondary'>Not in your plan</Badge>
+        </div>
+        <Button asChild size='sm' className='rounded-[4px]'>
+          <Link to='/license-denied' search={{ feature } as any}>
+            Upgrade
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
 
 export function TrackingSettings() {
   const queryClient = useQueryClient()
@@ -48,6 +74,28 @@ export function TrackingSettings() {
   const [tiktokPurchaseMode, setTiktokPurchaseMode] = useState('instant')
   const [tiktokValidatedStatus, setTiktokValidatedStatus] = useState('')
   const [relayEnabled, setRelayEnabled] = useState(false)
+  const [ga4Enabled, setGa4Enabled] = useState(false)
+  const [ga4MeasurementId, setGa4MeasurementId] = useState('')
+  const [ga4ApiSecret, setGa4ApiSecret] = useState('')
+  const [ga4ApiSecretSet, setGa4ApiSecretSet] = useState(false)
+  const [ga4ServerEvents, setGa4ServerEvents] = useState(false)
+  const [googleAdsEnabled, setGoogleAdsEnabled] = useState(false)
+  const [googleAdsConversionId, setGoogleAdsConversionId] = useState('')
+  const [googleAdsConversionLabel, setGoogleAdsConversionLabel] = useState('')
+  const [consentRequired, setConsentRequired] = useState(false)
+  const [clarityEnabled, setClarityEnabled] = useState(false)
+  const [clarityProjectId, setClarityProjectId] = useState('')
+  // Licensed-feature gating: GA4 / Google Ads / Clarity are separate
+  // licensed features. Unlicensed = locked+upgrade tab (never hidden in
+  // admin, never injected on the storefront). While the licence is still
+  // loading, treat as unlocked so a licensed client never sees a locked
+  // flash; the backend re-checks the licence on every write and on the
+  // public config, so this cannot open a platform by itself.
+  const licenseLoaded = useLicenseStore((s) => s.loaded)
+  const hasFeature = useLicenseStore((s) => s.hasFeature)
+  const canGa4 = !licenseLoaded || hasFeature('integration_ga4')
+  const canGoogleAds = !licenseLoaded || hasFeature('integration_google_ads')
+  const canClarity = !licenseLoaded || hasFeature('integration_clarity')
   // Step 3 — the destination array is edited as a raw JSON string by the card and
   // written back verbatim (the server validates it).
   const [metaDestinations, setMetaDestinations] = useState('')
@@ -75,6 +123,20 @@ export function TrackingSettings() {
       setTiktokPurchaseMode(settings.tracking_tiktok_purchase_mode || 'instant')
       setTiktokValidatedStatus(settings.tracking_tiktok_validated_status || '')
       setRelayEnabled(settings.tracking_relay_enabled === 'true')
+      setGa4Enabled(settings.tracking_ga4_enabled === 'true')
+      setGa4MeasurementId(settings.tracking_ga4_measurement_id || '')
+      // The API secret is write-only: the server redacts it on read and
+      // reports presence via tracking_ga4_api_secret_set. Empty on save
+      // means "keep the stored secret".
+      setGa4ApiSecret('')
+      setGa4ApiSecretSet(settings.tracking_ga4_api_secret_set === 'true')
+      setGa4ServerEvents(settings.tracking_ga4_server_events_enabled === 'true')
+      setGoogleAdsEnabled(settings.tracking_google_ads_enabled === 'true')
+      setGoogleAdsConversionId(settings.tracking_google_ads_conversion_id || '')
+      setGoogleAdsConversionLabel(settings.tracking_google_ads_conversion_label || '')
+      setConsentRequired(settings.tracking_consent_required === 'true')
+      setClarityEnabled(settings.tracking_clarity_enabled === 'true')
+      setClarityProjectId(settings.tracking_clarity_project_id || '')
       setMetaDestinations(settings.tracking_meta_destinations || '')
     }
   }, [settings])
@@ -91,6 +153,22 @@ export function TrackingSettings() {
     }
     if (tiktokPurchaseMode === 'validated' && !tiktokValidatedStatus) {
       toast.error('Please select a trigger status for TikTok Purchase event');
+      return;
+    }
+    if (canGa4 && ga4Enabled && !/^G-[A-Za-z0-9]{4,20}$/.test(ga4MeasurementId.trim())) {
+      toast.error('Enter a valid GA4 Measurement ID (for example G-XXXXXXXXXX)');
+      return;
+    }
+    if (canGa4 && ga4Enabled && ga4ServerEvents && !ga4ApiSecret && !ga4ApiSecretSet) {
+      toast.error('GA4 server-side events need a Measurement Protocol API secret');
+      return;
+    }
+    if (canGoogleAds && googleAdsEnabled && !/^(AW-)?[0-9]{3,15}$/.test(googleAdsConversionId.trim())) {
+      toast.error('Enter a valid Google Ads Conversion ID (for example AW-123456789)');
+      return;
+    }
+    if (canClarity && clarityEnabled && !/^[A-Za-z0-9]{6,20}$/.test(clarityProjectId.trim())) {
+      toast.error('Enter a valid Microsoft Clarity Project ID');
       return;
     }
     const updates = [
@@ -110,9 +188,28 @@ export function TrackingSettings() {
       { key: 'tracking_tiktok_validated_status', value: tiktokValidatedStatus },
       { key: 'tracking_relay_enabled', value: String(relayEnabled) },
       { key: 'tracking_meta_destinations', value: metaDestinations },
+      { key: 'tracking_ga4_enabled', value: String(ga4Enabled) },
+      { key: 'tracking_ga4_measurement_id', value: ga4MeasurementId.trim() },
+      { key: 'tracking_ga4_api_secret', value: ga4ApiSecret },
+      { key: 'tracking_ga4_server_events_enabled', value: String(ga4ServerEvents) },
+      { key: 'tracking_google_ads_enabled', value: String(googleAdsEnabled) },
+      { key: 'tracking_google_ads_conversion_id', value: googleAdsConversionId.trim() },
+      { key: 'tracking_google_ads_conversion_label', value: googleAdsConversionLabel.trim() },
+      { key: 'tracking_consent_required', value: String(consentRequired) },
+      { key: 'tracking_clarity_enabled', value: String(clarityEnabled) },
+      { key: 'tracking_clarity_project_id', value: clarityProjectId.trim() },
     ]
 
-    Promise.all(updates.map(u => setMut.mutateAsync(u)))
+    // Never write a locked platform's keys — the backend would reject
+    // them (403 FEATURE_NOT_INCLUDED) and fail the whole save.
+    const entitledUpdates = updates.filter((u) => {
+      if (u.key.startsWith('tracking_ga4_')) return canGa4
+      if (u.key.startsWith('tracking_google_ads_')) return canGoogleAds
+      if (u.key.startsWith('tracking_clarity_')) return canClarity
+      return true
+    })
+
+    Promise.all(entitledUpdates.map(u => setMut.mutateAsync(u)))
       .then(() => toast.success('Tracking settings saved successfully'))
       .catch(() => toast.error('Failed to save some settings'))
   }
@@ -145,9 +242,23 @@ export function TrackingSettings() {
         </CardContent>
       </Card>
 
+      {/* Consent banner — default OFF. When ON, the storefront shows a
+          consent banner and loads no tracking script until the shopper
+          accepts. Applies to every provider below. */}
+      <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+        <CardContent className='flex items-center justify-between gap-4 py-4'>
+          <div className='flex min-w-0 items-center gap-2 font-medium'>
+            <Radio className='h-4 w-4 shrink-0 text-primary' />
+            Consent banner
+            <InfoTip label='Consent banner' text='When ON, shoppers see a consent banner on the storefront and no tracking script loads until they accept. When OFF, tracking loads as configured with no banner.' />
+          </div>
+          <Switch checked={consentRequired} onCheckedChange={setConsentRequired} aria-label='Consent banner enabled' />
+        </CardContent>
+      </Card>
+
       {/* Provider navigation — one provider's configuration visible at a time. */}
       <Tabs defaultValue='meta' className='w-full'>
-        <TabsList className='grid w-full grid-cols-3 sm:w-auto sm:min-w-[24rem]' aria-label='Tracking providers'>
+        <TabsList className='grid w-full grid-cols-3 sm:w-auto sm:min-w-[24rem] sm:grid-cols-5' aria-label='Tracking providers'>
           <TabsTrigger value='meta' className='gap-2'>
             <span className={metaEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
             Meta
@@ -156,7 +267,24 @@ export function TrackingSettings() {
             <span className={tiktokEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
             TikTok
           </TabsTrigger>
-          <TabsTrigger value='ga4' className='gap-2'>GA4</TabsTrigger>
+          <TabsTrigger value='ga4' className='gap-2'>
+            {canGa4
+              ? <span className={ga4Enabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
+              : <Lock className='h-3 w-3 text-muted-foreground' aria-hidden />}
+            GA4
+          </TabsTrigger>
+          <TabsTrigger value='google-ads' className='gap-2'>
+            {canGoogleAds
+              ? <span className={googleAdsEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
+              : <Lock className='h-3 w-3 text-muted-foreground' aria-hidden />}
+            Google Ads
+          </TabsTrigger>
+          <TabsTrigger value='clarity' className='gap-2'>
+            {canClarity
+              ? <span className={clarityEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
+              : <Lock className='h-3 w-3 text-muted-foreground' aria-hidden />}
+            Clarity
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value='meta' className='mt-6 space-y-6'>
@@ -365,56 +493,136 @@ export function TrackingSettings() {
           </Card>
         </TabsContent>
 
-        {/* GA4 — env-driven, no destinations. Compact read-only panel. */}
+        {/* GA4 — client-configured. Browser tracking is flat; server-side
+            events are an opt-in toggle inside this feature. */}
         <TabsContent value='ga4' className='mt-6 space-y-6'>
+          {!canGa4 ? (
+            <LockedProviderPanel title='Google Analytics 4 (GA4)' feature='integration_ga4' />
+          ) : (
           <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
             <CardHeader className='pb-4'>
-              <div className='flex items-center gap-2 mb-1'>
-                <h3 className='text-base font-semibold'>Google Analytics 4 (GA4)</h3>
-                <Badge variant='secondary'>Managed via environment</Badge>
-              </div>
-              <CardDescription>
-                Client-side tracking via gtag.js. Configure via env vars: <code>NEXT_PUBLIC_GA_MEASUREMENT_ID</code>.
-              </CardDescription>
+              <ProviderHeader title='Google Analytics 4 (GA4)' enabled={ga4Enabled} onToggle={setGa4Enabled} />
             </CardHeader>
-            <CardContent>
+            <CardContent className={ga4Enabled ? 'space-y-4' : 'space-y-4 opacity-50 pointer-events-none'}>
               <div className='grid gap-4 sm:grid-cols-2'>
                 <div className='space-y-2'>
-                  <Label htmlFor='ga-measurement-id'>Measurement ID</Label>
+                  <FieldLabel htmlFor='ga4-measurement-id' tip='Storefront traffic and sales in Google Analytics. Separate from Google Ads tracking.'>Measurement ID</FieldLabel>
                   <Input
-                    id='ga-measurement-id'
-                    value=''
-                    readOnly
-                    placeholder='Set via NEXT_PUBLIC_GA_MEASUREMENT_ID env var'
-                    className='bg-background/50 text-muted-foreground'
+                    id='ga4-measurement-id'
+                    value={ga4MeasurementId}
+                    onChange={e => setGa4MeasurementId(e.target.value)}
+                    placeholder='G-XXXXXXXXXX'
+                    className='bg-background/50'
                   />
-                  <p className='text-xs text-muted-foreground'>
-                    Configured server-side via <code>GA_MEASUREMENT_ID</code> and <code>GA_API_SECRET</code>.
-                  </p>
                 </div>
                 <div className='space-y-2'>
-                  <Label htmlFor='ga-ads-id'>Google Ads Conversion ID</Label>
+                  <FieldLabel htmlFor='ga4-api-secret' tip='Measurement Protocol API secret from GA4 Admin → Data Streams. Only needed for server-side events.'>API Secret (server events)</FieldLabel>
                   <Input
-                    id='ga-ads-id'
-                    value=''
-                    readOnly
-                    placeholder='Set via GA_ADS_CONVERSION_ID env var'
-                    className='bg-background/50 text-muted-foreground'
+                    id='ga4-api-secret'
+                    type='password'
+                    value={ga4ApiSecret}
+                    onChange={e => setGa4ApiSecret(e.target.value)}
+                    placeholder={ga4ApiSecretSet ? '•••••••• (stored)' : 'Measurement Protocol API secret'}
+                    className='bg-background/50'
                   />
                 </div>
               </div>
-              <div className='mt-4'>
-                <a
-                  href='https://developers.google.com/analytics/devguides/collection/ga4'
-                  target='_blank'
-                  rel='noreferrer'
-                  className='text-sm text-primary hover:underline inline-flex items-center gap-1'
-                >
-                  GA4 setup guide <ExternalLink className='h-3 w-3' />
-                </a>
+              <div className='flex items-center justify-between rounded-[4px] border bg-background/50 px-3 py-2'>
+                <div className='flex items-center gap-1.5'>
+                  <Label htmlFor='ga4-server-events'>Server-side events</Label>
+                  <InfoTip label='Server-side events' text='Also send purchase and refund events from the server, deduplicated against the browser event. Browser tracking stays on either way.' />
+                </div>
+                <Switch id='ga4-server-events' checked={ga4ServerEvents} onCheckedChange={setGa4ServerEvents} />
               </div>
+              <a
+                href='https://developers.google.com/analytics/devguides/collection/ga4'
+                target='_blank'
+                rel='noreferrer'
+                className='text-sm text-primary hover:underline inline-flex items-center gap-1'
+              >
+                GA4 setup guide <ExternalLink className='h-3 w-3' />
+              </a>
             </CardContent>
           </Card>
+          )}
+        </TabsContent>
+
+        {/* Google Ads — client-configured conversion tracking. */}
+        <TabsContent value='google-ads' className='mt-6 space-y-6'>
+          {!canGoogleAds ? (
+            <LockedProviderPanel title='Google Ads' feature='integration_google_ads' />
+          ) : (
+          <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+            <CardHeader className='pb-4'>
+              <ProviderHeader title='Google Ads' enabled={googleAdsEnabled} onToggle={setGoogleAdsEnabled} />
+            </CardHeader>
+            <CardContent className={googleAdsEnabled ? 'space-y-4' : 'space-y-4 opacity-50 pointer-events-none'}>
+              <div className='grid gap-4 sm:grid-cols-2'>
+                <div className='space-y-2'>
+                  <FieldLabel htmlFor='google-ads-conversion-id' tip='From Google Ads → Tools → Conversions. The AW- prefix is optional.'>Conversion ID</FieldLabel>
+                  <Input
+                    id='google-ads-conversion-id'
+                    value={googleAdsConversionId}
+                    onChange={e => setGoogleAdsConversionId(e.target.value)}
+                    placeholder='AW-123456789'
+                    className='bg-background/50'
+                  />
+                </div>
+                <div className='space-y-2'>
+                  <FieldLabel htmlFor='google-ads-conversion-label' tip='The conversion label for server-side offline conversion uploads. Leave empty if you do not use them.'>Conversion Label</FieldLabel>
+                  <Input
+                    id='google-ads-conversion-label'
+                    value={googleAdsConversionLabel}
+                    onChange={e => setGoogleAdsConversionLabel(e.target.value)}
+                    placeholder='Conversion label'
+                    className='bg-background/50'
+                  />
+                </div>
+              </div>
+              <a
+                href='https://support.google.com/google-ads/answer/1722054'
+                target='_blank'
+                rel='noreferrer'
+                className='text-sm text-primary hover:underline inline-flex items-center gap-1'
+              >
+                Google Ads conversion setup guide <ExternalLink className='h-3 w-3' />
+              </a>
+            </CardContent>
+          </Card>
+          )}
+        </TabsContent>
+
+        {/* Microsoft Clarity — browser-only heatmaps and session replay. */}
+        <TabsContent value='clarity' className='mt-6 space-y-6'>
+          {!canClarity ? (
+            <LockedProviderPanel title='Microsoft Clarity' feature='integration_clarity' />
+          ) : (
+          <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+            <CardHeader className='pb-4'>
+              <ProviderHeader title='Microsoft Clarity' enabled={clarityEnabled} onToggle={setClarityEnabled} />
+            </CardHeader>
+            <CardContent className={clarityEnabled ? 'space-y-4' : 'space-y-4 opacity-50 pointer-events-none'}>
+              <div className='space-y-2 sm:max-w-sm'>
+                <FieldLabel htmlFor='clarity-project-id' tip='Heatmaps and session recordings on the storefront. Clarity project → Settings → Overview → Project ID.'>Project ID</FieldLabel>
+                <Input
+                  id='clarity-project-id'
+                  value={clarityProjectId}
+                  onChange={e => setClarityProjectId(e.target.value)}
+                  placeholder='abc123xyz9'
+                  className='bg-background/50'
+                />
+              </div>
+              <a
+                href='https://clarity.microsoft.com'
+                target='_blank'
+                rel='noreferrer'
+                className='text-sm text-primary hover:underline inline-flex items-center gap-1'
+              >
+                Open Microsoft Clarity <ExternalLink className='h-3 w-3' />
+              </a>
+            </CardContent>
+          </Card>
+          )}
         </TabsContent>
       </Tabs>
 

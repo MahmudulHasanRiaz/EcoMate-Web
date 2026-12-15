@@ -9,6 +9,8 @@ import {
   Query,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
+  Optional,
   OnApplicationBootstrap,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -17,7 +19,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Public } from '../common/decorators/public.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { RequiresFeature } from '@ecomate/feature-flags';
+import { FeatureFlagsService, RequiresFeature } from '@ecomate/feature-flags';
+import { isPipraPayConfigured } from './gateway-feature';
 import { normalizePhone } from '../common/utils/phone-utils';
 import {
   ensureGatewaySettlementAccount,
@@ -47,7 +50,38 @@ const toPublicBankAccount = (a: any) => ({
 
 @Controller('gateways')
 export class GatewayConfigController implements OnApplicationBootstrap {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // License entitlement for the PipraPay add-on (gateway_piprapay).
+    // Global module in the app; optional so unit constructions keep
+    // working — production always wires it, and when present a missing
+    // feature fails closed for PipraPay only. Existing gateways keep
+    // today's behaviour (no new gate on grandfathered surfaces).
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
+  ) {}
+
+  private pipraPayEntitled(): boolean {
+    return !this.featureFlags || this.featureFlags.canUse('gateway_piprapay');
+  }
+
+  private assertPipraPayEntitled(code: string | null | undefined): void {
+    if (String(code ?? '').trim().toLowerCase() !== 'piprapay') return;
+    if (!this.pipraPayEntitled()) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FEATURE_NOT_INCLUDED',
+        feature: 'gateway_piprapay',
+        message: 'Feature "gateway_piprapay" is not included in your plan',
+      });
+    }
+  }
+
+  /** Customer visibility: PipraPay only when entitled AND configured
+   *  (BYO baseUrl + apiKey); every other gateway is unchanged. */
+  private gatewayVisible(gateway: any): boolean {
+    if (gateway.code !== 'piprapay') return true;
+    return this.pipraPayEntitled() && isPipraPayConfigured(gateway.credentials);
+  }
 
   async onApplicationBootstrap() {
     try {
@@ -183,6 +217,21 @@ export class GatewayConfigController implements OnApplicationBootstrap {
         credentials: {},
         sortOrder: 8,
       },
+      {
+        // PipraPay (API): config-gated — disabled + credential-less
+        // until the merchant enters their instance baseUrl + apiKey;
+        // hidden from customers while unconfigured or unlicensed
+        // (see findAll). Admin list still shows it (locked+upgrade).
+        code: 'piprapay',
+        name: 'PipraPay (API)',
+        type: 'api',
+        paymentOptionType: PaymentOptionType.FULL_PAYMENT,
+        enabled: false,
+        mode: 'production',
+        phoneNumber: null,
+        credentials: { baseUrl: '', apiKey: '' },
+        sortOrder: 9,
+      },
     ];
     for (const g of gateways) {
       await this.prisma.paymentGateway.upsert({
@@ -240,7 +289,9 @@ export class GatewayConfigController implements OnApplicationBootstrap {
         },
       },
     });
-    return gateways.map((g) => ({
+    return gateways
+      .filter((g) => this.gatewayVisible(g))
+      .map((g) => ({
       id: g.id,
       code: g.code,
       name: g.name,
@@ -430,6 +481,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
   @RequiresFeature('admin_payments')
   @Post()
   async createGateway(@Body() dto: any) {
+    this.assertPipraPayEntitled(dto.code);
     const phoneNumber = dto.phoneNumber
       ? normalizePhone(dto.phoneNumber)
       : null;
@@ -481,6 +533,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
   @RequiresFeature('admin_payments')
   @Put(':code')
   async upsertGateway(@Param('code') code: string, @Body() dto: any) {
+    this.assertPipraPayEntitled(code);
     const phoneNumber = dto.phoneNumber
       ? normalizePhone(dto.phoneNumber)
       : null;

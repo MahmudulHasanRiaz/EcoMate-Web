@@ -172,8 +172,10 @@ export default function ThankYouContent({
   const isCod = paymentOptionType === 'CASH_ON_DELIVERY';
   const hasBkasPgw = (order.payments || []).some((p: any) => p.gatewayCode === 'bkash_pgw');
   const isBkas = hasBkasPgw || (order.payments || []).some((p: any) => p.gatewayCode === 'bkash');
+  // PipraPay is an API gateway like bKash PGW: its PENDING row must not
+  // trigger the manual TrxID submission form.
   const isManual = (order.payments || []).some((p: any) =>
-    p.gatewayCode && p.gatewayCode !== 'cash' && p.gatewayCode !== 'bkash_pgw'
+    p.gatewayCode && p.gatewayCode !== 'cash' && p.gatewayCode !== 'bkash_pgw' && p.gatewayCode !== 'piprapay'
   );
   const isBank = selectedGw?.code === 'bank';
 

@@ -317,6 +317,7 @@ export class SystemSettingsController {
     for (const key of [
       'tracking_meta_access_token',
       'tracking_tiktok_access_token',
+      'tracking_ga4_api_secret',
     ]) {
       if (map[key]) {
         map[`${key}_set`] = 'true';
@@ -365,6 +366,7 @@ export class SystemSettingsController {
             'storefront_favicon',
             'storefront_og_image',
             'store_logo',
+            'brand_primary',
             'seo_title',
             'seo_description',
           ],
@@ -383,6 +385,11 @@ export class SystemSettingsController {
       storeLogo: map['store_logo'] || '',
       seoTitle: map['seo_title'] || '',
       seoDescription: map['seo_description'] || '',
+      // Client brand colour for the admin accent (configured only;
+      // empty = admin keeps its theme default).
+      colors: {
+        primary: map['brand_primary'] || '',
+      },
     };
   }
 
@@ -1080,6 +1087,27 @@ export class SystemSettingsController {
         );
       }
     }
+    // Per-platform licence write gate for the client-configurable tracking
+    // integrations (GA4 / Google Ads / Clarity). The admin UI shows these
+    // tabs locked+upgrade when unlicensed; this is the server-side backstop
+    // so a direct API call cannot configure a platform the licence does not
+    // include. Meta/TikTok keys are deliberately NOT gated here — existing
+    // clients are grandfathered on those surfaces.
+    const gatedKeyFeature = key.startsWith('tracking_ga4')
+      ? 'integration_ga4'
+      : key.startsWith('tracking_clarity')
+        ? 'integration_clarity'
+        : key.startsWith('tracking_google_ads')
+          ? 'integration_google_ads'
+          : null;
+    if (gatedKeyFeature && !this.featureFlags.canUse(gatedKeyFeature)) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FEATURE_NOT_INCLUDED',
+        feature: gatedKeyFeature,
+        message: `Feature "${gatedKeyFeature}" is not included in your plan`,
+      });
+    }
     // Canonical domain is superadmin-only: it decides what every
     // crawler sees as this store's origin — a wrong value poisons the
     // sitemap, robots and every canonical at once.
@@ -1096,7 +1124,8 @@ export class SystemSettingsController {
     if (
       value === '' &&
       (key === 'tracking_meta_access_token' ||
-        key === 'tracking_tiktok_access_token')
+        key === 'tracking_tiktok_access_token' ||
+        key === 'tracking_ga4_api_secret')
     ) {
       const stored = await this.prisma.systemSetting.findUnique({
         where: { key },

@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState, useMemo } from 'react'
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  useMemo,
+} from 'react'
 import { getCookie, setCookie, removeCookie } from '@/lib/cookies'
 
 type Theme = 'dark' | 'light' | 'system'
@@ -52,13 +58,20 @@ export function ThemeProvider({
     return theme as ResolvedTheme
   }, [theme])
 
-  useEffect(() => {
+  // Layout effect, not passive: the theme class must land before the
+  // browser paints the first React frame, or dark-mode users see a
+  // light flash. The index.html boot script + applyInitialThemeClass()
+  // in main.tsx already painted the same class pre-React; this keeps
+  // it owned (and in sync on toggle / OS change) from here on.
+  useLayoutEffect(() => {
     const root = window.document.documentElement
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
     const applyTheme = (currentResolvedTheme: ResolvedTheme) => {
       root.classList.remove('light', 'dark') // Remove existing theme classes
       root.classList.add(currentResolvedTheme) // Add the new theme class
+      // Native controls/scrollbars follow the theme too.
+      root.style.colorScheme = currentResolvedTheme
     }
 
     const handleChange = () => {

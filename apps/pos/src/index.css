@@ -3,6 +3,18 @@
 
 @theme {
   --font-sans: 'Outfit', sans-serif;
+  /* Radius — owner rule, same tokens as admin/storefront:
+     sm/md/lg 4px, xl+ 6px (dialogs), xs 2px, pills/dots 999px.
+     Full scale declared so Tailwind defaults cannot leak rounder
+     corners through rounded-xl/2xl. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+  --radius-4xl: 6px;
   --color-primary-50: #f0fdf4;
   --color-primary-100: #dcfce7;
   --color-primary-500: #10b981;
