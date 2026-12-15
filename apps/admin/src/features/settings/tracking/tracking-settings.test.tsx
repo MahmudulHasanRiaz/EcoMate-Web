@@ -120,7 +120,9 @@ describe('TrackingSettings GA4 / Google Ads / Clarity + consent', () => {
       tracking_ga4_measurement_id: 'G-TENANT123',
     })
     await userEvent.click(screen.getByRole('tab', { name: /ga4/i }))
-    await expect.element(screen.getByLabelText(/measurement id/i)).toHaveValue('G-TENANT123')
+    // Role+exact name: the InfoTip trigger is "About Measurement ID", so a
+    // substring label match resolves to both the button and the input.
+    await expect.element(screen.getByRole('textbox', { name: 'Measurement ID', exact: true })).toHaveValue('G-TENANT123')
     await expect.element(screen.getByText('Server-side events')).toBeVisible()
   })
 
@@ -130,7 +132,7 @@ describe('TrackingSettings GA4 / Google Ads / Clarity + consent', () => {
       tracking_clarity_project_id: 'abc123xyz9',
     })
     await userEvent.click(screen.getByRole('tab', { name: /clarity/i }))
-    await expect.element(screen.getByLabelText(/project id/i)).toHaveValue('abc123xyz9')
+    await expect.element(screen.getByRole('textbox', { name: 'Project ID', exact: true })).toHaveValue('abc123xyz9')
   })
 
   it('unlicensed Clarity is locked+upgrade, not configurable', async () => {
@@ -139,7 +141,7 @@ describe('TrackingSettings GA4 / Google Ads / Clarity + consent', () => {
     await userEvent.click(screen.getByRole('tab', { name: /clarity/i }))
     await expect.element(screen.getByText('Not in your plan')).toBeVisible()
     await expect.element(screen.getByRole('link', { name: /upgrade/i })).toBeVisible()
-    await expect.element(screen.getByLabelText(/project id/i)).not.toBeInTheDocument()
+    await expect.element(screen.getByRole('textbox', { name: 'Project ID', exact: true })).not.toBeInTheDocument()
   })
 })
 
