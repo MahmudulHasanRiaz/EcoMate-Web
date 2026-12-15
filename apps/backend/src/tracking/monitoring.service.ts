@@ -533,9 +533,9 @@ export class MonitoringService {
 
   private async redisConnected(): Promise<boolean> {
     try {
-      // BullMQ exposes the resolved Redis version as a synchronous getter; it
-      // throws when the queue's Redis connection is unavailable.
-      return typeof this.trackingQueue.redisVersion === 'string';
+      // BullMQ 6 removed Queue#redisVersion; the backend connection status
+      // is the synchronous equivalent ('ready' once Redis is connected).
+      return this.trackingQueue.getBackend().connection.status === 'ready';
     } catch {
       return false;
     }

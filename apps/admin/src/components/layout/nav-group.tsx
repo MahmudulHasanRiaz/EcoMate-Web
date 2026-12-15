@@ -189,7 +189,7 @@ function SidebarMenuLink({ item, hue, href }: { item: NavLink; hue: HueName; hre
         ) : (
           <Link
             to={item.url}
-            search={item.search}
+            search={item.search as never}
             onClick={() => setOpenMobile(false)}
             className={cn('flex w-full items-center gap-2', item.locked && 'opacity-60')}
             aria-label={item.locked ? `${item.title} (locked — upgrade required)` : undefined}
@@ -264,7 +264,7 @@ function SidebarMenuCollapsible({
                     isActive={isSubActive}
                     className="nav-sub-item h-[26px] px-2 text-[12px] font-medium rounded-md gap-2"
                   >
-                    <Link to={subItem.url} search={subItem.search} onClick={() => setOpenMobile(false)} className={cn('flex w-full items-center gap-2', subItem.locked && 'opacity-60')} aria-label={subItem.locked ? `${subItem.title} (locked — upgrade required)` : undefined}>
+                    <Link to={subItem.url} search={subItem.search as never} onClick={() => setOpenMobile(false)} className={cn('flex w-full items-center gap-2', subItem.locked && 'opacity-60')} aria-label={subItem.locked ? `${subItem.title} (locked — upgrade required)` : undefined}>
                       {subItem.icon && (
                         <span className="nav-chip" style={chipStyle(hue)}>
                           <subItem.icon className="size-3" />
@@ -336,7 +336,7 @@ function SidebarMenuCollapsedDropdown({
                 <DropdownMenuItem key={`${sub.title}-${sub.url}`} asChild className="focus:bg-surface-raised rounded-md">
                   <Link
                     to={sub.url}
-                    search={sub.search}
+                    search={sub.search as never}
                     className={cn(
                       'flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors',
                       isSubActive ? 'bg-primary-soft text-primary-ink font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised'

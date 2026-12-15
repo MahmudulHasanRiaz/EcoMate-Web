@@ -177,6 +177,7 @@ function makePrismaDoubles(opts: DoubleOptions = {}) {
       get(_target, prop) {
         if (typeof prop !== 'string') return undefined;
         if (prop === 'then') return undefined; // never a thenable
+        if (prop === 'constructor') return undefined; // Nest 12 DI introspection, not a delegate
         accessed.push(prop);
         if (forbidden.has(prop)) {
           throw new Error(`AnalyticsPnL must never read the ${prop} delegate`);

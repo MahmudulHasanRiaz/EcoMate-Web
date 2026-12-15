@@ -3447,7 +3447,6 @@ export class BackupService implements OnModuleInit {
         'active',
         'waiting',
         'delayed',
-        'paused',
       ]);
     } catch (error) {
       this.logger.warn(
@@ -3499,7 +3498,6 @@ export class BackupService implements OnModuleInit {
             'active',
             'waiting',
             'delayed',
-            'paused',
           ])
         ).some(
           (job) => (job.data as { backupId?: string }).backupId === record.id,
@@ -3568,7 +3566,6 @@ export class BackupService implements OnModuleInit {
           'active',
           'waiting',
           'delayed',
-          'paused',
         ]);
         const queueOwner = freshJobs.some((job) => {
           const data = job.data as Partial<QueuedRestoreData>;
@@ -3624,7 +3621,6 @@ export class BackupService implements OnModuleInit {
           'active',
           'waiting',
           'delayed',
-          'paused',
         ]);
         const freshRestoreIds = new Set(
           freshJobs

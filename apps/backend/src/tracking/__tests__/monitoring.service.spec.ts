@@ -37,7 +37,10 @@ describe('MonitoringService — Phase 6 aggregate queries', () => {
 
   const dlq = { getStats: jest.fn() } as unknown as DlqService;
   const settings = { get: jest.fn() } as any;
-  const queue = { getJobCounts: jest.fn(), redisVersion: '7.2.0' } as any;
+  const queue = {
+    getJobCounts: jest.fn(),
+    getBackend: () => ({ connection: { status: 'ready' } }),
+  } as any;
   const service = new MonitoringService(prisma, dlq, settings, queue);
 
   // Use a fixed date range for tests
@@ -317,14 +320,9 @@ describe('MonitoringService — Phase 6 aggregate queries', () => {
   });
 
   it('getRuntimeHealth degrades redis/queue when the queue is unreachable', async () => {
-    // redisConnected() reads the queue.redisVersion getter, which throws when the
-    // Redis connection is down — simulate that, plus a failing job-count read.
-    Object.defineProperty(queue, 'redisVersion', {
-      configurable: true,
-      get: () => {
-        throw new Error('redis down');
-      },
-    });
+    // redisConnected() reads the BullMQ 6 backend connection status;
+    // simulate a down connection, plus a failing job-count read.
+    queue.getBackend = () => ({ connection: { status: 'closed' } });
     queue.getJobCounts.mockRejectedValue(new Error('redis down'));
     dispatchCount.mockResolvedValueOnce(0);
 
@@ -624,11 +622,10 @@ describe('MonitoringService — Phase 6 aggregate queries', () => {
   describe('getWatchdog (Wave-2.4 MON-4)', () => {
     // Persistent (non-OwOnce) mocks: getWatchdog fans out to getRuntimeHealth +
     // getQualityRates concurrently, so a sequential mock queue would be order-racy.
-    // A prior getRuntimeHealth test replaces queue.redisVersion with a throwing
-    // accessor; restore it for the tests that need Redis up.
+    // A prior getRuntimeHealth test marks the backend connection closed;
+    // restore it for the tests that need Redis up.
     const restoreRedisUp = () => {
-      delete (queue as any).redisVersion;
-      (queue as any).redisVersion = '7.2.0';
+      queue.getBackend = () => ({ connection: { status: 'ready' } });
     };
 
     it('reports no violations on a healthy pipeline', async () => {
@@ -723,12 +720,7 @@ describe('MonitoringService — Phase 6 aggregate queries', () => {
     });
 
     it('flags critical redis + queue outages and info relay-disabled', async () => {
-      Object.defineProperty(queue, 'redisVersion', {
-        configurable: true,
-        get: () => {
-          throw new Error('redis down');
-        },
-      });
+      queue.getBackend = () => ({ connection: { status: 'closed' } });
       queue.getJobCounts.mockRejectedValue(new Error('redis down'));
       (settings.get as jest.Mock).mockResolvedValue(null); // relay disabled
       outboxCount.mockResolvedValue(0);
@@ -827,11 +819,10 @@ describe('MonitoringService — Phase 6 aggregate queries', () => {
   });
 
   describe('getHealthScore (Wave-2.4 MON-4)', () => {
-    // The getWatchdog redis-outage test replaces queue.redisVersion with a throwing
-    // accessor; restore the normal value for the health-score tests that need Redis up.
+    // The getWatchdog redis-outage test marks the backend connection closed;
+    // restore the normal value for the health-score tests that need Redis up.
     const restoreRedisUp = () => {
-      delete (queue as any).redisVersion;
-      (queue as any).redisVersion = '7.2.0';
+      queue.getBackend = () => ({ connection: { status: 'ready' } });
     };
 
     it('scores 100 / grade A on a healthy pipeline with no penalties', async () => {
@@ -881,12 +872,7 @@ describe('MonitoringService — Phase 6 aggregate queries', () => {
         nextAttemptAt: new Date(Date.now() - 90_000), // relay-backlog -20
       });
       queue.getJobCounts.mockRejectedValue(new Error('redis down')); // queue-down -20
-      Object.defineProperty(queue, 'redisVersion', {
-        configurable: true,
-        get: () => {
-          throw new Error('redis down');
-        },
-      });
+      queue.getBackend = () => ({ connection: { status: 'closed' } });
       // Step 3 row-based rates: 60/100 retried (retry-rate-high -10) and 60/100
       // quality-flagged (emq-match-gap -10). Together with relay-backlog (20) +
       // redis-down (20) + queue-down (20) + dead-failure-spike (20) = 100 -> 0.

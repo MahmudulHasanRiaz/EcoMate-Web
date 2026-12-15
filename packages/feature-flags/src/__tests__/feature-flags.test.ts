@@ -12,13 +12,17 @@ describe('FeatureFlagsService', () => {
 
     it('denies feature not in active set', () => {
       const svc = new FeatureFlagsService();
-      svc.setLicense(['storefront']);
+      // catalogue_v2 licenses are explicit-only; legacy licenses grandfather
+      // existing surfaces (Q-L5, covered below).
+      svc.setLicense(['catalogue_v2', 'storefront']);
       expect(svc.canUse('pos_system')).toBe(false);
     });
 
-    it('returns empty array before any license set', () => {
+    it('grandfathers existing surfaces before any license set (Q-L5)', () => {
       const svc = new FeatureFlagsService();
-      expect(svc.getActiveFeatures()).toEqual([]);
+      const active = svc.getActiveFeatures();
+      expect(active).toContain('pos_system');
+      expect(active).not.toContain('admin_unified_inbox');
     });
 
     it('getActiveFeatures returns the effective set (explicit + grandfathered)', () => {
