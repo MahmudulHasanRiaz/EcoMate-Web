@@ -66,6 +66,13 @@ jobs:
     # fromJSON array literal: runs-on accepts an expression evaluating to labels.
     runs-on: ${{ fromJSON(inputs.runner == 'github' && '["ubuntu-24.04"]' || '["self-hosted", "macos", "arm64"]') }}
     timeout-minutes: 30
+    # Job-level heap: CI #932 OOMed at the default ~2GB heap (exit 134) in a
+    # process the inline jest NODE_OPTIONS never reached (tsc/nest build/vitest
+    # steps in this job run without it). Env-level NODE_OPTIONS reaches every
+    # node process in the job incl. jest/vitest workers (verified locally:
+    # worker heap_size_limit 4288MB with flag vs 2240MB without).
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v5
 
@@ -94,6 +101,11 @@ jobs:
     if: ${{ inputs.all == true || inputs.backend == true || inputs.storefront == true || inputs.admin == true || inputs.pos == true }}
     runs-on: ${{ fromJSON(inputs.runner == 'github' && '["ubuntu-24.04"]' || '["self-hosted", "macos", "arm64"]') }}
     timeout-minutes: 30
+    # Job-level heap (see guards job): covers prisma generate, tsc, nest build,
+    # backend jest, storefront/admin vitest and POS vite build in this job.
+    # Inline jest NODE_OPTIONS below adds --experimental-vm-modules on top.
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v5
 
