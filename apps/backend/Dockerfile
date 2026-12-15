@@ -5,15 +5,17 @@ WORKDIR /app
 COPY package*.json ./
 COPY packages/ packages/
 COPY apps/backend/package.json apps/backend/package.json
-RUN --mount=type=cache,target=/root/.npm npm install
-# Guarantee sharp's musl prebuilt binaries in the alpine (musl) runtime image.
-# The root package.json optionalDependencies already carry every platform's
-# binary so a normal install resolves them; this explicit no-save install is a
-# belt-and-suspenders guard against a stale npm cache populated on another
-# platform. `|| true` — if it ever fails the runtime degrades gracefully
-# (resize serves originals) instead of breaking the build.
-RUN npm install --package-lock=false --no-save --os=linux --libc=musl --cpu=x64 \
-    @img/sharp-linuxmusl-x64@0.35.5 @img/sharp-libvips-linuxmusl-x64@1.3.4 2>/dev/null || true
+# npm ci (exact lockfile) instead of npm install: deterministic tree, no
+# re-resolution. The old follow-up `npm install --package-lock=false
+# --no-save @img/sharp-...` re-resolved the whole tree without the lockfile
+# and could prune runtime deps (demo crash-loop 2026-12-16: backend died at
+# boot with "Cannot find module 'better-auth/crypto'" although CI was green).
+# Sharp's musl binaries already come from root optionalDependencies, which
+# npm ci installs for this platform; no second install is needed.
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+# Fail the BUILD (not the deployed container) if a runtime-critical module
+# is missing from the installed tree.
+RUN node -e "require.resolve('better-auth/crypto'); require.resolve('better-auth'); require.resolve('@prisma/client'); console.log('[dockerfile] runtime deps resolve OK')"
 RUN npx tsc -p packages/shared-types/tsconfig.json && \
     npx tsc -p packages/license-engine/tsconfig.json && \
     npx tsc -p packages/feature-flags/tsconfig.json
@@ -69,6 +71,10 @@ RUN mkdir -p /app/uploads /app/backup-storage/work /app/.cache /app/mobile-build
     chmod 644 reconcile-hr-base.sql fix-p2039.sql
 COPY mobile-builds /app/mobile-builds/
 RUN chown -R nestjs:nodejs /app/mobile-builds
+# Verify the packaged runtime layout resolves the modules boot needs, from
+# the same directory startup.sh runs node in. A missing module must fail
+# this build, never crash-loop a deployed stack again.
+RUN node -e "const m=require('better-auth/crypto'); if(typeof m.hashPassword!=='function') process.exit(1); require.resolve('better-auth'); require.resolve('@prisma/client'); console.log('[dockerfile] runner layout OK')"
 USER root
 EXPOSE 4000
 ENV NODE_ENV=production
