@@ -11,6 +11,7 @@ describe('TrackingController', () => {
   let trackingSettings: {
     buildConfigSnapshot: jest.Mock;
     isEnabledOrDefault: jest.Mock;
+    getPublicPlatforms: jest.Mock;
   };
   let identityResolution: {
     resolveForShopper: jest.Mock;
@@ -30,6 +31,9 @@ describe('TrackingController', () => {
         normalizerVersion: 1,
       }),
       isEnabledOrDefault: jest.fn().mockResolvedValue(false),
+      getPublicPlatforms: jest
+        .fn()
+        .mockResolvedValue({ ga4: null, googleAds: null, clarity: null }),
     };
     identityResolution = {
       resolveForShopper: jest.fn(),
@@ -426,6 +430,9 @@ describe('TrackingController', () => {
         consentRequired: true,
         advancedMatching: true,
         externalIdEnabled: true,
+        ga4: null,
+        googleAds: null,
+        clarity: null,
       });
     });
 
@@ -434,6 +441,9 @@ describe('TrackingController', () => {
         consentRequired: false,
         advancedMatching: false,
         externalIdEnabled: false,
+        ga4: null,
+        googleAds: null,
+        clarity: null,
       });
     });
   });

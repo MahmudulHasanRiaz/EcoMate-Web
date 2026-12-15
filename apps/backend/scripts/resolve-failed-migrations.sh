@@ -782,6 +782,33 @@ probe_ddl() {
       fi
       ;;
 
+    20261216010000_admin_activity_logs)
+      # DDL: AdminActivityLog table + 6 indexes (4 btree + 2 pg_trgm GIN).
+      # pg_trgm itself may pre-exist from earlier migrations, so the
+      # extension is not probed — only this migration's own objects.
+      tbl="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='AdminActivityLog';"
+      )"
+      idx="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_indexes WHERE schemaname='public'
+           AND indexname IN ('AdminActivityLog_createdAt_idx',
+             'AdminActivityLog_actorUserId_createdAt_idx',
+             'AdminActivityLog_category_createdAt_idx',
+             'AdminActivityLog_entityType_entityId_idx',
+             'AdminActivityLog_summary_trgm_idx',
+             'AdminActivityLog_actorName_trgm_idx');"
+      )"
+      if [ "$tbl" = "1" ] && [ "$idx" = "6" ]; then
+        echo "APPLIED"
+      elif [ "$tbl" = "0" ] && [ "$idx" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
     *)
       echo "UNKNOWN"
       ;;

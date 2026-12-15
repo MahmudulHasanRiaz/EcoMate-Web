@@ -53,7 +53,8 @@ const wirePayload = (over: Partial<ProviderPayload> = {}): ProviderPayload => ({
   eventId: 'purchase_ord-1001',
   eventTime: 1722600000,
   eventType: 'Purchase',
-  client_id: 'GA1.2.9876543210.1234567890',
+  client_id: '9876543210.1234567890',
+  timestamp_micros: 1722600000000000,
   events: [
     {
       name: 'purchase',
@@ -61,7 +62,6 @@ const wirePayload = (over: Partial<ProviderPayload> = {}): ProviderPayload => ({
         value: 2500,
         currency: 'BDT',
         transaction_id: 'ord-1001',
-        timestamp_micros: 1722600000000000,
       },
     },
   ],
@@ -158,10 +158,12 @@ describe('Ga4Adapter (design §4.6 — GA4 Measurement Protocol provider adapter
       }
     });
 
-    it('uses ctx.gaClientId as the raw client_id (never hashed)', () => {
+    it('normalizes the _ga cookie to the MP client_id pair (never hashed)', () => {
       const payload = adapter.build(snapshot, ctx, normalizer)!;
 
-      expect(payload.client_id).toBe('GA1.2.9876543210.1234567890');
+      // _ga cookie is GA1.<n>.<id1>.<id2>; MP client_id is only <id1>.<id2>.
+      // Sending the raw cookie would register a different GA4 user.
+      expect(payload.client_id).toBe('9876543210.1234567890');
       expect(payload.client_id).not.toBe(normalizer.hashExternalId('CUST-42'));
     });
 
@@ -215,12 +217,12 @@ describe('Ga4Adapter (design §4.6 — GA4 Measurement Protocol provider adapter
       expect(payload.events[0].params.search_term).toBe('organic rice');
     });
 
-    it('records eventTime in microseconds (timestamp_micros)', () => {
+    it('records eventTime in microseconds (request-level timestamp_micros)', () => {
       const payload = adapter.build(snapshot, ctx, normalizer)!;
 
-      expect(payload.events[0].params.timestamp_micros).toBe(
-        payload.eventTime * 1_000_000,
-      );
+      // MP timestamp_micros is a request-level field, not an event param.
+      expect(payload.timestamp_micros).toBe(payload.eventTime * 1_000_000);
+      expect(payload.events[0].params.timestamp_micros).toBeUndefined();
     });
 
     it('uses snapshot.eventTime as the business event time when provided', () => {
@@ -231,7 +233,7 @@ describe('Ga4Adapter (design §4.6 — GA4 Measurement Protocol provider adapter
       )!;
 
       expect(payload.eventTime).toBe(1700000000);
-      expect(payload.events[0].params.timestamp_micros).toBe(1700000000000000);
+      expect(payload.timestamp_micros).toBe(1700000000000000);
     });
 
     it('maps Refund to the refund event with a positive value and refund_ event_id', () => {
@@ -326,7 +328,8 @@ describe('Ga4Adapter (design §4.6 — GA4 Measurement Protocol provider adapter
         'https://www.google-analytics.com/mp/collect?measurement_id=G-XXXXXXXX&api_secret=SECRET123',
       );
       const body = JSON.parse(init.body);
-      expect(body.client_id).toBe('GA1.2.9876543210.1234567890');
+      expect(body.client_id).toBe('9876543210.1234567890');
+      expect(body.timestamp_micros).toBe(1722600000000000);
       expect(body.events).toHaveLength(1);
       expect(body.events[0].name).toBe('purchase');
       expect(body.events[0].params.value).toBe(2500);
