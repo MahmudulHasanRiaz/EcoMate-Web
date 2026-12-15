@@ -13,9 +13,11 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { HrSelfServiceService } from './hr-self-service.service';
 import { CreateSelfLeaveRequestDto } from './dto/create-self-leave-request.dto';
 import { SelfAttendanceActionDto } from './dto/self-attendance-action.dto';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('hr/my')
 @Roles('superadmin', 'admin', 'employee', 'cashier')
+@RequiresFeature('admin_hr')
 export class HrSelfServiceController {
   constructor(private readonly service: HrSelfServiceService) {}
 

@@ -21,10 +21,28 @@ describe('FeatureFlagsService', () => {
       expect(svc.getActiveFeatures()).toEqual([]);
     });
 
-    it('getActiveFeatures returns active features', () => {
+    it('getActiveFeatures returns the effective set (explicit + grandfathered)', () => {
       const svc = new FeatureFlagsService();
-      svc.setLicense(['a', 'b', 'c']);
-      expect(svc.getActiveFeatures()).toEqual(['a', 'b', 'c']);
+      svc.setLicense(['catalogue_v2', 'a', 'b', 'c']);
+      expect(svc.getActiveFeatures()).toEqual(['catalogue_v2', 'a', 'b', 'c']);
+    });
+
+    it('legacy license: existing surfaces open, new micros closed (Q-L5)', () => {
+      const svc = new FeatureFlagsService();
+      svc.setLicense(['storefront', 'admin_products', 'admin_orders']);
+      expect(svc.canUse('admin_warehouses')).toBe(true);
+      expect(svc.canUse('pos_system')).toBe(true);
+      expect(svc.canUse('admin_unified_inbox')).toBe(false);
+      expect(svc.canUse('inbox_whatsapp')).toBe(false);
+      expect(svc.canUse('two_factor_auth')).toBe(false);
+      expect(svc.canUse('admin_payroll')).toBe(false);
+    });
+
+    it('current license (catalogue_v2) is explicit-only', () => {
+      const svc = new FeatureFlagsService();
+      svc.setLicense(['catalogue_v2', 'storefront']);
+      expect(svc.canUse('pos_system')).toBe(false);
+      expect(svc.canUse('storefront')).toBe(true);
     });
   });
 

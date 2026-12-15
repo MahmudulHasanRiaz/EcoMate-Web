@@ -96,14 +96,14 @@ export class MarketingModule implements OnApplicationBootstrap {
         { type: 'sync-all' },
         'marketing-sync-repeat',
       );
-      await this.marketingQueue.add(
-        'sync-all',
-        { type: 'sync-all' } as any,
+      // BullMQ 6 Job Scheduler (legacy repeatable jobs were removed).
+      await this.marketingQueue.upsertJobScheduler(
+        'marketing-sync-repeat',
+        { every: intervalMs },
         {
-          jobId: 'marketing-sync-repeat',
-          repeat: { every: intervalMs },
-          removeOnComplete: 1,
-          removeOnFail: 200,
+          name: 'sync-all',
+          data: { type: 'sync-all' } as any,
+          opts: { removeOnComplete: 1, removeOnFail: 200 },
         },
       );
       this.logger.log(`Marketing sync repeat job scheduled every ${intervalMs / 3600 / 1000}h`);

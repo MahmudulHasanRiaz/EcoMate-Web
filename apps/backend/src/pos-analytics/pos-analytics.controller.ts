@@ -10,8 +10,10 @@ import { PosAnalyticsService } from './pos-analytics.service';
 import { PosAnalyticsQueryDto } from './dto/pos-analytics-query.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('pos/analytics')
+@RequiresFeature('pos_system')
 export class PosAnalyticsController {
   constructor(private readonly svc: PosAnalyticsService) {}
 

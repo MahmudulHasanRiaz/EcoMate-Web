@@ -1,5 +1,9 @@
 import { Injectable, Optional } from '@nestjs/common';
-import { DEPENDENCY_MAP } from '@ecomate/shared-types';
+import {
+  DEPENDENCY_MAP,
+  effectiveFeatures,
+  resolveFeatureAccess,
+} from '@ecomate/shared-types';
 import { LicenseEngine } from '@ecomate/license-engine';
 
 @Injectable()
@@ -15,23 +19,30 @@ export class FeatureFlagsService {
   }
 
   canUse(featureKey: string): boolean {
+    // Shared resolution (shared-types): '*' / explicit / alias /
+    // legacy-grandfathered defaultOpen. This is what keeps an existing
+    // client's license behaving exactly as before the 2026-12 parity
+    // catalogue while not-yet-built micros stay closed.
     if (this.license?.valid) {
-      if (this.license?.features?.includes('*')) return true;
+      const features: string[] = this.license.features ?? [];
+      if (resolveFeatureAccess(features, featureKey)) return true;
       if (this.licenseEngine) {
         return this.licenseEngine.canUseFeature(this.license, featureKey);
       }
-      return this.license.features?.includes(featureKey) ?? false;
+      return false;
     }
-    if (this.activeFeatures.has('*')) return true;
-    return this.activeFeatures.has(featureKey);
+    return resolveFeatureAccess([...this.activeFeatures], featureKey);
   }
 
   getActiveFeatures(): string[] {
     // Preserve the wildcard: every consumer treats '*' as "all features open".
     // Returning [] here would silently close every feature for a '*' license.
     if (this.license?.features?.includes('*')) return ['*'];
-    if (this.license?.features) return this.license.features;
-    return Array.from(this.activeFeatures);
+    // Effective set (explicit + alias-opened + grandfathered), so the
+    // admin UI never shows locked+upgrade for a feature the backend
+    // guard would allow, and vice versa.
+    if (this.license?.features) return effectiveFeatures(this.license.features);
+    return effectiveFeatures([...this.activeFeatures]);
   }
 
   setLicense(features: string[]) {

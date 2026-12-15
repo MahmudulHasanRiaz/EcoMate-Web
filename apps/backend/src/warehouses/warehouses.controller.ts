@@ -23,8 +23,10 @@ import {
   CreateShelfDto,
   UpdateShelfDto,
 } from './dto/hierarchy.dto';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('warehouses')
+@RequiresFeature('admin_warehouses')
 export class WarehousesController {
   constructor(private readonly svc: WarehousesService) {}
 

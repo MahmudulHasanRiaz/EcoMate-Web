@@ -22,6 +22,8 @@ import { baPrisma } from './better-auth/prisma';
 import { CacheService } from './cache/cache.service';
 import { PrismaService } from './prisma/prisma.service';
 import { randomUUID } from 'crypto';
+import { Logger as PinoLoggerService } from 'nestjs-pino';
+import { initSentry } from './observability/sentry';
 
 // BA brute-force attempt log (F5): key `${ip}:${endpoint}` → attempt
 // timestamps (60s window); lockouts key → locked-until ms.
@@ -34,6 +36,9 @@ async function bootstrap() {
   config({ path: join(__dirname, '..', '..', '..', '..', '.env') }); // monorepo root
   config({ path: join(__dirname, '..', '..', '.env') }); // apps/backend/
   config(); // cwd fallback
+
+  // Sentry is config-gated: inert without a real SENTRY_DSN, never blocks boot.
+  initSentry();
 
   if (!process.env['JWT_SECRET'] || !process.env['JWT_REFRESH_SECRET']) {
     if (process.env.NODE_ENV === 'production') {
@@ -55,7 +60,10 @@ async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({ trustProxy: true }),
+    { bufferLogs: true },
   );
+  // Structured pino logging for all Nest Logger call sites.
+  app.useLogger(app.get(PinoLoggerService));
   app.enableShutdownHooks();
   const cacheService = app.get(CacheService);
   const prismaService = app.get(PrismaService);

@@ -16,8 +16,10 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { DispatchCancelService } from '../dispatch-cancel/dispatch-cancel.service';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('dispatch')
+@RequiresFeature('admin_dispatch')
 export class DispatchController {
   constructor(
     private readonly dispatchService: DispatchService,

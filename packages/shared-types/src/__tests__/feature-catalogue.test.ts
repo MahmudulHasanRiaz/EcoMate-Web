@@ -1,0 +1,81 @@
+import { describe, it, expect } from 'vitest';
+import {
+  FEATURES,
+  FEATURE_KEYS,
+  CATALOGUE_VERSION_KEY,
+  resolveFeatureAccess,
+  effectiveFeatures,
+  isLegacyLicense,
+} from '../license-types';
+
+// A license issued before the 2026-12 parity catalogue: no marker,
+// none of the new keys. This is the grandfathering (Q-L5) fixture —
+// it must behave exactly as it did before the reconciliation.
+const LEGACY = ['storefront', 'admin_products', 'admin_orders', 'admin_cms_pages', 'admin_email_campaigns', 'admin_import_products'];
+// A license issued against the reconciled catalogue.
+const CURRENT = [CATALOGUE_VERSION_KEY, 'storefront', 'admin_products', 'admin_orders'];
+
+describe('reconciled catalogue', () => {
+  it('contains every multi-tenant key plus ST-specific keys', () => {
+    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'two_factor_auth', 'gateway_piprapay', 'admin_stores', 'feed_meta', 'attribution_google']) {
+      expect(FEATURES).toHaveProperty(k);
+    }
+    for (const k of ['pwa_setup', 'seo_suite', 'mobile_distribution', 'admin_cms_pages', 'admin_help_center']) {
+      expect(FEATURES).toHaveProperty(k);
+    }
+  });
+
+  it('every key has group/kind/introducedIn/defaultOpen and valid dependencies', () => {
+    for (const f of Object.values(FEATURES)) {
+      expect(f.group).toMatch(/^[A-Q]$/);
+      expect(['main', 'micro']).toContain(f.kind);
+      for (const dep of f.dependencies ?? []) expect(FEATURE_KEYS).toContain(dep);
+    }
+  });
+});
+
+describe('grandfathering (Q-L5)', () => {
+  it('legacy license keeps existing surfaces open (defaultOpen)', () => {
+    for (const k of ['admin_warehouses', 'admin_dispatch', 'pos_system', 'db_backup', 'admin_courier', 'gateway_cod', 'gateway_manual', 'admin_support_enquiries']) {
+      expect(resolveFeatureAccess(LEGACY, k)).toBe(true);
+    }
+  });
+
+  it('legacy license does NOT open not-yet-built micros', () => {
+    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'integration_clarity', 'gateway_piprapay', 'attribution_meta', 'feed_google', 'multiple_courier_accounts', 'admin_landing_custom_code', 'admin_discount_campaigns', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
+      expect(resolveFeatureAccess(LEGACY, k)).toBe(false);
+    }
+  });
+
+  it('legacy license does not open pre-existing keys it never had', () => {
+    expect(resolveFeatureAccess(LEGACY, 'admin_payroll')).toBe(false);
+    expect(resolveFeatureAccess(LEGACY, 'admin_hr')).toBe(false);
+  });
+
+  it('rename/split aliases: old keys open the same features', () => {
+    expect(resolveFeatureAccess(LEGACY, 'admin_cms')).toBe(true); // via admin_cms_pages
+    expect(resolveFeatureAccess(['admin_cms'], 'admin_cms_pages')).toBe(true);
+    expect(resolveFeatureAccess(LEGACY, 'admin_campaigns')).toBe(true); // via admin_email_campaigns
+    expect(resolveFeatureAccess(LEGACY, 'admin_import')).toBe(true); // via admin_import_products
+    expect(resolveFeatureAccess(['admin_dispatch'], 'admin_shipments')).toBe(true);
+  });
+
+  it('current license is explicit-only: defaultOpen no longer applies', () => {
+    expect(isLegacyLicense(CURRENT)).toBe(false);
+    expect(resolveFeatureAccess(CURRENT, 'pos_system')).toBe(false);
+    expect(resolveFeatureAccess(CURRENT, 'admin_warehouses')).toBe(false);
+    expect(resolveFeatureAccess([...CURRENT, 'pos_system'], 'pos_system')).toBe(true);
+  });
+
+  it("'*' opens everything, including closed micros", () => {
+    expect(resolveFeatureAccess(['*'], 'admin_unified_inbox')).toBe(true);
+    expect(effectiveFeatures(['*'])).toEqual(['*']);
+  });
+
+  it('effectiveFeatures expands grandfathered + alias keys for UI/status', () => {
+    const eff = effectiveFeatures(LEGACY);
+    expect(eff).toContain('admin_cms');
+    expect(eff).toContain('pos_system');
+    expect(eff).not.toContain('admin_unified_inbox');
+  });
+});

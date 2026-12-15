@@ -16,8 +16,10 @@ import { ValidateStockDto } from './dto/validate-stock.dto';
 import { CreatePosTransferRequestDto } from './dto/create-transfer-request.dto';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('pos')
+@RequiresFeature('pos_system')
 export class PosOrdersController {
   constructor(private readonly svc: PosOrdersService) {}
 

@@ -13,6 +13,9 @@ export class FeatureGuard implements CanActivate {
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
+    // Mirror LicenseGuard: an explicit operator opt-out of license
+    // checks must not leave feature gates 403ing every route.
+    if (process.env.SKIP_LICENSE_CHECK === 'true') return true;
     if (!this.featureFlags) {
       this.featureFlags = this.moduleRef.get(FeatureFlagsService, { strict: false });
     }

@@ -16,6 +16,14 @@
     "rootDir": ".",
     "incremental": true,
     "skipLibCheck": true,
+    "strict": false,
+    "noUncheckedSideEffectImports": false,
+    "types": [
+      "node",
+      "jest",
+      "express",
+      "multer"
+    ],
     "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
     "noImplicitAny": false,

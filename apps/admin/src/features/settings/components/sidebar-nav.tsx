@@ -3,6 +3,8 @@ import { useLocation, useNavigate, Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { Lock } from 'lucide-react'
+import { useLicenseStore } from '@/stores/license-store'
 import {
   Select,
   SelectContent,
@@ -15,6 +17,15 @@ type SidebarNavItem = {
   href: string
   title: string
   icon: JSX.Element
+  /**
+   * Licence key gating this entry. Unlicensed entries are hidden unless
+   * `lockedWhenUnlicensed` is set, in which case they stay visible as a
+   * locked entry linking to /license-denied (Q-L7). No existing settings
+   * entry sets either field yet — grandfather licences (Q-L5) come first,
+   * so today's settings nav is unchanged.
+   */
+  feature?: string
+  lockedWhenUnlicensed?: boolean
 }
 
 type SidebarNavGroup = {
@@ -27,8 +38,39 @@ type SidebarNavProps = React.HTMLAttributes<HTMLElement> & {
   groups?: SidebarNavGroup[]
 }
 
-export function SidebarNav({ className, items, groups, ...props }: SidebarNavProps) {
+export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...props }: SidebarNavProps) {
   const { pathname } = useLocation()
+  const hasFeature = useLicenseStore((state) => state.hasFeature)
+  const loaded = useLicenseStore((state) => state.loaded)
+
+  // Resolve licence gating once: hide unlicensed, or lock when opted in.
+  // Before the licence loads, entries render as today (no flash of locks).
+  const resolveItem = (item: SidebarNavItem): SidebarNavItem | null => {
+    if (!item.feature || !loaded || hasFeature(item.feature)) return item
+    if (!item.lockedWhenUnlicensed) return null
+    return {
+      ...item,
+      href: `/license-denied?feature=${encodeURIComponent(item.feature)}`,
+      title: item.title,
+      icon: (
+        <span className='inline-flex items-center gap-1 opacity-60'>
+          {item.icon}
+          <Lock size={12} aria-hidden='true' />
+        </span>
+      ),
+    }
+  }
+  const items = rawItems
+    ?.map(resolveItem)
+    .filter((i): i is SidebarNavItem => i !== null)
+  const groups = rawGroups
+    ?.map((g) => ({
+      ...g,
+      items: g.items
+        .map(resolveItem)
+        .filter((i): i is SidebarNavItem => i !== null),
+    }))
+    .filter((g) => g.items.length > 0)
   const navigate = useNavigate()
   const [val, setVal] = useState(pathname ?? '')
 

@@ -20,6 +20,17 @@ type BaseNavItem = {
   badge?: string
   icon?: React.ElementType
   feature?: string
+  /**
+   * Q-L7: when true, an unlicensed item stays visible as a locked entry
+   * linking to /license-denied (upgrade path) instead of being hidden.
+   * Opt-in per item so existing entries keep today's hide behaviour until
+   * grandfather licences (Q-L5) are issued — demo must not change.
+   */
+  lockedWhenUnlicensed?: boolean
+  /** Set by filterNavItems on the locked copy it returns. */
+  locked?: boolean
+  /** Search params for the link (locked entries carry { feature }). */
+  search?: Record<string, string>
   permissions?: string[]
   panel?: 'operational' | 'monitoring' | 'hr'
   /** Presentational section grouping (label + icon-chip hue). */

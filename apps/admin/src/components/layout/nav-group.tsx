@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   Collapsible,
@@ -154,6 +154,7 @@ function NavBadge({ children }: { children: ReactNode }) {
 function SidebarMenuLink({ item, hue, href }: { item: NavLink; hue: HueName; href: string }) {
   const { setOpenMobile } = useSidebar()
   const isExternal =
+    !item.locked &&
     !item.url!.startsWith('/op/') &&
     !item.url!.startsWith('/mon/') &&
     !item.url!.startsWith('/hr/')
@@ -188,8 +189,10 @@ function SidebarMenuLink({ item, hue, href }: { item: NavLink; hue: HueName; hre
         ) : (
           <Link
             to={item.url}
+            search={item.search}
             onClick={() => setOpenMobile(false)}
-            className="flex w-full items-center gap-2"
+            className={cn('flex w-full items-center gap-2', item.locked && 'opacity-60')}
+            aria-label={item.locked ? `${item.title} (locked — upgrade required)` : undefined}
           >
             {item.icon && (
               <span className="nav-chip" style={chipStyle(hue)}>
@@ -200,6 +203,7 @@ function SidebarMenuLink({ item, hue, href }: { item: NavLink; hue: HueName; hre
               {item.title}
             </span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
+            {item.locked && <Lock className="size-3 shrink-0 text-ink-muted/70" aria-hidden="true" />}
           </Link>
         )}
       </SidebarMenuButton>
@@ -260,7 +264,7 @@ function SidebarMenuCollapsible({
                     isActive={isSubActive}
                     className="nav-sub-item h-[26px] px-2 text-[12px] font-medium rounded-md gap-2"
                   >
-                    <Link to={subItem.url} onClick={() => setOpenMobile(false)} className="flex w-full items-center gap-2">
+                    <Link to={subItem.url} search={subItem.search} onClick={() => setOpenMobile(false)} className={cn('flex w-full items-center gap-2', subItem.locked && 'opacity-60')} aria-label={subItem.locked ? `${subItem.title} (locked — upgrade required)` : undefined}>
                       {subItem.icon && (
                         <span className="nav-chip" style={chipStyle(hue)}>
                           <subItem.icon className="size-3" />
@@ -270,6 +274,7 @@ function SidebarMenuCollapsible({
                         {subItem.title}
                       </span>
                       {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
+                      {subItem.locked && <Lock className="size-3 shrink-0 text-ink-muted/70" aria-hidden="true" />}
                     </Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuSubItem>
@@ -331,6 +336,7 @@ function SidebarMenuCollapsedDropdown({
                 <DropdownMenuItem key={`${sub.title}-${sub.url}`} asChild className="focus:bg-surface-raised rounded-md">
                   <Link
                     to={sub.url}
+                    search={sub.search}
                     className={cn(
                       'flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors',
                       isSubActive ? 'bg-primary-soft text-primary-ink font-semibold' : 'text-muted-foreground hover:text-foreground hover:bg-surface-raised'
@@ -342,6 +348,7 @@ function SidebarMenuCollapsedDropdown({
                       </span>
                     )}
                     <span className="max-w-52 truncate flex-1">{sub.title}</span>
+                    {sub.locked && <Lock className="size-3 shrink-0 text-ink-muted/70" aria-hidden="true" />}
                     {sub.badge && (
                       <span className="ms-auto text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-semibold">
                         {sub.badge}

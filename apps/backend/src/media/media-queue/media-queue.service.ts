@@ -78,14 +78,12 @@ export class MediaQueueService implements OnModuleInit {
       await this.mediaQueue.pause();
       this.logger.log('Media queue remains paused for backup maintenance');
     }
-    await this.mediaQueue.removeRepeatable('recover', { every: 300_000 });
-    await this.mediaQueue.add(
-      'recover',
-      {},
-      {
-        repeat: { every: 300_000 },
-        attempts: 1,
-      },
+    // BullMQ 6 removed legacy repeatable jobs; Job Schedulers replace them.
+    // Upserting by a stable scheduler id is idempotent across replicas/restarts.
+    await this.mediaQueue.upsertJobScheduler(
+      'media-recover',
+      { every: 300_000 },
+      { name: 'recover', data: {}, opts: { attempts: 1 } },
     );
     this.logger.log('Registered periodic recovery job (every 5 minutes)');
     if (!maintenance && !durableOwner) {

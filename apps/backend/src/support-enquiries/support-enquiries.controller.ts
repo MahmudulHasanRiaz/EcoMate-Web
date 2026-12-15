@@ -14,11 +14,13 @@ import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RateLimitPolicy } from '../common/rate-limit/rate-limit-policy.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 /**
- * Support enquiries (D9). No licence feature key exists for this inbox,
- * so the admin side is guarded by role only — inventing a
- * `@RequiresFeature` key would 403 every tenant until KeyMate adds it.
+ * Support enquiries (D9). Admin side gated by `admin_support_enquiries`
+ * (added in the 2026-12 parity catalogue). The key is defaultOpen for
+ * legacy licenses, so existing clients keep this inbox exactly as
+ * before; the public create route stays ungated (storefront contact).
  */
 @Controller('support-enquiries')
 export class SupportEnquiriesController {
@@ -32,6 +34,7 @@ export class SupportEnquiriesController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('admin_support_enquiries')
   @Get()
   findAll(
     @Query('status') status?: string,
@@ -46,12 +49,14 @@ export class SupportEnquiriesController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('admin_support_enquiries')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.svc.findOne(id);
   }
 
   @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('admin_support_enquiries')
   @Patch(':id')
   update(
     @Param('id') id: string,

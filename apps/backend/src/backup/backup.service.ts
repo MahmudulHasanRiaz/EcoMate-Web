@@ -3389,10 +3389,11 @@ export class BackupService implements OnModuleInit {
   private async reregisterRepeatableJob(): Promise<void> {
     const enabled = await this.getSetting('backup_schedule_enabled', 'false');
     if (enabled !== 'true') {
-      const repeats = await this.backupQueue.getRepeatableJobs();
-      for (const repeat of repeats) {
-        if (repeat.name === 'scheduled-backup') {
-          await this.backupQueue.removeRepeatableByKey(repeat.key);
+      // BullMQ 6: legacy repeatable jobs are replaced by Job Schedulers.
+      const schedulers = await this.backupQueue.getJobSchedulers();
+      for (const scheduler of schedulers) {
+        if (scheduler.name === 'scheduled-backup') {
+          await this.backupQueue.removeJobScheduler(scheduler.key);
         }
       }
       return;
@@ -3416,22 +3417,25 @@ export class BackupService implements OnModuleInit {
     // Publish the validated replacement first. If Redis rejects the add, the
     // previous healthy schedule remains registered. Cron is interpreted in
     // Asia/Dhaka — the backup schedule setting is expressed in business time.
-    const scheduled = await this.backupQueue.add(
-      'scheduled-backup',
-      { scope, type: 'scheduled' },
+    await this.backupQueue.upsertJobScheduler(
+      scheduleKey,
+      { pattern: cron, tz: 'Asia/Dhaka' },
       {
-        repeat: { pattern: cron, key: scheduleKey, tz: 'Asia/Dhaka' },
-        attempts: 3,
-        backoff: { type: 'exponential', delay: 2000 },
+        name: 'scheduled-backup',
+        data: { scope, type: 'scheduled' },
+        opts: {
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 2000 },
+        },
       },
     );
-    const repeats = await this.backupQueue.getRepeatableJobs();
-    for (const repeat of repeats) {
+    const schedulers = await this.backupQueue.getJobSchedulers();
+    for (const scheduler of schedulers) {
       if (
-        repeat.name === 'scheduled-backup' &&
-        repeat.key !== scheduled.repeatJobKey
+        scheduler.name === 'scheduled-backup' &&
+        scheduler.key !== scheduleKey
       ) {
-        await this.backupQueue.removeRepeatableByKey(repeat.key);
+        await this.backupQueue.removeJobScheduler(scheduler.key);
       }
     }
   }
@@ -3699,15 +3703,14 @@ export class BackupService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     await this.reconcileLifecycleJobs();
-    await this.backupQueue.add(
-      'lifecycle-recovery',
-      { operation: 'reconcile' },
+    // BullMQ 6 Job Scheduler (legacy repeatable jobs were removed).
+    await this.backupQueue.upsertJobScheduler(
+      'backup-lifecycle-recovery',
+      { every: 60_000 },
       {
-        repeat: { every: 60_000 },
-        jobId: 'backup-lifecycle-recovery',
-        attempts: 1,
-        removeOnComplete: true,
-        removeOnFail: true,
+        name: 'lifecycle-recovery',
+        data: { operation: 'reconcile' },
+        opts: { attempts: 1, removeOnComplete: true, removeOnFail: true },
       },
     );
     await this.reregisterRepeatableJob().catch((error) => {

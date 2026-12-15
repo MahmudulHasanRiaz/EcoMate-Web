@@ -23,9 +23,11 @@ import type {
   EventDetailResponse,
   CorrelationNode,
 } from './interfaces/dashboard-data.interface';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('admin/security/dashboard')
 @Permissions('view_security_dashboard')
+@RequiresFeature('admin_blocking')
 export class SecurityDashboardController {
   constructor(private readonly query: DashboardQueryService) {}
 

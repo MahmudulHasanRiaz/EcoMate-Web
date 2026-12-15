@@ -16,6 +16,7 @@ import { randomUUID } from 'crypto';
 import { pipeline } from 'stream/promises';
 import { existsSync } from 'fs';
 import { Public } from '../common/decorators/public.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 const DEFAULT_MAX_UPLOAD_BYTES = 100 * 1024 * 1024 * 1024;
 const BACKUP_DOWNLOAD_COOKIE = 'ecomate_backup_download';
@@ -62,6 +63,7 @@ function setDownloadHeaders(
 
 @Controller('admin/backup')
 @Roles('superadmin')
+@RequiresFeature('db_backup')
 export class BackupController {
   constructor(private readonly backup: BackupService) {}
 

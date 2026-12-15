@@ -13,9 +13,11 @@ import {
   ACQUISITION_VALUES,
   type SourceCapability,
 } from './sales-channel.constants';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('sales-channel')
 @Roles('superadmin', 'admin', 'employee')
+@RequiresFeature('admin_orders')
 export class SalesChannelController {
   constructor(private readonly sourcePlatforms: SourcePlatformsService) {}
 

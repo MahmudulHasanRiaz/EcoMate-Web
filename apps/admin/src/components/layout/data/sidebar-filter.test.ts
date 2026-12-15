@@ -386,3 +386,51 @@ describe('permission gating (journal, preset supremacy 2026-10-24)', () => {
     expect('roles' in (journal ?? {})).toBe(false)
   })
 })
+
+describe('lockedWhenUnlicensed (Q-L7)', () => {
+  const items: NavItem[] = [
+    { title: 'Inbox', url: '/op/inbox', feature: 'admin_unified_inbox', lockedWhenUnlicensed: true },
+    { title: 'Orders', url: '/op/orders', feature: 'admin_orders' },
+  ]
+
+  it('unlicensed opt-in item stays visible as a locked license-denied link', () => {
+    const result = filterNavItems(items, [])
+    expect(result).toHaveLength(1)
+    expect(result[0].title).toBe('Inbox')
+    expect(result[0].locked).toBe(true)
+    expect(result[0].url).toBe('/license-denied')
+    expect(result[0].search).toEqual({ feature: 'admin_unified_inbox' })
+  })
+
+  it('licensed opt-in item renders normally, unlocked', () => {
+    const result = filterNavItems(items, ['admin_unified_inbox'])
+    expect(result[0].url).toBe('/op/inbox')
+    expect(result[0].locked).toBeUndefined()
+  })
+
+  it('non-opt-in items keep hide-when-unlicensed behaviour (grandfather-safe)', () => {
+    const result = filterNavItems(items, ['admin_unified_inbox'])
+    expect(result.map((i) => i.title)).toEqual(['Inbox'])
+  })
+
+  it('wildcard licence opens everything, nothing locked', () => {
+    const result = filterNavItems(items, ['*'])
+    expect(result).toHaveLength(2)
+    expect(result.every((i) => !i.locked)).toBe(true)
+  })
+
+  it('locked collapsible parent exposes no children', () => {
+    const group: NavItem[] = [
+      {
+        title: 'Channels',
+        feature: 'admin_stores',
+        lockedWhenUnlicensed: true,
+        items: [{ title: 'WooCommerce', url: '/op/channels/woo' }],
+      },
+    ]
+    const result = filterNavItems(group, [])
+    expect(result).toHaveLength(1)
+    expect(result[0].locked).toBe(true)
+    expect(result[0].items).toBeUndefined()
+  })
+})

@@ -2,6 +2,7 @@ import { Controller, Get, Query, Req } from '@nestjs/common';
 import { SecurityService } from './security.service';
 import { Public } from '../common/decorators/public.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('security')
 export class SecurityController {
@@ -15,6 +16,7 @@ export class SecurityController {
   }
 
   @Permissions('view_security_dashboard')
+  @RequiresFeature('admin_blocking')
   @Get('auto-block-stats')
   async getAutoBlockStats() {
     return this.svc.getAutoBlockStats();

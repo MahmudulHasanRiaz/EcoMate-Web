@@ -86,7 +86,6 @@ import { Route as AuthenticatedOpBlockedIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedOpBrandsIndexRouteImport } from './routes/_authenticated/op/brands/index'
 import { Route as AuthenticatedOpCampaignsIndexRouteImport } from './routes/_authenticated/op/campaigns/index'
 import { Route as AuthenticatedOpCategoriesIndexRouteImport } from './routes/_authenticated/op/categories/index'
-import { Route as AuthenticatedOpChatsIndexRouteImport } from './routes/_authenticated/op/chats/index'
 import { Route as AuthenticatedOpCombosIndexRouteImport } from './routes/_authenticated/op/combos/index'
 import { Route as AuthenticatedOpCouponsIndexRouteImport } from './routes/_authenticated/op/coupons/index'
 import { Route as AuthenticatedOpCourierSettlementIndexRouteImport } from './routes/_authenticated/op/courier-settlement/index'
@@ -626,12 +625,6 @@ const AuthenticatedOpCategoriesIndexRoute =
   AuthenticatedOpCategoriesIndexRouteImport.update({
     id: '/op/categories/',
     path: '/op/categories/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedOpChatsIndexRoute =
-  AuthenticatedOpChatsIndexRouteImport.update({
-    id: '/op/chats/',
-    path: '/op/chats/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedOpCombosIndexRoute =
@@ -1358,7 +1351,6 @@ export interface FileRoutesByFullPath {
   '/op/brands/': typeof AuthenticatedOpBrandsIndexRoute
   '/op/campaigns/': typeof AuthenticatedOpCampaignsIndexRoute
   '/op/categories/': typeof AuthenticatedOpCategoriesIndexRoute
-  '/op/chats/': typeof AuthenticatedOpChatsIndexRoute
   '/op/combos/': typeof AuthenticatedOpCombosIndexRoute
   '/op/coupons/': typeof AuthenticatedOpCouponsIndexRoute
   '/op/courier-settlement/': typeof AuthenticatedOpCourierSettlementIndexRoute
@@ -1541,7 +1533,6 @@ export interface FileRoutesByTo {
   '/op/brands': typeof AuthenticatedOpBrandsIndexRoute
   '/op/campaigns': typeof AuthenticatedOpCampaignsIndexRoute
   '/op/categories': typeof AuthenticatedOpCategoriesIndexRoute
-  '/op/chats': typeof AuthenticatedOpChatsIndexRoute
   '/op/combos': typeof AuthenticatedOpCombosIndexRoute
   '/op/coupons': typeof AuthenticatedOpCouponsIndexRoute
   '/op/courier-settlement': typeof AuthenticatedOpCourierSettlementIndexRoute
@@ -1726,7 +1717,6 @@ export interface FileRoutesById {
   '/_authenticated/op/brands/': typeof AuthenticatedOpBrandsIndexRoute
   '/_authenticated/op/campaigns/': typeof AuthenticatedOpCampaignsIndexRoute
   '/_authenticated/op/categories/': typeof AuthenticatedOpCategoriesIndexRoute
-  '/_authenticated/op/chats/': typeof AuthenticatedOpChatsIndexRoute
   '/_authenticated/op/combos/': typeof AuthenticatedOpCombosIndexRoute
   '/_authenticated/op/coupons/': typeof AuthenticatedOpCouponsIndexRoute
   '/_authenticated/op/courier-settlement/': typeof AuthenticatedOpCourierSettlementIndexRoute
@@ -1911,7 +1901,6 @@ export interface FileRouteTypes {
     | '/op/brands/'
     | '/op/campaigns/'
     | '/op/categories/'
-    | '/op/chats/'
     | '/op/combos/'
     | '/op/coupons/'
     | '/op/courier-settlement/'
@@ -2094,7 +2083,6 @@ export interface FileRouteTypes {
     | '/op/brands'
     | '/op/campaigns'
     | '/op/categories'
-    | '/op/chats'
     | '/op/combos'
     | '/op/coupons'
     | '/op/courier-settlement'
@@ -2278,7 +2266,6 @@ export interface FileRouteTypes {
     | '/_authenticated/op/brands/'
     | '/_authenticated/op/campaigns/'
     | '/_authenticated/op/categories/'
-    | '/_authenticated/op/chats/'
     | '/_authenticated/op/combos/'
     | '/_authenticated/op/coupons/'
     | '/_authenticated/op/courier-settlement/'
@@ -2917,13 +2904,6 @@ declare module '@tanstack/react-router' {
       path: '/op/categories'
       fullPath: '/op/categories/'
       preLoaderRoute: typeof AuthenticatedOpCategoriesIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/op/chats/': {
-      id: '/_authenticated/op/chats/'
-      path: '/op/chats'
-      fullPath: '/op/chats/'
-      preLoaderRoute: typeof AuthenticatedOpChatsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/op/combos/': {
@@ -3868,7 +3848,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOpBrandsIndexRoute: typeof AuthenticatedOpBrandsIndexRoute
   AuthenticatedOpCampaignsIndexRoute: typeof AuthenticatedOpCampaignsIndexRoute
   AuthenticatedOpCategoriesIndexRoute: typeof AuthenticatedOpCategoriesIndexRoute
-  AuthenticatedOpChatsIndexRoute: typeof AuthenticatedOpChatsIndexRoute
   AuthenticatedOpCombosIndexRoute: typeof AuthenticatedOpCombosIndexRoute
   AuthenticatedOpCouponsIndexRoute: typeof AuthenticatedOpCouponsIndexRoute
   AuthenticatedOpCourierSettlementIndexRoute: typeof AuthenticatedOpCourierSettlementIndexRoute
@@ -4041,7 +4020,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOpBrandsIndexRoute: AuthenticatedOpBrandsIndexRoute,
   AuthenticatedOpCampaignsIndexRoute: AuthenticatedOpCampaignsIndexRoute,
   AuthenticatedOpCategoriesIndexRoute: AuthenticatedOpCategoriesIndexRoute,
-  AuthenticatedOpChatsIndexRoute: AuthenticatedOpChatsIndexRoute,
   AuthenticatedOpCombosIndexRoute: AuthenticatedOpCombosIndexRoute,
   AuthenticatedOpCouponsIndexRoute: AuthenticatedOpCouponsIndexRoute,
   AuthenticatedOpCourierSettlementIndexRoute:

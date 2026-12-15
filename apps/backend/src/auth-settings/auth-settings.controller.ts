@@ -1,9 +1,11 @@
 import { Controller, Get, Put, Body, Param } from '@nestjs/common';
 import { AuthSettingsService } from './auth-settings.service';
 import { Roles } from '../common/decorators/roles.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('auth-settings')
 @Roles('superadmin')
+@RequiresFeature('admin_settings')
 export class AuthSettingsController {
   constructor(private service: AuthSettingsService) {}
 

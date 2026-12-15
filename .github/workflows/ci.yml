@@ -82,7 +82,7 @@ jobs:
         working-directory: apps/backend
         # Both suites are fs-only reads (no DB): migration-safety locks the
         # additive-migration rule, deploy-safety locks seed/boot repair gates.
-        run: npx jest "(migration-safety|deploy-safety)"
+        run: NODE_OPTIONS=--experimental-vm-modules npx jest "(migration-safety|deploy-safety)"
 
   # Unit quality gate. Each suite runs only when its service was ticked.
   # Backend jest excludes the two `.integration.spec.ts` files, which need a
@@ -118,7 +118,7 @@ jobs:
           npx tsc -p ../../packages/license-engine/tsconfig.json
           npx tsc -p ../../packages/feature-flags/tsconfig.json
           npx nest build
-          npx jest --no-coverage --testPathIgnorePatterns "integration"
+          NODE_OPTIONS=--experimental-vm-modules npx jest --no-coverage --testPathIgnorePatterns "integration"
 
       - name: Storefront unit tests
         if: inputs.all == true || inputs.storefront == true

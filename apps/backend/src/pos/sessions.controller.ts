@@ -12,8 +12,10 @@ import { SessionsService } from './sessions.service';
 import { OpenSessionDto } from './dto/open-session.dto';
 import { CloseSessionDto } from './dto/close-session.dto';
 import { Roles } from '../common/decorators/roles.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 @Controller('pos/sessions')
+@RequiresFeature('pos_system')
 export class SessionsController {
   constructor(private readonly svc: SessionsService) {}
 

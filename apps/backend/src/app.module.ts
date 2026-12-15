@@ -1,5 +1,6 @@
 import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ObservabilityModule } from './observability/observability.module';
 import { APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
@@ -117,6 +118,7 @@ import { SecurityDashboardModule } from './security-dashboard/security-dashboard
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ObservabilityModule,
     RateLimitModule,
     SecurityDashboardModule,
     PrismaModule,

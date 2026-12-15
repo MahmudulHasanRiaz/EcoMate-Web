@@ -4,8 +4,8 @@ import { ClientConfig } from '../client-config';
 
 describe('shared-types', () => {
   describe('FEATURES', () => {
-    it('has 80 features', () => {
-      expect(Object.keys(FEATURES).length).toBe(80);
+    it('has 115 features (99 MT + 12 ST-only + 3 code-only + 1 new ST)', () => {
+      expect(Object.keys(FEATURES).length).toBe(115);
     });
 
     it('has storefront and admin features', () => {

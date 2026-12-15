@@ -49,6 +49,7 @@ export class OrdersController {
   ) {}
 
   @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('admin_orders')
   @Get()
   findAll(
     @Query('page') page?: string,
@@ -452,6 +453,7 @@ export class OrdersController {
   }
 
   @RateLimitPolicy('api')
+  @RequiresFeature('admin_orders')
   @Get('stream/updates')
   @Sse()
   streamUpdates(): Observable<MessageEvent> {
