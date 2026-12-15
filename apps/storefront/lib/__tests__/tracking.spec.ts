@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { trackEvent, trackAddToCart, trackViewContent, setPixelIds, initMetaPixel, setPixelIdentity, setConsent, setTrackingConsent, isTrackingAllowed, trackPageView, trackSearch, setTrackingConfig } from '../tracking';
+import { trackEvent, trackAddToCart, trackViewContent, setPixelIds, initMetaPixel, setPixelIdentity, setConsent, setTrackingConsent, isTrackingAllowed, trackPageView, trackSearch, setTrackingConfig, setGa4MeasurementId } from '../tracking';
 
 describe('tracking', () => {
   let fetchMock: ReturnType<typeof vi.spyOn>;
@@ -20,6 +20,10 @@ describe('tracking', () => {
     // Reset Wave-2.3 consent state to the default (not required → allowed) so
     // consent-gating tests are isolated from each other.
     setConsent(false, true);
+    // GA4 is config-gated (armed via setGa4MeasurementId from
+    // /tracking/config) — disarm so tests are isolated; a test that
+    // expects GA4 calls must arm it explicitly.
+    setGa4MeasurementId('');
 
     // Fresh pixel mocks, then assign pixel ids. Any events left queued by a
     // previous test flush into these fresh mocks, so clear them afterwards.
@@ -201,6 +205,7 @@ describe('tracking', () => {
 
   it('trackPageView sanitizes the GA4 page_location (privacy P0)', () => {
     window.gtag = vi.fn();
+    setGa4MeasurementId('G-TEST123'); // arm GA4 as TrackingScripts does
     window.history.pushState(
       {},
       '',
@@ -1221,6 +1226,7 @@ describe('tracking — TikTok content mapping (Content ID fix)', () => {
     document.cookie = 'ecomate_tracking_optout=; Max-Age=0;';
     vi.restoreAllMocks();
     setConsent(false, true);
+    setGa4MeasurementId(''); // GA4 config-gated — disarm for isolation
     window.fbq = vi.fn();
     window.ttq = { track: vi.fn(), page: vi.fn() };
     setPixelIds('TEST-META-ID', 'TEST-TIKTOK-CODE');
