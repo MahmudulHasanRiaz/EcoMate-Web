@@ -1,4 +1,6 @@
 FROM node:24.22.1-alpine AS builder
+# Build OOMed (backend nest build, CI #933); at default ~2GB heap in CI #933; 4GB for build stage only
+ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /app
 COPY package*.json ./
 COPY apps/storefront/package.json apps/storefront/package.json

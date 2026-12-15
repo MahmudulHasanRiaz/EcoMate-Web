@@ -1,4 +1,6 @@
 FROM node:24.22.1-alpine AS builder
+# Build OOMed (backend nest build, CI #933); at default ~2GB heap in CI #933; 4GB for build stage only
+ENV NODE_OPTIONS=--max-old-space-size=4096
 ARG VITE_API_URL=/api
 ARG VITE_BASE=/admin/
 ENV VITE_API_URL=${VITE_API_URL}

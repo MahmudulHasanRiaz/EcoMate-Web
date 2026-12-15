@@ -1,4 +1,6 @@
 FROM node:24.22.1-alpine AS builder
+# nest build (tsc) OOMed at default ~2GB heap in CI #933; 4GB for build stage only
+ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /app
 COPY package*.json ./
 COPY packages/ packages/
@@ -28,6 +30,7 @@ RUN npx prisma generate
 RUN npm run build
 
 FROM node:24.22.1-alpine AS obfuscator
+ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /app
 RUN --mount=type=cache,target=/root/.npm npm install -g javascript-obfuscator@^4.1.1
 COPY --from=builder /app/apps/backend/dist ./dist
