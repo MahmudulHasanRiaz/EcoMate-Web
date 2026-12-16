@@ -21,6 +21,7 @@ import {
   resolveSocialProviders,
   type ResolvedSocialProvider,
 } from './social-providers';
+import { resolveTrustedOrigins } from './trusted-origins';
 
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret) {
@@ -170,13 +171,13 @@ function buildAuthOptions(
     secret: secret || 'dev-secret-local-fallback-2026',
     basePath: '/api/better-auth',
     baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:4000',
-    // Dev-only: SPA origins proxied to this API. Production is same-origin;
-    // this list only relaxes CSRF origin checks for the local dev frontends.
-    trustedOrigins: [
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'http://localhost:4000',
-    ],
+    // Production is multi-origin (storefront on the client domain,
+    // admin./pos. subdomains), so a fresh admin sign-in carries an
+    // Origin different from baseURL. Derive the trusted list from the
+    // deployment's own configured URLs/domain — see trusted-origins.ts.
+    // (A localhost-only list rejected every fresh production sign-in
+    // with "Invalid origin"; existing sessions were unaffected.)
+    trustedOrigins: resolveTrustedOrigins(),
     database: prismaAdapter(baPrisma, { provider: 'postgresql' }),
     emailAndPassword: {
       enabled: true,

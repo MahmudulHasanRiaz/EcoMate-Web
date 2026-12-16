@@ -111,7 +111,8 @@ services:
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd}}
       AUTH_CREDENTIAL_BACKFILL: ${AUTH_CREDENTIAL_BACKFILL:-}
       PORT: 4000
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000,https://${CLIENT_DOMAIN:-mac.riaz.com.bd}}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd},https://www.${CLIENT_DOMAIN:-mac.riaz.com.bd},https://admin.${CLIENT_DOMAIN:-mac.riaz.com.bd},https://pos.${CLIENT_DOMAIN:-mac.riaz.com.bd}}
+      BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-}
       APP_URL: ${APP_URL:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd}}
       STOREFRONT_URL: ${STOREFRONT_URL:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd}}
       BACKUP_MAX_UPLOAD_BYTES: ${BACKUP_MAX_UPLOAD_BYTES:-107374182400}
