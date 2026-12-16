@@ -7,6 +7,7 @@ import {
   translateText,
   useAdminLanguage,
 } from './language'
+import languageSource from './language.tsx?raw'
 
 describe('admin Bangla layer', () => {
   it('uses everyday transliteration, not bookish translation', () => {
@@ -140,5 +141,35 @@ describe('LanguageProvider framework', () => {
       .toHaveAttribute('placeholder', 'Search products')
     expect(document.documentElement.lang).toBe('en')
     toast.remove()
+  })
+})
+
+describe('dictionary integrity', () => {
+  it('PHRASES and WORDS have no duplicate keys (TS1117 guard)', () => {
+    // Duplicate keys fail admin tsc (TS1117) but only surface in CI;
+    // catch dictionary-merge duplicates in the test run too.
+    const entry =
+      /(?:(['"])((?:\\.|(?!\1).)*)\1|(?<![\w$])([A-Za-z_$][\w$]*))\s*:\s*(['"])((?:\\.|(?!\4).)*)\4/g
+    for (const name of ['PHRASES', 'WORDS']) {
+      const start = languageSource.indexOf(`const ${name}`)
+      expect(start).toBeGreaterThanOrEqual(0)
+      const open = languageSource.indexOf('{', start)
+      let depth = 0
+      let end = open
+      for (; end < languageSource.length; end++) {
+        if (languageSource[end] === '{') depth++
+        else if (languageSource[end] === '}' && --depth === 0) break
+      }
+      const body = languageSource.slice(open, end)
+      const seen = new Set<string>()
+      const duplicates: string[] = []
+      for (const match of body.matchAll(entry)) {
+        const key = match[2] ?? match[3]
+        if (seen.has(key)) duplicates.push(key)
+        seen.add(key)
+      }
+      expect(duplicates, `${name} duplicate keys`).toEqual([])
+      expect(seen.size).toBeGreaterThan(100)
+    }
   })
 })
