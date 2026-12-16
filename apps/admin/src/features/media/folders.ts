@@ -72,10 +72,16 @@ export function normalizeFolderPath(value: unknown): string | null {
 }
 
 export function folderError(value: unknown): string | null {
-  if (normalizeFolderPath(value) !== null) return null
-  if (typeof value !== 'string' || value.trim() === '') {
+  // '' is a valid path (the library root), but never a valid folder
+  // *name* — check emptiness before validity or this is unreachable.
+  if (
+    typeof value !== 'string' ||
+    value.trim() === '' ||
+    /^[/\\]+$/.test(value.trim())
+  ) {
     return 'Enter a folder name'
   }
+  if (normalizeFolderPath(value) !== null) return null
   return 'Use letters, numbers, spaces, "-" and "_", up to 5 levels deep'
 }
 

@@ -20,6 +20,28 @@ describe('normalizeFolderPath', () => {
     expect(folderError('')).toBe('Enter a folder name')
     expect(folderError('products')).toBeNull()
   })
+
+  it('folderError: empty-ish names vs invalid vs valid', () => {
+    for (const empty of ['', '   ', '/', '///', '\\', null, undefined, 42]) {
+      expect(folderError(empty)).toBe('Enter a folder name')
+    }
+    const guidance =
+      'Use letters, numbers, spaces, "-" and "_", up to 5 levels deep'
+    for (const invalid of [
+      '../x',
+      'uploads/x',
+      'a/b/c/d/e/f',
+      'bad!',
+      '-leading',
+      'trailing.',
+      'x'.repeat(65),
+    ]) {
+      expect(folderError(invalid)).toBe(guidance)
+    }
+    for (const valid of ['products', 'Summer Sale', 'a/b_c-d.e', '2026']) {
+      expect(folderError(valid)).toBeNull()
+    }
+  })
 })
 
 describe('helpers', () => {

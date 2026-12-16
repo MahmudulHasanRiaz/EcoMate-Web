@@ -127,8 +127,10 @@ export function Media() {
   })
   const goToFolder = (next: string) => { setFolder(next); setPage(1); setSelectedIds(new Set()); setLastClickedIndex(null) }
   const submitCreateFolder = () => {
+    const nameError = folderError(newFolderName)
+    if (nameError) { toast.error(nameError); return }
     const path = normalizeFolderPath(folder ? `${folder}/${newFolderName.trim()}` : newFolderName.trim())
-    if (!path) { toast.error(folderError(newFolderName) || 'Invalid folder name'); return }
+    if (!path) { toast.error('Use letters, numbers, spaces, "-" and "_", up to 5 levels deep'); return }
     createFolderMut.mutate(path)
   }
 
@@ -465,10 +467,12 @@ export function Media() {
                   <>
                     <Button variant='ghost' size='sm' className='h-7 text-xs' disabled={renameFolderMut.isPending} onClick={() => {
                       const name = window.prompt('Rename folder', currentFolderNode.name)
-                      if (!name?.trim()) return
+                      if (name === null) return
+                      const nameError = folderError(name)
+                      if (nameError) { toast.error(nameError); return }
                       const parent = currentFolderNode.parent
                       const to = normalizeFolderPath(parent ? `${parent}/${name.trim()}` : name.trim())
-                      if (!to) { toast.error(folderError(name) || 'Invalid folder name'); return }
+                      if (!to) { toast.error('Use letters, numbers, spaces, "-" and "_", up to 5 levels deep'); return }
                       renameFolderMut.mutate({ from: folder, to })
                     }}>Rename</Button>
                     <Button variant='ghost' size='sm' className='h-7 text-xs text-destructive' disabled={deleteFolderMut.isPending} onClick={() => deleteFolderMut.mutate(folder)}>Delete folder</Button>
