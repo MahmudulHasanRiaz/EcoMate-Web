@@ -23,9 +23,18 @@ const api = axios.create({
 let recoveryPromise: Promise<boolean> | null = null;
 const RECOVERY_RETRY_DELAYS = [0, 2000, 4000, 8000, 16000];
 
+// A hung get-session must never stall recovery (see admin api-client):
+// bound it so the legacy-refresh fallback still runs.
+const BA_SESSION_TIMEOUT_MS = 4000;
+
 async function tryBetterAuthSession(): Promise<boolean> {
   try {
-    const { data } = await authClient.getSession();
+    const { data } = await Promise.race([
+      authClient.getSession(),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('get-session timeout')), BA_SESSION_TIMEOUT_MS),
+      ),
+    ]);
     return !!data?.session;
   } catch {
     return false;

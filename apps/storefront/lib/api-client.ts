@@ -43,9 +43,15 @@ let recoveryPromise: Promise<boolean> | null = null;
 async function recoverSession(): Promise<boolean> {
   if (!recoveryPromise) {
     recoveryPromise = (async () => {
-      // 1. BA session still valid? (cookie cache lapse / restart)
+      // 1. BA session still valid? (cookie cache lapse / restart).
+      // Bounded: a hung get-session must not stall the legacy fallback.
       try {
-        const { data } = await authClient.getSession();
+        const { data } = await Promise.race([
+          authClient.getSession(),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("get-session timeout")), 4000),
+          ),
+        ]);
         if (data?.session) return true;
       } catch { /* fall through */ }
       // 2. Dual-acceptance: legacy refresh cookie, only for token holders.

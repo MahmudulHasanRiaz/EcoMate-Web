@@ -7,6 +7,17 @@ import {
   sessionRedirect,
 } from './api-client'
 import { useAuthStore } from '@/stores/auth-store'
+import { authClient } from '@/lib/better-auth-client'
+
+// Phase 3 recovery checks the Better Auth session BEFORE the legacy
+// refresh. The real client would fire an unmocked get-session fetch in
+// jsdom (hangs / proxy errors), stalling recovery past the test timeout
+// — mock it: default = no BA session, so legacy refresh is exercised.
+vi.mock('@/lib/better-auth-client', () => ({
+  authClient: { getSession: vi.fn() },
+}))
+
+const getSessionMock = vi.mocked(authClient.getSession)
 
 function unauthorized(config: any): never {
   throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, config, {
@@ -40,6 +51,7 @@ describe('apiClient refresh interceptor', () => {
     document.cookie =
       'eco_mate_access_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
     vi.restoreAllMocks()
+    getSessionMock.mockReset().mockResolvedValue({ data: null } as any)
     apiClient.defaults.adapter = retryAdapter()
   })
 
@@ -71,6 +83,39 @@ describe('apiClient refresh interceptor', () => {
     expect(refreshCount).toBe(2)
   })
 
+  it('replays via a valid Better Auth session without legacy refresh', async () => {
+    getSessionMock.mockResolvedValue({
+      data: { session: { id: 'ba-session' }, user: { id: 'u1' } },
+    } as any)
+    const postSpy = vi.spyOn(axios, 'post')
+
+    const res = await apiClient.get('/protected/ba')
+
+    expect(res.data.ok).toBe(true)
+    expect(getSessionMock).toHaveBeenCalled()
+    expect(postSpy).not.toHaveBeenCalled()
+  })
+
+  it('legacy refresh still recovers when get-session hangs (bounded wait)', async () => {
+    vi.useFakeTimers()
+    try {
+      // Never settles — recovery must time it out, not stall forever.
+      getSessionMock.mockImplementation(() => new Promise(() => {}) as any)
+      vi.spyOn(axios, 'post').mockResolvedValue({
+        data: { accessToken: 'legacy-fresh' },
+      } as any)
+
+      const request = apiClient.get('/protected/hung-ba')
+      await vi.advanceTimersByTimeAsync(4001)
+
+      const res = await request
+      expect(res.data.ok).toBe(true)
+      expect(useAuthStore.getState().auth.accessToken).toBe('legacy-fresh')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('never triggers a refresh for 401s on the auth/login endpoint itself', async () => {
     const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({
       data: { accessToken: 'x' },
@@ -97,6 +142,7 @@ describe('apiClient session expiry (G-21)', () => {
     document.cookie =
       'eco_mate_access_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
     vi.restoreAllMocks()
+    getSessionMock.mockReset().mockResolvedValue({ data: null } as any)
     // Every refresh attempt fails → the backoff loop exhausts.
     vi.spyOn(axios, 'post').mockRejectedValue(new Error('refresh unavailable'))
   })
