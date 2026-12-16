@@ -1,7 +1,20 @@
 import 'dotenv/config';
 import { betterAuth } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
-import { customSession } from 'better-auth/plugins';
+import {
+  customSession,
+  emailOTP,
+  phoneNumber,
+  twoFactor,
+} from 'better-auth/plugins';
+import { passwordCompat } from './password-compat';
+import {
+  loadLoginMethods,
+  sendOtpEmail,
+  type ResolvedLoginMethods,
+} from './login-methods';
+import { sendSmsOtp } from './sms-sender';
 import { baPrisma } from './prisma';
 import { computeEffectivePermissions } from '../common/permissions/effective-permissions';
 import {
@@ -60,7 +73,96 @@ function toSocialProvidersRecord(
 
 function buildAuthOptions(
   socialProviders: SocialProvidersRecord,
+  loginMethods?: ResolvedLoginMethods,
 ): Parameters<typeof betterAuth>[0] {
+  // Plugin registration is config-gated (Q3): email OTP / phone OTP /
+  // TOTP 2FA exist only when an admin enabled the method AND its BYO
+  // delivery channel is configured. Defaults (static instance, fresh
+  // deployment) are password + social only, exactly as before Phase 3.
+  // Licence micros are enforced in main.ts before the BA handler runs
+  // (the config layer has no FeatureFlagsService), so registering a
+  // plugin here never by itself exposes an unlicensed method.
+  const effective = loginMethods?.effective;
+  const gatedPlugins: any[] = [];
+  if (effective?.twoFactor) {
+    gatedPlugins.push(
+      twoFactor({
+        issuer: 'EcoMate',
+        // Prisma delegate for the plugin table (schema model
+        // betterAuthTwoFactor, table "twoFactor").
+        twoFactorTable: 'betterAuthTwoFactor',
+        // MT parity: TOTP 6/30, backup 10x10 encrypted, account
+        // lockout 10 -> 900s, enrolment verify required + trust-device
+        // 30d are BA defaults, no emailed OTP second factor.
+        totpOptions: { digits: 6, period: 30 },
+        backupCodeOptions: { amount: 10, length: 10, storeBackupCodes: 'encrypted' },
+        accountLockout: { enabled: true, maxFailedAttempts: 10, durationSeconds: 900 },
+      }),
+    );
+  }
+  if (effective?.emailOtp) {
+    gatedPlugins.push(
+      emailOTP({
+        // MT parity: 6-digit, 900s, 5 attempts, encrypted storage,
+        // rotate on resend.
+        otpLength: 6,
+        expiresIn: 900,
+        allowedAttempts: 5,
+        storeOTP: 'encrypted',
+        resendStrategy: 'rotate',
+        // OTP is a login method for existing accounts, not a second
+        // registration door that bypasses phone capture / profile setup.
+        disableSignUp: true,
+        sendVerificationOTP: async ({ email, otp }) => {
+          // User-exists gate before spending SMTP (MT parity): BA
+          // already answers unknown emails with generic success and
+          // normally never calls this; if a future BA does, stay silent
+          // so the response never enumerates accounts.
+          const existing = await baPrisma.betterAuthUser
+            .findUnique({ where: { email }, select: { id: true } })
+            .catch(() => null);
+          if (!existing) return;
+          // Not awaited by BA's caller contract advice: delivery runs
+          // through the email queue (registered EmailService) or the
+          // BYO SMTP fallback; failures are logged, never leaked as a
+          // user-enumeration signal.
+          sendOtpEmail(email, otp, loginMethods?.smtp ?? {}).catch((err) =>
+            console.error('[BA] email OTP delivery failed', err),
+          );
+        },
+      }),
+    );
+  }
+  if (effective?.phoneOtp && loginMethods?.smsConfig) {
+    const smsConfig = loginMethods.smsConfig;
+    gatedPlugins.push(
+      phoneNumber({
+        // MT parity: 6-digit, 900s, 5 attempts, BD +880 validator, no
+        // signUpOnVerification (unknown number never auto-creates an
+        // account), no sendPasswordResetOTP (no SMS password reset —
+        // the reset endpoint answers success sending nothing), no
+        // requireVerification.
+        otpLength: 6,
+        expiresIn: 900,
+        allowedAttempts: 5,
+        phoneNumberValidator: async (phone: string) =>
+          /^\+8801[3-9]\d{8}$/.test(phone),
+        sendOTP: async ({ phoneNumber: phone, code }) => {
+          // User-exists gate before SMS spend (MT sms-sender parity):
+          // the plugin issues a code for any number, so only send when
+          // a BA user actually holds this exact +880 number. Silent
+          // no-send otherwise; the endpoint still answers success.
+          const holder = await baPrisma.betterAuthUser
+            .findFirst({ where: { phoneNumber: phone }, select: { id: true } })
+            .catch(() => null);
+          if (!holder) return;
+          sendSmsOtp(smsConfig, phone, code).catch((err) =>
+            console.error('[BA] phone OTP delivery failed', err),
+          );
+        },
+      }),
+    );
+  }
   // Return type pinned to betterAuth's options so the literal below is
   // still checked contextually (additionalFields literal types etc.),
   // exactly as when it was passed inline to betterAuth().
@@ -81,6 +183,14 @@ function buildAuthOptions(
       // SECURITY (2026-10-25): a password reset must kill every session —
       // otherwise a stolen session survives the victim's reset.
       revokeSessionsOnPasswordReset: true,
+      // D1 dual-verify: bcrypt-shaped legacy hashes verify with
+      // bcryptjs, BA scrypt hashes with BA; new hashes are always BA
+      // scrypt, and a successful legacy login transparently re-hashes
+      // (best-effort — see password-compat.ts).
+      password: {
+        hash: passwordCompat.hash,
+        verify: passwordCompat.verify,
+      },
     },
     socialProviders,
     advanced: {
@@ -136,11 +246,51 @@ function buildAuthOptions(
           before: async (session) => {
             const profile = await baPrisma.userProfile.findFirst({
               where: { betterAuthUserId: session.userId },
-              select: { status: true },
+              select: { status: true, lockoutUntil: true },
             });
             if (profile && profile.status !== 'active') {
               return false;
             }
+            // D5 lockout gate: a locked account gets no session even
+            // with the correct password / OTP, on every BA path
+            // (password, email OTP, phone OTP, 2FA verify). Failed
+            // password attempts are counted in main.ts; the counter
+            // fields are shared with the legacy login.
+            if (profile?.lockoutUntil && profile.lockoutUntil > new Date()) {
+              return false;
+            }
+          },
+        },
+      },
+      account: {
+        delete: {
+          // MT H4 guard: email-OTP sign-in on an emailVerified:false
+          // user makes BA delete every account row (incl. credential)
+          // + all sessions (revokeUnprovenAccountAccess). Block that
+          // deletion on the OTP sign-in path only, for unverified
+          // users holding a credential account — OTP sign-in then
+          // answers 403 EMAIL_NOT_VERIFIED and the password survives.
+          before: async (account: any, ctx: any) => {
+            if (ctx?.path !== '/sign-in/email-otp') return;
+            const user = await baPrisma.betterAuthUser
+              .findUnique({
+                where: { id: account.userId },
+                select: { id: true, emailVerified: true },
+              })
+              .catch(() => null);
+            if (!user || user.emailVerified) return;
+            const credential = await baPrisma.betterAuthAccount
+              .findFirst({
+                where: { userId: user.id, providerId: 'credential' },
+                select: { id: true },
+              })
+              .catch(() => null);
+            if (!credential) return;
+            throw APIError.from('FORBIDDEN', {
+              code: 'EMAIL_NOT_VERIFIED',
+              message:
+                'Email not verified. OTP sign-in is disabled until the email is verified — sign in with your password or reset it first; your password account is unchanged.',
+            });
           },
         },
       },
@@ -157,6 +307,7 @@ function buildAuthOptions(
     },
     verification: { modelName: 'betterAuthVerification' },
     plugins: [
+      ...gatedPlugins,
       customSession(async ({ user, session }) => {
         try {
           let permissions: string[] = [];
@@ -246,13 +397,20 @@ let cachedAuth: ReturnType<typeof betterAuth> | undefined;
 let cachedFingerprint = '';
 
 export async function getAuth(): Promise<ReturnType<typeof betterAuth>> {
-  const { providers, fingerprint } = await resolveSocialProviders();
-  if (cachedAuth && fingerprint === cachedFingerprint) {
+  const [{ providers, fingerprint }, loginMethods] = await Promise.all([
+    resolveSocialProviders(),
+    loadLoginMethods(),
+  ]);
+  // Social-provider changes AND login-method changes (toggles, BYO
+  // SMS/SMTP configuration) rebuild the instance, so enabling a method
+  // in Settings takes effect without a restart.
+  const combined = `${fingerprint}:${loginMethods.fingerprint}`;
+  if (cachedAuth && combined === cachedFingerprint) {
     return cachedAuth;
   }
   cachedAuth = betterAuth(
-    buildAuthOptions(toSocialProvidersRecord(providers)),
+    buildAuthOptions(toSocialProvidersRecord(providers), loginMethods),
   );
-  cachedFingerprint = fingerprint;
+  cachedFingerprint = combined;
   return cachedAuth;
 }

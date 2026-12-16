@@ -16,11 +16,12 @@ import {
   parseSocialAuthParams,
 } from '@/components/CustomerSocialSignIn';
 import { CustomerLoginBrandHeader } from '@/components/CustomerLoginBrandHeader';
+import { getLoginMethods, type LoginMethods } from '@/lib/api/auth';
 
 type Section = 'profile' | 'orders' | 'addresses' | 'settings' | 'hr' | 'referral';
 
 export default function AccountPage() {
-  const { user, loading, login, register, refreshUser } = useAuth();
+  const { user, loading, login, register, refreshUser, sendEmailOtp, loginWithEmailOtp, sendPhoneOtp, loginWithPhoneOtp, verifyTwoFactor } = useAuth();
   const router = useRouter();
   const [activeSection, setActiveSection] = useState<Section>('profile');
   const [isLoginMode, setIsLoginMode] = useState(true);
@@ -32,6 +33,21 @@ export default function AccountPage() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  // Phase 3: OTP options render only when login-methods enables them;
+  // TOTP step appears when BA pauses sign-in for two-factor.
+  const [loginMethods, setLoginMethods] = useState<LoginMethods | null>(null);
+  const [otpMethod, setOtpMethod] = useState<'email' | 'phone' | null>(null);
+  const [otpTarget, setOtpTarget] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [totpRequired, setTotpRequired] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
+  const [useBackupCode, setUseBackupCode] = useState(false);
+  const [trustDevice, setTrustDevice] = useState(false);
+
+  useEffect(() => {
+    getLoginMethods().then(setLoginMethods).catch(() => setLoginMethods(null));
+  }, []);
 
   // Better Auth social return landing: the social widget redirects here
   // with ?signedIn=social (success) or ?socialError=1 (failure). On
@@ -88,8 +104,10 @@ export default function AccountPage() {
           <form onSubmit={async (e) => {
             e.preventDefault(); setError(''); setSubmitting(true);
             try {
-              if (isLoginMode) await login(email, password);
-              else await register({ firstName, lastName, username, email, phoneNumber, password });
+              const outcome = isLoginMode
+                ? await login(email, password)
+                : await register({ firstName, lastName, username, email, phoneNumber, password });
+              if (outcome.twoFactorRequired) setTotpRequired(true);
             } catch (err: any) {
               setError(err?.response?.data?.message || err?.message || 'Authentication failed');
             } finally { setSubmitting(false); }
@@ -129,6 +147,104 @@ export default function AccountPage() {
               {submitting ? <EcoMateLoader size="sm" tone="current" /> : (isLoginMode ? 'Sign In' : 'Create Account')}
             </button>
           </form>
+
+          {totpRequired && (
+            <form onSubmit={async (e) => {
+              e.preventDefault(); setError(''); setSubmitting(true);
+              try {
+                await verifyTwoFactor(totpCode, { backupCode: useBackupCode, trustDevice });
+                setTotpRequired(false);
+              } catch (err: any) {
+                setError(err?.message || 'Invalid code. Please try again.');
+              } finally { setSubmitting(false); }
+            }} className="space-y-4 mt-6 border-t border-gray-100 pt-6">
+              <p className="text-sm font-semibold text-gray-700">Two-factor authentication</p>
+              <p className="text-xs text-gray-500">
+                {useBackupCode ? 'Enter one of your backup codes.' : 'Enter the 6-digit code from your authenticator app.'}
+              </p>
+              <input value={totpCode} onChange={e => setTotpCode(e.target.value)}
+                inputMode={useBackupCode ? 'text' : 'numeric'} autoComplete="one-time-code"
+                placeholder={useBackupCode ? 'Enter backup code' : '123456'}
+                className="w-full h-12 px-4 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-brand-blue text-sm" required />
+              <label className="flex items-center gap-2 text-sm text-gray-600">
+                <input type="checkbox" checked={trustDevice} onChange={e => setTrustDevice(e.target.checked)} />
+                Trust this device
+              </label>
+              <button type="submit" disabled={submitting} className="w-full h-12 bg-brand-blue hover:bg-brand-blue/90 text-white font-bold rounded-xl transition-all disabled:opacity-60">
+                Verify
+              </button>
+              <button type="button" onClick={() => { setUseBackupCode(!useBackupCode); setTotpCode(''); }}
+                className="text-sm font-bold text-brand-blue hover:underline">
+                {useBackupCode ? 'Use authenticator app code' : 'Use a backup code'}
+              </button>
+            </form>
+          )}
+
+          {isLoginMode && !totpRequired && (loginMethods?.emailOtp || loginMethods?.phoneOtp) && (
+            <div className="mt-6 border-t border-gray-100 pt-6 space-y-4">
+              {!otpMethod && (
+                <div className="grid gap-2">
+                  {loginMethods?.emailOtp && (
+                    <button type="button" onClick={() => setOtpMethod('email')}
+                      className="w-full h-12 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                      Sign in with email code
+                    </button>
+                  )}
+                  {loginMethods?.phoneOtp && (
+                    <button type="button" onClick={() => setOtpMethod('phone')}
+                      className="w-full h-12 border border-gray-200 rounded-xl text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                      Sign in with phone code
+                    </button>
+                  )}
+                </div>
+              )}
+              {otpMethod && !otpSent && (
+                <form onSubmit={async (e) => {
+                  e.preventDefault(); setError(''); setSubmitting(true);
+                  try {
+                    if (otpMethod === 'email') await sendEmailOtp(otpTarget);
+                    else await sendPhoneOtp(otpTarget);
+                    setOtpSent(true);
+                  } catch (err: any) {
+                    setError(err?.message || 'Could not send the code. Please try again.');
+                  } finally { setSubmitting(false); }
+                }} className="space-y-4">
+                  <input type={otpMethod === 'email' ? 'email' : 'tel'} value={otpTarget}
+                    onChange={e => setOtpTarget(e.target.value)}
+                    placeholder={otpMethod === 'email' ? 'name@example.com' : '+8801700000000'}
+                    className="w-full h-12 px-4 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-brand-blue text-sm" required />
+                  <button type="submit" disabled={submitting} className="w-full h-12 bg-brand-blue hover:bg-brand-blue/90 text-white font-bold rounded-xl transition-all disabled:opacity-60">
+                    Send code
+                  </button>
+                  <button type="button" onClick={() => setOtpMethod(null)}
+                    className="text-sm font-bold text-brand-blue hover:underline">Back</button>
+                </form>
+              )}
+              {otpMethod && otpSent && (
+                <form onSubmit={async (e) => {
+                  e.preventDefault(); setError(''); setSubmitting(true);
+                  try {
+                    const outcome = otpMethod === 'email'
+                      ? await loginWithEmailOtp(otpTarget, otpCode)
+                      : await loginWithPhoneOtp(otpTarget, otpCode);
+                    if (outcome.twoFactorRequired) setTotpRequired(true);
+                  } catch (err: any) {
+                    setError(err?.message || 'Invalid or expired code.');
+                  } finally { setSubmitting(false); }
+                }} className="space-y-4">
+                  <p className="text-xs text-gray-500">Enter the code sent to {otpTarget}.</p>
+                  <input value={otpCode} onChange={e => setOtpCode(e.target.value)}
+                    inputMode="numeric" autoComplete="one-time-code" placeholder="123456"
+                    className="w-full h-12 px-4 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-brand-blue text-sm" required />
+                  <button type="submit" disabled={submitting} className="w-full h-12 bg-brand-blue hover:bg-brand-blue/90 text-white font-bold rounded-xl transition-all disabled:opacity-60">
+                    Sign In
+                  </button>
+                  <button type="button" onClick={() => { setOtpMethod(null); setOtpSent(false); setOtpCode(''); }}
+                    className="text-sm font-bold text-brand-blue hover:underline">Back</button>
+                </form>
+              )}
+            </div>
+          )}
 
           <div className="mt-8 text-center border-t border-gray-100 pt-6">
             <span className="text-sm text-gray-500 mr-2">

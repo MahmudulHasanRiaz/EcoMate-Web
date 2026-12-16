@@ -4,6 +4,7 @@ import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiClient } from '@/lib/api-client'
+import { authClient } from '@/lib/better-auth-client'
 import { useLicenseStore } from '@/stores/license-store'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
@@ -24,10 +25,15 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const accessToken = useAuthStore((s) => s.auth.accessToken)
+  const sessionState = useAuthStore((s) => s.auth.sessionState)
   const user = useAuthStore((s) => s.auth.user)
+  // Phase 3: authenticated means a BA session (cookie) and/or a legacy
+  // dual-acceptance token. 'unknown' = session check still running —
+  // render the loader, never bounce a valid session to sign-in.
+  const isAuthenticated = sessionState === 'authenticated' || !!accessToken
 
   useEffect(() => {
-    if (!accessToken) {
+    if (sessionState === 'anonymous') {
       // A customer session bounce sets this marker so the plain sign-in
       // redirect (which fires when the token is cleared) carries the
       // explanatory message instead of silently dropping it.
@@ -39,7 +45,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
         replace: true,
       })
     }
-  }, [accessToken, navigate])
+  }, [sessionState, navigate])
 
   // A customer account must never use the admin app. Any customer session —
   // however it got here — is cleared and bounced to sign-in with an
@@ -48,17 +54,22 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     if (user?.role !== 'customer') return
     const { reset } = useAuthStore.getState().auth
     sessionStorage.setItem('admin_customer_bounce', '1')
+    // Revoke the BA session too — clearing local state alone would leave
+    // a live customer session cookie behind.
+    authClient.signOut().catch(() => {})
     reset()
     navigate({ to: '/sign-in', search: { customer: '1' }, replace: true })
   }, [user?.role, navigate])
 
   useEffect(() => {
-    if (!accessToken) return
-    const { user, setUser, reset } = useAuthStore.getState().auth
+    const { user, setUser, reset, setSessionState } = useAuthStore.getState().auth
     // The login response carries no `permissions` key, so a cached user can exist
     // while every permission-gated surface reads `undefined`. Only skip the
     // /auth/me round-trip once permissions are actually present.
-    if (user?.permissions?.length) return
+    if (user?.permissions?.length) {
+      setSessionState('authenticated')
+      return
+    }
 
     const applyUser = (u: {
       id: string
@@ -78,6 +89,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
         lastName: u.lastName,
         username: u.username,
       })
+      setSessionState('authenticated')
       if (u.role === 'packing_assistant') {
         const isOnPacking = window.location.pathname.startsWith('/op/packing')
         if (!isOnPacking) navigate({ to: '/op/packing', replace: true })
@@ -102,16 +114,27 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     apiClient.get('/auth/me').then(r => {
       const u = r.data?.user || r.data
       if (u) applyUser(u)
-    }).catch(() => {
-      // Check if access token still exists — if yes, the interceptor is likely
-      // retrying refresh. Don't reset immediately; let the interceptor handle it.
+    }).catch(async () => {
+      // Dual-acceptance: /auth/me may have failed on a stale legacy token
+      // while a valid BA session cookie exists (or vice versa). Only
+      // bounce when neither credential is present; the api-client
+      // interceptor owns recovery for in-flight requests.
       const stillHasToken = !!(useAuthStore.getState().auth.accessToken)
-      if (!stillHasToken) {
-        reset()
-        navigate({ to: '/sign-in', replace: true })
+      if (stillHasToken) return
+      const { data } = await authClient.getSession().catch(() => ({ data: null }))
+      if (data?.session) {
+        // BA session exists but /auth/me failed — retry once via apiClient
+        // (interceptor recovery), do not log the user out.
+        try {
+          const r = await apiClient.get('/auth/me')
+          const u = r.data?.user || r.data
+          if (u) { applyUser(u); return }
+        } catch { /* fall through to sign-in */ }
       }
+      reset()
+      navigate({ to: '/sign-in', replace: true })
     })
-  }, [accessToken, navigate])
+  }, [navigate])
 
   // Proactive token keepalive: call /auth/me every 5 minutes.
   // When the access token expires during active use, this triggers the 401
@@ -120,7 +143,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   // The catch is silent: transient failures are handled by the interceptor
   // with exponential backoff, and we don't want to disrupt the user here.
   useEffect(() => {
-    if (!accessToken) return
+    if (!isAuthenticated) return
 
     const interval = setInterval(async () => {
       try {
@@ -145,7 +168,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     }, 5 * 60 * 1000)
 
     return () => clearInterval(interval)
-  }, [accessToken])
+  }, [isAuthenticated])
 
   // Enforce redirection for packing_assistant role on path changes
   useEffect(() => {
@@ -158,7 +181,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   }, [user, location.pathname, navigate])
 
   useEffect(() => {
-    if (!accessToken) return
+    if (!isAuthenticated) return
     if (window.location.pathname.includes('/license/activate')) return
 
     const applyLicenseStatus = (data: {
@@ -224,10 +247,10 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       // features here used to collapse the whole sidebar on a momentary blip.
       // Only an authoritative `active: false` response redirects/clears.
     })
-  }, [accessToken, navigate])
+  }, [isAuthenticated, navigate])
 
   useEffect(() => {
-    if (!accessToken) return
+    if (!isAuthenticated) return
 
     const interval = setInterval(async () => {
       try {
@@ -252,7 +275,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     }, 5 * 60 * 1000)
 
     return () => clearInterval(interval)
-  }, [accessToken, navigate])
+  }, [isAuthenticated, navigate])
 
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
@@ -267,7 +290,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     return () => window.removeEventListener('storage', handleStorage)
   }, [])
 
-  if (!accessToken) {
+  if (!isAuthenticated) {
     return (
       <div
         style={{

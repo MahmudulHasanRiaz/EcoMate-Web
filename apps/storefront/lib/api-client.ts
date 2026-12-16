@@ -1,7 +1,5 @@
 import axios from "axios";
-
-let lastRefreshAttempt = 0;
-const REFRESH_COOLDOWN = 5000;
+import { authClient } from "./better-auth-client";
 
 function getBaseUrl(): string {
   if (typeof window !== "undefined" && !window.location.hostname.includes("localhost")) {
@@ -17,6 +15,13 @@ const apiClient = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
+/**
+ * Phase 3: Better Auth session cookie is the credential. A legacy
+ * localStorage token is still sent while one exists (dual-acceptance
+ * window — existing customers are never force-logged-out on deploy),
+ * but nothing new is ever written to localStorage. Guest checkout is
+ * untouched: public endpoints simply go out without credentials.
+ */
 apiClient.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
     const token = localStorage.getItem("token");
@@ -33,38 +38,65 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+let recoveryPromise: Promise<boolean> | null = null;
+
+async function recoverSession(): Promise<boolean> {
+  if (!recoveryPromise) {
+    recoveryPromise = (async () => {
+      // 1. BA session still valid? (cookie cache lapse / restart)
+      try {
+        const { data } = await authClient.getSession();
+        if (data?.session) return true;
+      } catch { /* fall through */ }
+      // 2. Dual-acceptance: legacy refresh cookie, only for token holders.
+      if (typeof window !== "undefined" && localStorage.getItem("token")) {
+        try {
+          const { data } = await axios.post(
+            `${apiClient.defaults.baseURL}/auth/refresh`,
+            {},
+            { withCredentials: true },
+          );
+          if (data.accessToken) {
+            localStorage.setItem("token", data.accessToken);
+            window.dispatchEvent(
+              new CustomEvent("auth:token-refreshed", { detail: data.user }),
+            );
+            return true;
+          }
+        } catch { /* fall through */ }
+      }
+      return false;
+    })().finally(() => {
+      recoveryPromise = null;
+    });
+  }
+  return recoveryPromise;
+}
+
 apiClient.interceptors.response.use(
   (res) => res,
   async (error) => {
     const req = error.config;
-    if (error.response?.status === 401 && !req._retry && req.url !== "/auth/refresh" && req.url !== "/auth/login") {
-      const now = Date.now();
-      if (now - lastRefreshAttempt < REFRESH_COOLDOWN) {
-        return Promise.reject(error);
-      }
-      lastRefreshAttempt = now;
+    const url: string = req?.url ?? "";
+    const isAuthPath =
+      url.includes("/auth/refresh") ||
+      url.includes("/auth/login") ||
+      url.includes("/auth/login-methods") ||
+      url.includes("/auth/providers");
+    if (error.response?.status === 401 && req && !req._retry && !isAuthPath) {
       req._retry = true;
-      try {
-        const { data } = await axios.post(
-          `${apiClient.defaults.baseURL}/auth/refresh`,
-          {},
-          { withCredentials: true },
-        );
-        if (data.accessToken && typeof window !== "undefined") {
-          localStorage.setItem("token", data.accessToken);
-          window.dispatchEvent(new CustomEvent("auth:token-refreshed", { detail: data.user }));
-        }
+      if (await recoverSession()) {
+        const token =
+          typeof window !== "undefined" ? localStorage.getItem("token") : null;
         req.headers = {
           ...req.headers,
-          Authorization: `Bearer ${data.accessToken}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         };
         return apiClient(req);
-      } catch {
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("token");
-          window.dispatchEvent(new Event("auth:logout"));
-        }
-        return Promise.reject(error);
+      }
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("token");
+        window.dispatchEvent(new Event("auth:logout"));
       }
     }
     return Promise.reject(error);

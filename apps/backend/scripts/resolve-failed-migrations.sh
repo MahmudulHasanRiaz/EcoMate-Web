@@ -809,6 +809,40 @@ probe_ddl() {
       fi
       ;;
 
+    20261216120000_better_auth_plugins)
+      # DDL: 3 plugin columns on better_auth_users + unique phone index,
+      # twoFactor table (+FK, 2 indexes), 4 lookup indexes. All additive with IF NOT EXISTS guards, so a
+      # partial apply is still safe to classify strictly: APPLIED only
+      # when every object exists, NOT_APPLIED only when none do.
+      cols="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.columns
+           WHERE table_schema='public'
+             AND table_name='better_auth_users' AND column_name IN
+               ('twoFactorEnabled','phoneNumber','phoneNumberVerified');"
+      )"
+      tbl="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='twoFactor';"
+      )"
+      idx="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_indexes WHERE schemaname='public'
+           AND indexname IN ('better_auth_users_phoneNumber_key',
+             'twoFactor_secret_idx', 'twoFactor_userId_idx',
+             'session_userId_idx', 'account_userId_idx',
+             'account_providerId_accountId_idx',
+             'verification_identifier_idx');"
+      )"
+      if [ "$cols" = "3" ] && [ "$tbl" = "1" ] && [ "$idx" = "7" ]; then
+        echo "APPLIED"
+      elif [ "$cols" = "0" ] && [ "$tbl" = "0" ] && [ "$idx" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
     *)
       echo "UNKNOWN"
       ;;

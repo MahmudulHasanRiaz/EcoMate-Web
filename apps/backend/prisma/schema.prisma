@@ -209,15 +209,41 @@ model betterAuthUser {
   role                 String?  @default("customer")
   override_permissions String[]
   denied_permissions   String[]
+  // Phase 3 BA plugins (additive, nullable/defaulted — expand phase):
+  // twoFactor plugin flag; phoneNumber plugin identity. phoneNumber is
+  // unique so one number resolves to exactly one login identity; NULLs
+  // (every pre-Phase-3 row) never collide in Postgres.
+  twoFactorEnabled     Boolean  @default(false)
+  phoneNumber          String?  @unique
+  phoneNumberVerified  Boolean  @default(false)
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
   accounts        betterAuthAccount[]
   sessions        betterAuthSession[]
+  twoFactors      betterAuthTwoFactor[]
   customerProfile CustomerProfile?
   employee        Employee?
 
   @@map("better_auth_users")
+}
+
+// Better Auth twoFactor plugin table (TOTP secret + backup codes,
+// encrypted by BA with BETTER_AUTH_SECRET). Additive: dropping it in a
+// rollback only removes 2FA enrolments, never accounts or sessions.
+model betterAuthTwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  user                    betterAuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
 }
 
 model betterAuthSession {
@@ -231,6 +257,7 @@ model betterAuthSession {
   updatedAt DateTime       @updatedAt
   user      betterAuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("session")
 }
 
@@ -250,6 +277,8 @@ model betterAuthAccount {
   updatedAt             DateTime       @updatedAt
   user                  betterAuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
+  @@index([providerId, accountId])
   @@map("account")
 }
 
@@ -261,6 +290,7 @@ model betterAuthVerification {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  @@index([identifier])
   @@map("verification")
 }
 

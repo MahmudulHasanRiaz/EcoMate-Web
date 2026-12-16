@@ -14,6 +14,7 @@
     { "name": "JWT_SECRET", "label": "⭐ JWT Secret (strong random string)", "default": "" },
     { "name": "JWT_REFRESH_SECRET", "label": "⭐ JWT Refresh Secret (different from JWT_SECRET)", "default": "" },
     { "name": "BETTER_AUTH_SECRET", "label": "⭐ Better-Auth Secret", "default": "" },
+    { "name": "AUTH_CREDENTIAL_BACKFILL", "label": "Credential backfill kill-switch (leave empty = on; 'off' only for rollback drills)", "default": "" },
     { "name": "INTERNAL_SHARED_SECRET", "label": "Internal service secret (optional — same value on backend + storefront exempts internal calls from rate limiting)", "default": "" },
     { "name": "REVALIDATION_SECRET", "label": "Storefront revalidation secret override (optional — leave empty to auto-generate a per-stack secret on redeploy; set only to override it)", "default": "" },
     { "name": "REVALIDATION_SECRET_FILE", "label": "Generated revalidation secret file path (advanced — default matches the shared revalidation-data volume)", "default": "/app/revalidation-data/revalidation.secret" },

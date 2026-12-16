@@ -3,6 +3,8 @@ import { useSessionStore } from '../stores/session-store';
 import { API_BASE_URL } from '../lib/api-base';
 import { buildAnalyticsQuery } from '../lib/analytics-range';
 import { buildReceiptFromPosOrder, type ReceiptData, type ReceiptContext } from '../lib/receipt';
+import { authClient } from '../lib/better-auth-client';
+import { shouldRecoverOn401 } from '../lib/auth-session';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -10,17 +12,63 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Shared promise to deduplicate concurrent refresh calls within the same tab
-let refreshPromise: Promise<{ accessToken: string }> | null = null
+/**
+ * Phase 3 session recovery. Primary: Better Auth session cookie
+ * (sliding refresh) — revalidate with getSession() and replay once.
+ * Dual-acceptance fallback: a pre-cutover legacy refresh cookie may
+ * still mint a legacy token; only attempted while a legacy token
+ * exists. Both fail -> clear legacy token and bounce to /pos/
+ * (unchanged UX). `x-pos-session-id` handling is untouched.
+ */
+let recoveryPromise: Promise<boolean> | null = null;
+const RECOVERY_RETRY_DELAYS = [0, 2000, 4000, 8000, 16000];
 
-// Retry delays for refresh: 2s + 4s + 8s + 16s = 30s total coverage.
-// Covers typical backend deployment/restart windows (5-30s) and transient issues.
-// The first attempt is immediate (delay 0), so the full sequence covers
-// 0s + 2s + 4s + 8s + 16s = 30s from the initial 401.
-const REFRESH_RETRY_DELAYS = [0, 2000, 4000, 8000, 16000]
-const MAX_REFRESH_RETRIES = REFRESH_RETRY_DELAYS.length
+async function tryBetterAuthSession(): Promise<boolean> {
+  try {
+    const { data } = await authClient.getSession();
+    return !!data?.session;
+  } catch {
+    return false;
+  }
+}
+
+async function tryLegacyRefresh(): Promise<boolean> {
+  if (!localStorage.getItem('pos_access_token')) return false;
+  try {
+    const res = await axios.post<{ accessToken: string }>(
+      `${api.defaults.baseURL}/auth/refresh`,
+      {},
+      { withCredentials: true },
+    );
+    if (res.data?.accessToken) {
+      localStorage.setItem('pos_access_token', res.data.accessToken);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function recoverSession(): Promise<boolean> {
+  if (!recoveryPromise) {
+    recoveryPromise = (async () => {
+      for (const delay of RECOVERY_RETRY_DELAYS) {
+        if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+        if (await tryBetterAuthSession()) return true;
+        if (await tryLegacyRefresh()) return true;
+      }
+      return false;
+    })().finally(() => {
+      recoveryPromise = null;
+    });
+  }
+  return recoveryPromise;
+}
 
 api.interceptors.request.use((config) => {
+  // Dual-acceptance only: pre-cutover legacy JWT while one exists.
+  // BA sessions authenticate via the httpOnly cookie.
   const token = localStorage.getItem('pos_access_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -35,61 +83,22 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
-    const originalRequest = error.config
-
-    // Not a 401/403 → let error propagate
-    if (error.response?.status !== 401 && error.response?.status !== 403) {
+    const originalRequest = error.config;
+    if (!shouldRecoverOn401(error.response?.status, originalRequest?.url, !!originalRequest?._retry)) {
+      if ((error.response?.status === 401 || error.response?.status === 403) && originalRequest?._retry) {
+        localStorage.removeItem('pos_access_token');
+        window.location.href = '/pos/';
+      }
       return Promise.reject(error);
     }
+    originalRequest._retry = true;
 
-    // Already retried → give up
-    if (originalRequest._retry) {
-      // Clear tokens only on final failure, not intermediate
-      localStorage.removeItem('pos_access_token');
-      window.location.href = '/pos/';
-      return Promise.reject(error);
-    }
-    originalRequest._retry = true
-
-    // If a refresh is already in flight, wait for it and retry
-    if (refreshPromise) {
-      try {
-        const { accessToken } = await refreshPromise
-        localStorage.setItem('pos_access_token', accessToken)
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`
-        return api(originalRequest)
-      } catch {
-        return Promise.reject(error)
-      }
+    if (await recoverSession()) {
+      const token = localStorage.getItem('pos_access_token');
+      if (token) originalRequest.headers.Authorization = `Bearer ${token}`;
+      return api(originalRequest);
     }
 
-    // Exponential backoff: retry refresh up to MAX_REFRESH_RETRIES times
-    for (let attempt = 0; attempt < MAX_REFRESH_RETRIES; attempt++) {
-      const delay = REFRESH_RETRY_DELAYS[attempt]
-      if (delay > 0) {
-        await new Promise((resolve) => setTimeout(resolve, delay))
-      }
-
-      try {
-        refreshPromise = axios
-          .post<{ accessToken: string }>(
-            `${api.defaults.baseURL}/auth/refresh`,
-            {},
-            { withCredentials: true },
-          )
-          .then((res) => res.data)
-
-        const data = await refreshPromise
-        localStorage.setItem('pos_access_token', data.accessToken)
-        originalRequest.headers.Authorization = `Bearer ${data.accessToken}`
-        return api(originalRequest)
-      } catch {
-        // Refresh attempt failed — continue to next retry
-        refreshPromise = null
-      }
-    }
-
-    // All retries exhausted
     localStorage.removeItem('pos_access_token');
     window.location.href = '/pos/';
     return Promise.reject(error);
@@ -98,8 +107,12 @@ api.interceptors.response.use(
 
 export default api;
 
+/** @deprecated Phase 3: sign-in goes through Better Auth (pages/login.tsx).
+ *  Kept only so any stray import keeps compiling during the window. */
 export const loginApi = (email: string, password: string) =>
   api.post('/auth/login', { email, password });
+
+export const getMe = () => api.get('/auth/me');
 
 export const openSession = (showroomId: string, openingBalance: number) =>
   api.post('/pos/sessions', { showroomId, openingBalance });

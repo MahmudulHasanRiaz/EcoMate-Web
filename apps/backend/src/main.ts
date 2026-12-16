@@ -19,6 +19,24 @@ import multipart from '@fastify/multipart';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { auth, getAuth } from './better-auth/auth.config';
 import { baPrisma } from './better-auth/prisma';
+import { FeatureFlagsService } from '@ecomate/feature-flags';
+import {
+  classifyGatedBaPath,
+  featureLicensed,
+  isPasswordSignInPath,
+  loadLoginMethods,
+} from './better-auth/login-methods';
+import {
+  baLockoutStore,
+  isLockedOut,
+  recordFailedLogin,
+  recordSuccessfulLogin,
+} from './better-auth/password-compat';
+import {
+  ADMIN_SURFACE_HEADER,
+  checkAdminSurfaceGate,
+  defaultAdminGateDeps,
+} from './better-auth/admin-role-gate';
 import { CacheService } from './cache/cache.service';
 import { PrismaService } from './prisma/prisma.service';
 import { randomUUID } from 'crypto';
@@ -357,7 +375,12 @@ async function bootstrap() {
     if (
       request.method === 'POST' &&
       (request.url.startsWith('/api/better-auth/sign-in/email') ||
-        request.url.startsWith('/api/better-auth/sign-up/email'))
+        request.url.startsWith('/api/better-auth/sign-up/email') ||
+        // Phase 3 OTP/2FA credential endpoints get the same per-IP
+        // brute-force budget as password sign-in.
+        request.url.startsWith('/api/better-auth/email-otp/') ||
+        request.url.startsWith('/api/better-auth/phone-number/') ||
+        request.url.startsWith('/api/better-auth/two-factor/'))
     ) {
       // Fastify runs with trustProxy: true, so request.ip already follows
       // the edge's X-Forwarded-For. (Residual: if the edge does not strip
@@ -414,6 +437,79 @@ async function bootstrap() {
         headers,
         body: rawBody || undefined,
       });
+      const res = reply.raw;
+      // Phase 3 gates. The hijacked BA handler runs outside Nest
+      // guards, so licence + login-method settings, the D5 lockout
+      // counter, and the D2 admin customer gate are enforced here —
+      // the one place every BA request passes through.
+      const gatedPath = classifyGatedBaPath(url.pathname);
+      if (gatedPath) {
+        const [loginMethods, featureFlags] = await Promise.all([
+          loadLoginMethods(),
+          Promise.resolve(
+            app.get(FeatureFlagsService, { strict: false }),
+          ).catch(() => null),
+        ]);
+        const methodEnabled = loginMethods.effective[gatedPath.method];
+        const licensed = featureFlags
+          ? featureLicensed(
+              (key) => featureFlags.canUse(key),
+              gatedPath.feature,
+            )
+          : process.env.SKIP_LICENSE_CHECK === 'true';
+        if (!methodEnabled || !licensed) {
+          // Disabled/unlicensed method: rejected before BA sees it,
+          // even though the plugin may be registered for other paths.
+          res.statusCode = 403;
+          res.setHeader('content-type', 'application/json');
+          res.end(
+            JSON.stringify({
+              message: 'This sign-in method is not available.',
+              code: 'LOGIN_METHOD_UNAVAILABLE',
+            }),
+          );
+          return;
+        }
+      }
+
+      // D5 lockout pre-check for password sign-in: a locked account is
+      // refused before password verification, on the shared legacy
+      // counter fields.
+      let signInIdentifier: { email?: string; phoneNumber?: string } | null =
+        null;
+      if (request.method === 'POST' && isPasswordSignInPath(url.pathname)) {
+        try {
+          const parsed = JSON.parse(rawBody || '{}');
+          signInIdentifier = {
+            email: typeof parsed.email === 'string' ? parsed.email : undefined,
+            phoneNumber:
+              typeof parsed.phoneNumber === 'string'
+                ? parsed.phoneNumber
+                : undefined,
+          };
+          const store = baLockoutStore();
+          const profile = signInIdentifier.email
+            ? await store.findByEmail(signInIdentifier.email)
+            : signInIdentifier.phoneNumber && store.findByPhone
+              ? await store.findByPhone(signInIdentifier.phoneNumber)
+              : null;
+          if (isLockedOut(profile)) {
+            res.statusCode = 429;
+            res.setHeader('content-type', 'application/json');
+            res.end(
+              JSON.stringify({
+                message:
+                  'Account is temporarily locked due to too many failed login attempts. Please try again later.',
+                code: 'ACCOUNT_LOCKED',
+              }),
+            );
+            return;
+          }
+        } catch {
+          signInIdentifier = null; // malformed body: BA validates it
+        }
+      }
+
       // OAuth sign-in runs through the DYNAMIC Better Auth instance
       // (getAuth): it re-reads the Admin Settings OAuth rows, so a
       // provider enabled + credentialed in Settings actually works
@@ -422,8 +518,44 @@ async function bootstrap() {
       // depend on provider credentials (same secret/database/sessions).
       const baAuth = await getAuth();
       const response = await baAuth.handler(req);
-      const res = reply.raw;
-      const body = await response.text();
+      let body = await response.text();
+
+      // D5 lockout accounting: 401 on a password sign-in counts toward
+      // the shared counter; success (incl. a 2FA redirect, where the
+      // password already proved) resets it.
+      if (signInIdentifier && (signInIdentifier.email || signInIdentifier.phoneNumber)) {
+        try {
+          if (response.status === 401) {
+            await recordFailedLogin(baLockoutStore(), signInIdentifier);
+          } else if (response.status === 200) {
+            await recordSuccessfulLogin(baLockoutStore(), signInIdentifier);
+          }
+        } catch (lockoutErr) {
+          console.error('[BA] lockout accounting failed', lockoutErr);
+        }
+      }
+
+      // D2 admin customer gate: admin-surface sign-ins that minted a
+      // session for a customer are revoked and replaced with 403.
+      const adminGate = await checkAdminSurfaceGate(defaultAdminGateDeps(), {
+        surface: request.headers[ADMIN_SURFACE_HEADER] as string | undefined,
+        pathname: url.pathname,
+        status: response.status,
+        body: (() => {
+          try {
+            return JSON.parse(body);
+          } catch {
+            return null;
+          }
+        })(),
+      }).catch(() => ({ reject: false as const, reason: undefined }));
+      if (adminGate.reject) {
+        res.statusCode = 403;
+        res.setHeader('content-type', 'application/json');
+        res.end(JSON.stringify({ message: adminGate.reason }));
+        return;
+      }
+
       res.statusCode = response.status;
       const setCookieHeaders: string[] = [];
       response.headers.forEach((value, key) => {
@@ -443,7 +575,7 @@ async function bootstrap() {
         );
         res.setHeader(
           'Access-Control-Allow-Headers',
-          'Content-Type,Authorization',
+          'Content-Type,Authorization,x-ecomate-surface',
         );
       }
       // BA -> UserProfile sync: reuse baPrisma singleton instead of creating new connections

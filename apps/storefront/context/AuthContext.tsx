@@ -13,10 +13,14 @@ import type { User } from "@/lib/types";
 import * as authApi from "@/lib/api/auth";
 import { authClient } from "@/lib/better-auth-client";
 
+export interface SignInOutcome {
+  twoFactorRequired: boolean;
+}
+
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SignInOutcome>;
   register: (data: {
     firstName: string;
     lastName: string;
@@ -24,7 +28,16 @@ interface AuthContextValue {
     email: string;
     phoneNumber: string;
     password: string;
-  }) => Promise<void>;
+  }) => Promise<SignInOutcome>;
+  /** OTP options — only call when login-methods enables them. */
+  sendEmailOtp: (email: string) => Promise<void>;
+  loginWithEmailOtp: (email: string, otp: string) => Promise<SignInOutcome>;
+  sendPhoneOtp: (phoneNumber: string) => Promise<void>;
+  loginWithPhoneOtp: (phoneNumber: string, code: string) => Promise<SignInOutcome>;
+  verifyTwoFactor: (
+    code: string,
+    options?: { backupCode?: boolean; trustDevice?: boolean },
+  ) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -65,25 +78,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const token = localStorage.getItem("token");
-        if (token) {
-          const user = await authApi.getMe();
-          if (mountedRef.current) setUser(user);
-        } else {
-          // Better Auth (social) sessions live in a cookie, not in
-          // localStorage: a returning social user has no JWT token, so
-          // ask Better Auth first. getMe() works on the BA path too —
-          // the dual-mode guard accepts the BA session and auto-creates
-          // the profile for a fresh social sign-up. Without this check
-          // a social user would look logged out on every return visit.
-          // Any failure here just means "not signed in".
-          const { data: session } = await authClient
-            .getSession()
-            .catch(() => ({ data: null }));
-          if (session) {
-            const user = await authApi.getMe();
-            if (mountedRef.current) setUser(user);
-          }
+        // Phase 3 session detection, dual-acceptance both ways:
+        //  1. Better Auth session cookie (password/OTP/social sign-ins).
+        //  2. Legacy localStorage token from before the cutover — the
+        //     backend still accepts it during the window, so an existing
+        //     customer is never force-logged-out by the deploy. Once a
+        //     BA session is confirmed the stale token is dropped.
+        const { data: session } = await authClient
+          .getSession()
+          .catch(() => ({ data: null }));
+        if (session) {
+          const u = await authApi.getMe();
+          if (mountedRef.current) setUser(u);
+          localStorage.removeItem("token");
+        } else if (localStorage.getItem("token")) {
+          const u = await authApi.getMe();
+          if (mountedRef.current) setUser(u);
         }
       } catch {
         if (mountedRef.current) setUser(null);
@@ -110,11 +120,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("auth:token-refreshed", handler as EventListener);
   }, []);
 
-  const login = async (email: string, password: string) => {
-    const res = await authApi.login(email, password);
-    localStorage.setItem("token", res.accessToken);
-    setUser(res.user);
+  const applyResult = (result: authApi.SignInResult): SignInOutcome => {
+    if (result.user) {
+      setUser(result.user);
+      // BA cookie is the session now — no localStorage token.
+      localStorage.removeItem("token");
+    }
+    return { twoFactorRequired: result.twoFactorRequired };
   };
+
+  const login = async (email: string, password: string) =>
+    applyResult(await authApi.login(email, password));
 
   const register = async (data: {
     firstName: string;
@@ -123,10 +139,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string;
     phoneNumber: string;
     password: string;
-  }) => {
-    const res = await authApi.register(data);
-    localStorage.setItem("token", res.accessToken);
-    setUser(res.user);
+  }) => applyResult(await authApi.register(data));
+
+  const loginWithEmailOtp = async (email: string, otp: string) =>
+    applyResult(await authApi.loginWithEmailOtp(email, otp));
+
+  const loginWithPhoneOtp = async (phoneNumber: string, code: string) =>
+    applyResult(await authApi.loginWithPhoneOtp(phoneNumber, code));
+
+  const verifyTwoFactor = async (
+    code: string,
+    options?: { backupCode?: boolean; trustDevice?: boolean },
+  ) => {
+    const u = await authApi.verifyTwoFactor(code, options);
+    setUser(u);
+    localStorage.removeItem("token");
   };
 
   const logout = async () => {
@@ -137,7 +164,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout, refreshUser }}
+      value={{
+        user,
+        loading,
+        login,
+        register,
+        sendEmailOtp: authApi.sendEmailOtp,
+        loginWithEmailOtp,
+        sendPhoneOtp: authApi.sendPhoneOtp,
+        loginWithPhoneOtp,
+        verifyTwoFactor,
+        logout,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>

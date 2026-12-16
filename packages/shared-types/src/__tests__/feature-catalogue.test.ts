@@ -17,7 +17,7 @@ const CURRENT = [CATALOGUE_VERSION_KEY, 'storefront', 'admin_products', 'admin_o
 
 describe('reconciled catalogue', () => {
   it('contains every multi-tenant key plus ST-specific keys', () => {
-    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'two_factor_auth', 'gateway_piprapay', 'admin_stores', 'feed_meta', 'attribution_google']) {
+    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'gateway_piprapay', 'admin_stores', 'feed_meta', 'attribution_google']) {
       expect(FEATURES).toHaveProperty(k);
     }
     for (const k of ['pwa_setup', 'seo_suite', 'mobile_distribution', 'admin_cms_pages', 'admin_help_center']) {
@@ -42,7 +42,7 @@ describe('grandfathering (Q-L5)', () => {
   });
 
   it('legacy license does NOT open not-yet-built micros', () => {
-    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'integration_clarity', 'gateway_piprapay', 'attribution_meta', 'feed_google', 'multiple_courier_accounts', 'admin_landing_custom_code', 'admin_discount_campaigns', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
+    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'integration_clarity', 'gateway_piprapay', 'attribution_meta', 'feed_google', 'multiple_courier_accounts', 'admin_landing_custom_code', 'admin_discount_campaigns', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
       expect(resolveFeatureAccess(LEGACY, k)).toBe(false);
     }
   });

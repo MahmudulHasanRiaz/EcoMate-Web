@@ -15,6 +15,9 @@ import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { authSettingsApi, type AuthProviderResponse } from './api'
 import { PageInfo } from '@/components/page-info'
+import { LoginMethodsCard } from './login-methods-card'
+import { ByoProvidersCard } from './byo-providers-card'
+import { TwoFactorCard } from './two-factor-card'
 import {
   getProviderRedirectUri,
   getProviderStatus,
@@ -132,6 +135,14 @@ export default function AuthSettingsPage() {
             <EcoMateLoader size="md" className='text-muted-foreground' />
           </div>
         ) : (
+          <>
+          {/* Phase 3: login methods + BYO SMTP/SMS + own-account TOTP.
+              Social OAuth provider cards below are unchanged. */}
+          <div className='grid gap-4 sm:gap-6 lg:grid-cols-2'>
+            <LoginMethodsCard />
+            <TwoFactorCard />
+            <ByoProvidersCard />
+          </div>
           <div className='grid gap-4 sm:gap-6 lg:grid-cols-2'>
             {PROVIDERS.map(({ key, label }) => {
               const s = getSetting(key)
@@ -233,6 +244,7 @@ export default function AuthSettingsPage() {
               )
             })}
           </div>
+          </>
         )}
       </Main>
     </div>

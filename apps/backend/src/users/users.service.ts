@@ -297,8 +297,8 @@ export class UsersService {
           data: {
             id: randomUUID(),
             userId: baUser.id,
-            accountId: dto.email,
-            providerId: 'email',
+            accountId: baUser.id,
+            providerId: 'credential',
             password: baHashedPassword,
           },
         });
@@ -409,7 +409,7 @@ export class UsersService {
           await baPrisma.betterAuthAccount.updateMany({
             where: {
               userId: existingUser.betterAuthUserId,
-              providerId: 'email',
+              providerId: { in: ['credential', 'email'] },
             },
             data: { password: baHashedPassword },
           });

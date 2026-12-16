@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth-store'
 import { getCookie } from '@/lib/cookies'
+import { authClient } from '@/lib/better-auth-client'
 
 const ACCESS_TOKEN_KEY = 'eco_mate_access_token'
 
@@ -21,7 +22,7 @@ export const apiClient = axios.create({
 })
 
 /**
- * Sign-in redirect used when a session can no longer be refreshed.
+ * Sign-in redirect used when a session can no longer be recovered.
  * `expired=1` lets the sign-in page surface a friendly "session expired"
  * banner instead of a silent bounce. The current admin route is preserved
  * (stripped of the /admin base) so the user can return after logging in.
@@ -36,72 +37,100 @@ export function buildSessionExpiredRedirect(pathname: string, search: string): s
 }
 
 /**
- * Only redirect on an expired session when there WAS an authenticated session.
- * A bare 401 with no token while already on the sign-in page is just a failed
- * anonymous call — bouncing there again would loop forever.
+ * Only redirect on an expired session when there WAS an authenticated
+ * session. A bare 401 with no session while already on the sign-in page
+ * is just a failed anonymous call — bouncing there again would loop.
  */
-export function shouldRedirectOnSessionExpiry(hadToken: boolean, pathname: string): boolean {
-  return hadToken || pathname !== '/admin/sign-in'
+export function shouldRedirectOnSessionExpiry(hadSession: boolean, pathname: string): boolean {
+  return hadSession || pathname !== '/admin/sign-in'
 }
 
 /**
- * Injectable navigation seam. Tests replace `assign` so the exhausted-refresh
- * path can be asserted without navigating the test browser away.
+ * Injectable navigation seam. Tests replace `assign` so the exhausted-
+ * recovery path can be asserted without navigating the test browser away.
  */
 export const sessionRedirect = {
   assign: (url: string) => window.location.assign(url),
 }
 
-// Shared promise to deduplicate concurrent refresh calls within the same tab.
-// It must be reset after every settlement (success or failure): the backend
-// rotates the httpOnly refresh cookie on each /auth/refresh, so reusing the
-// token captured by an earlier refresh would silently fail once THAT token
-// expires — the exact "logged in, but Authentication required" symptom.
-let refreshPromise: Promise<{ accessToken: string }> | null = null
+/**
+ * Phase 3 session recovery (replaces the legacy 401 → /auth/refresh loop
+ * as the primary path):
+ *
+ *  1. Better Auth session: the BA cookie is sliding (1-day refresh), so a
+ *     401 usually means the cookie cache lapsed or the backend restarted.
+ *     `authClient.getSession()` revalidates against the server; if a
+ *     session exists the original request is replayed once (cookie auth).
+ *  2. Dual-acceptance fallback: a pre-cutover legacy refresh cookie may
+ *     still mint a legacy access token during the window. Only attempted
+ *     when a legacy token was present, so BA-only users never hit it.
+ *  3. Both fail → clear auth and redirect to sign-in with `expired=1`
+ *     (unchanged UX).
+ *
+ * Recovery is deduped across concurrent 401s and retried with backoff so
+ * a backend restart/deploy window (5–30s) does not log the user out.
+ */
+let recoveryPromise: Promise<boolean> | null = null
 
-// Retry delays for refresh: 2s + 4s + 8s + 16s = 30s total coverage.
-// Covers typical backend deployment/restart windows (5-30s) and transient issues.
-// The first attempt is immediate (delay 0), so the full sequence covers
-// 0s + 2s + 4s + 8s + 16s = 30s from the initial 401.
-const REFRESH_RETRY_DELAYS = [0, 2000, 4000, 8000, 16000]
-const MAX_REFRESH_RETRIES = REFRESH_RETRY_DELAYS.length
+const RECOVERY_RETRY_DELAYS = [0, 2000, 4000, 8000, 16000]
 
-function performRefresh(): Promise<{ accessToken: string }> {
-  if (!refreshPromise) {
-    refreshPromise = axios
-      .post<{ accessToken: string }>(
-        `${API_BASE_URL}/auth/refresh`,
-        {},
-        { withCredentials: true },
-      )
-      .then((res) => {
-        // Persist the rotated token to the shared cookie + store so THIS and
-        // other tabs all use the fresh token for the next request instead of
-        // replaying a stale one until the session dies.
-        useAuthStore.getState().auth.setAccessToken(res.data.accessToken)
-        return res.data
-      })
-      .finally(() => {
-        refreshPromise = null
-      })
+async function tryBetterAuthSession(): Promise<boolean> {
+  try {
+    const { data } = await authClient.getSession()
+    return !!data?.session
+  } catch {
+    return false
   }
-  return refreshPromise
+}
+
+async function tryLegacyRefresh(): Promise<boolean> {
+  // Only legacy-token holders can have a legacy refresh cookie.
+  if (!getCookie(ACCESS_TOKEN_KEY) && !useAuthStore.getState().auth.accessToken) {
+    return false
+  }
+  try {
+    const res = await axios.post<{ accessToken: string }>(
+      `${API_BASE_URL}/auth/refresh`,
+      {},
+      { withCredentials: true },
+    )
+    if (res.data?.accessToken) {
+      useAuthStore.getState().auth.setAccessToken(res.data.accessToken)
+      return true
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
+export function recoverSession(): Promise<boolean> {
+  if (!recoveryPromise) {
+    recoveryPromise = (async () => {
+      for (const delay of RECOVERY_RETRY_DELAYS) {
+        if (delay > 0) await new Promise((r) => setTimeout(r, delay))
+        if (await tryBetterAuthSession()) return true
+        if (await tryLegacyRefresh()) return true
+      }
+      return false
+    })().finally(() => {
+      recoveryPromise = null
+    })
+  }
+  return recoveryPromise
 }
 
 apiClient.interceptors.request.use((config) => {
   const store = useAuthStore.getState().auth
 
-  // Sync access token from cookie if it changed (cross-tab sync).
-  // Prevents multi-tab race: if another tab refreshed, this tab gets the new token
-  // before making the request, avoiding the 401→refresh cycle entirely.
+  // Dual-acceptance only: send a pre-cutover legacy JWT while one exists.
+  // BA sessions authenticate via the httpOnly cookie (withCredentials).
   const cookieToken = getCookie(ACCESS_TOKEN_KEY) || ''
-  // Use the cookie token if store doesn't have one or cookie differs from store
   let token = store.accessToken
   if (cookieToken && cookieToken !== token) {
     store.setAccessToken(cookieToken)
     token = cookieToken
   }
-
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -119,50 +148,43 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config
 
-    // Never retry refresh or login endpoints
+    // Never recover on auth endpoints themselves.
+    const url: string = originalRequest?.url ?? ''
     const isAuthPath =
-      originalRequest.url?.includes('/auth/login') ||
-      originalRequest.url?.includes('/auth/refresh')
+      url.includes('/auth/login') ||
+      url.includes('/auth/admin-login') ||
+      url.includes('/auth/refresh') ||
+      url.includes('/auth/login-methods')
     if (isAuthPath) {
       return Promise.reject(error)
     }
 
-    // Only handle 401 responses
     if (error.response?.status !== 401) {
       return Promise.reject(error)
     }
 
-    // If this request was already retried, give up
     if (originalRequest._retry) {
       return Promise.reject(error)
     }
     originalRequest._retry = true
 
-    // 401 → refresh with backoff, then replay the original request once with
-    // the fresh token. performRefresh() dedupes concurrent 401s and always
-    // stores the rotated token, so a long-lived workflow keeps working.
-    for (let attempt = 0; attempt < MAX_REFRESH_RETRIES; attempt++) {
-      const delay = REFRESH_RETRY_DELAYS[attempt]
-      if (delay > 0) {
-        await new Promise((resolve) => setTimeout(resolve, delay))
-      }
-
-      try {
-        const { accessToken } = await performRefresh()
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`
-        return apiClient(originalRequest)
-      } catch {
-        // Refresh attempt failed (backend restart / network blip) — retry with backoff
-      }
+    const recovered = await recoverSession()
+    if (recovered) {
+      // Replay once. Refresh the Bearer header in case the legacy
+      // fallback rotated the token; BA cookie rides along automatically.
+      const token = useAuthStore.getState().auth.accessToken
+      if (token) originalRequest.headers.Authorization = `Bearer ${token}`
+      return apiClient(originalRequest)
     }
 
-    // All refresh retries exhausted. Clear auth (token + user) so any other
-    // in-flight request / protected UI sees a logged-out state immediately.
+    // Session is definitively gone. Clear auth so protected UI sees a
+    // logged-out state immediately, then keep the expired=1 UX.
+    const hadSession =
+      !!originalRequest.headers?.Authorization ||
+      useAuthStore.getState().auth.sessionState === 'authenticated' ||
+      !!useAuthStore.getState().auth.user
     useAuthStore.getState().auth.reset()
-
-    // Attach ?expired=1 so the sign-in page can show a "session expired" banner.
-    const hadToken = !!originalRequest.headers?.Authorization
-    if (shouldRedirectOnSessionExpiry(hadToken, window.location.pathname)) {
+    if (shouldRedirectOnSessionExpiry(hadSession, window.location.pathname)) {
       sessionRedirect.assign(
         buildSessionExpiredRedirect(window.location.pathname, window.location.search),
       )

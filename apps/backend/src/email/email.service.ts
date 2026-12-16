@@ -24,6 +24,19 @@ export class EmailService {
     });
   }
 
+  /** Login OTP (email-OTP / 2FA second factor). 5-minute expiry text
+   * matches the Better Auth plugin configuration in auth.config.ts. */
+  async sendLoginOtp(email: string, otp: string) {
+    const safeOtp = escapeHtml(otp);
+    await this.emailQueue.send({
+      to: email,
+      subject: 'Your EcoMate login code',
+      context: {
+        content: `<p>Your login code is: <strong>${safeOtp}</strong></p><p>It expires in 15 minutes.</p>`,
+      },
+    });
+  }
+
   async sendVerificationEmail(email: string, token: string) {
     const baseUrl = (process.env['APP_URL'] || '').replace(/\/+$/, '');
     const verificationUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(token)}`;

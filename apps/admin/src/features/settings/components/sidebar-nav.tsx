@@ -142,7 +142,7 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
                         'justify-start whitespace-nowrap'
                       )}
                     >
-                      <span className='me-2'>{item.icon}</span>
+                      <span className='me-2 shrink-0'>{item.icon}</span>
                       {item.title}
                     </Link>
                   ))}
@@ -160,7 +160,7 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
                     'justify-start whitespace-nowrap'
                   )}
                 >
-                  <span className='me-2'>{item.icon}</span>
+                  <span className='me-2 shrink-0'>{item.icon}</span>
                   {item.title}
                 </Link>
               ))}
@@ -194,10 +194,10 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
                         pathname === item.href
                           ? 'bg-muted hover:bg-accent'
                           : 'hover:bg-accent hover:underline',
-                        'justify-start w-full'
+                        'justify-start w-full h-auto min-h-9 whitespace-normal text-left leading-snug rounded-[4px]'
                       )}
                     >
-                      <span className='me-2'>{item.icon}</span>
+                      <span className='me-2 shrink-0'>{item.icon}</span>
                       {item.title}
                     </Link>
                   ))}
@@ -212,10 +212,10 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
                     pathname === item.href
                       ? 'bg-muted hover:bg-accent'
                       : 'hover:bg-accent hover:underline',
-                    'justify-start w-full'
+                    'justify-start w-full h-auto min-h-9 whitespace-normal text-left leading-snug rounded-[4px]'
                   )}
                 >
-                  <span className='me-2'>{item.icon}</span>
+                  <span className='me-2 shrink-0'>{item.icon}</span>
                   {item.title}
                 </Link>
               ))}

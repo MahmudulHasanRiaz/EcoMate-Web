@@ -25,6 +25,12 @@ import {
 } from '../common/permissions/effective-permissions';
 import { getAllPermissions } from '../common/permissions/registry';
 import * as bcrypt from 'bcryptjs';
+import {
+  LOCKOUT_MAX_FAILURES,
+  recordFailedLogin,
+  recordSuccessfulLogin,
+  type LockoutProfileStore,
+} from '../better-auth/password-compat';
 import ms from 'ms';
 import type { StringValue } from 'ms';
 
@@ -68,6 +74,32 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private lockoutStore(): LockoutProfileStore {
+    const select = {
+      id: true,
+      failedLoginAttempts: true,
+      lockoutUntil: true,
+    } as const;
+    return {
+      findByEmail: (email) =>
+        this.prisma.userProfile.findUnique({ where: { email }, select }),
+      incrementFailures: (id, lockoutUntil) =>
+        this.prisma.userProfile.updateMany({
+          where: { id, failedLoginAttempts: { lt: LOCKOUT_MAX_FAILURES } },
+          data: {
+            failedLoginAttempts: { increment: 1 },
+            ...(lockoutUntil ? { lockoutUntil } : {}),
+          },
+        }),
+      resetFailures: async (id) => {
+        await this.prisma.userProfile.update({
+          where: { id },
+          data: { failedLoginAttempts: 0, lockoutUntil: null },
+        });
+      },
+    };
+  }
+
   async register(dto: RegisterDto) {
     const existingUser = await this.prisma.userProfile.findFirst({
       where: {
@@ -106,8 +138,12 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
         data: {
           id: randomUUID(),
           userId: baUser.id,
-          accountId: dto.email,
-          providerId: 'email',
+          // BA credential identity (Phase 3): providerId 'credential',
+          // accountId = BA user id. The pre-Phase-3 'email'/email rows
+          // are left in place; the boot backfill adds credential rows
+          // for them without touching the old rows (rollback safety).
+          accountId: baUser.id,
+          providerId: 'credential',
           password: baHashedPassword,
         },
       });
@@ -190,36 +226,16 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
 
     if (!isPasswordValid) {
-      // Increment failed attempts in one atomic operation
-      // If this is the 5th attempt (attempts was 4), also lock the account
-      const result = await this.prisma.userProfile.updateMany({
-        where: {
-          id: user.id,
-          failedLoginAttempts: { lt: 4 },
-        },
-        data: {
-          failedLoginAttempts: { increment: 1 },
-          ...(user.failedLoginAttempts === 3
-            ? { lockoutUntil: new Date(Date.now() + 15 * 60 * 1000) }
-            : {}),
-        },
+      // Shared D5 lockout (4 failures -> 15 min), same counter the BA
+      // sign-in path uses — see better-auth/password-compat.ts.
+      const locked = await recordFailedLogin(this.lockoutStore(), {
+        email: dto.email,
       });
-
-      // If result.count === 0, either user doesn't exist or attempts >= 4
-      if (result.count === 0) {
-        // Already at the limit — account should already be locked
+      if (locked) {
         throw new UnauthorizedException(
           'Too many failed login attempts. Your account has been temporarily locked. Please try again later.',
         );
       }
-
-      // If this was the lockout trigger attempt
-      if (user.failedLoginAttempts === 3) {
-        throw new UnauthorizedException(
-          'Too many failed login attempts. Your account has been temporarily locked. Please try again later.',
-        );
-      }
-
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -240,8 +256,8 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
           data: {
             id: randomUUID(),
             userId: baUser.id,
-            accountId: user.email,
-            providerId: 'email',
+            accountId: baUser.id,
+            providerId: 'credential',
             password: baHashedPassword,
           },
         });
@@ -257,16 +273,8 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
 
     const tokens = await this.generateTokens(user);
 
-    // Reset failed login attempts on successful login
-    if (user.failedLoginAttempts > 0 || user.lockoutUntil) {
-      await this.prisma.userProfile.update({
-        where: { id: user.id },
-        data: {
-          failedLoginAttempts: 0,
-          lockoutUntil: null,
-        },
-      });
-    }
+    // Reset failed login attempts on successful login (shared counter).
+    await recordSuccessfulLogin(this.lockoutStore(), { email: dto.email });
 
     return tokens;
   }
@@ -418,6 +426,14 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     }
 
     const { betterAuthUserId, ...profile } = user;
+    const twoFactorEnabled = betterAuthUserId
+      ? !!(
+          await this.prisma.betterAuthUser.findUnique({
+            where: { id: betterAuthUserId },
+            select: { twoFactorEnabled: true },
+          })
+        )?.twoFactorEnabled
+      : false;
     const isEmployee = betterAuthUserId
       ? !!(await this.prisma.employee.findFirst({
           where: { betterAuthUserId },
@@ -425,7 +441,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
         }))
       : false;
 
-    return { ...profile, isEmployee };
+    return { ...profile, isEmployee, twoFactorEnabled };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {
@@ -446,6 +462,18 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       const normalized = normalizePhone(dto.phoneNumber);
       if (!normalized) throw new BadRequestException('Invalid phone number');
       data.phoneNumber = normalized;
+    }
+    if (dto.username !== undefined) {
+      const username = dto.username.trim();
+      if (!username) throw new BadRequestException('Username is required');
+      const existing = await this.prisma.userProfile.findUnique({
+        where: { username },
+        select: { id: true },
+      });
+      if (existing && existing.id !== userId) {
+        throw new ConflictException('Username is already in use');
+      }
+      data.username = username;
     }
 
     const user = await this.prisma.userProfile.findUnique({
@@ -483,6 +511,15 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       try {
         const baData: any = {};
         if (dto.email !== undefined) baData.email = dto.email;
+        if (data.phoneNumber && /^\+8801[3-9]\d{8}$/.test(data.phoneNumber)) {
+          const holder = await baPrisma.betterAuthUser.findFirst({
+            where: { phoneNumber: data.phoneNumber },
+            select: { id: true },
+          });
+          if (!holder || holder.id === user.betterAuthUserId) {
+            baData.phoneNumber = data.phoneNumber;
+          }
+        }
         if (dto.firstName !== undefined || dto.lastName !== undefined) {
           baData.name = `${updated.firstName} ${updated.lastName}`;
         }
@@ -537,7 +574,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       try {
         const baHashedPassword = await hashPassword(dto.newPassword);
         await baPrisma.betterAuthAccount.updateMany({
-          where: { userId: user.betterAuthUserId, providerId: 'email' },
+          where: { userId: user.betterAuthUserId, providerId: { in: ['credential', 'email'] } },
           data: { password: baHashedPassword },
         });
       } catch (err) {
@@ -680,7 +717,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       try {
         const baHashedPassword = await hashPassword(password);
         await baPrisma.betterAuthAccount.updateMany({
-          where: { userId: updatedUser.betterAuthUserId, providerId: 'email' },
+          where: { userId: updatedUser.betterAuthUserId, providerId: { in: ['credential', 'email'] } },
           data: { password: baHashedPassword },
         });
       } catch (err) {

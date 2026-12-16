@@ -44,6 +44,23 @@ describe('admin Bangla layer', () => {
     expect(translateText('This Month')).toBe('এই মাস')
   })
 
+  it('settings/general sentences are full Bangla, never word-substituted', () => {
+    expect(
+      translateText('General system-level configuration for your application.'),
+    ).toBe('আপনার অ্যাপের জেনারেল সিস্টেম সেটিংস।')
+    expect(translateText('Enable maintenance mode for the storefront')).toBe(
+      'স্টোরফ্রন্টের জন্য মেইনটেন্যান্স মোড চালু করুন',
+    )
+    expect(translateText('Accounting Module')).toBe('অ্যাকাউন্টিং মডিউল')
+    expect(translateText('Search Engine Indexing')).toBe('সার্চ ইঞ্জিন ইনডেক্সিং')
+    expect(translateText('Appearance')).toBe('চেহারা')
+    expect(translateText('Not In')).toBe('এখনো ইন করেননি')
+    // An uncovered sentence stays English rather than broken mixed Bangla.
+    expect(
+      translateText('Enable the new feature for all of your customers today.'),
+    ).toBe('Enable the new feature for all of your customers today.')
+  })
+
   it('never touches user data', () => {
     expect(translateText('sales@ecomate.bd')).toBe('sales@ecomate.bd')
     expect(translateText('https://example.com/orders')).toBe(

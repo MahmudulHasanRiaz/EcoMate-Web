@@ -63,7 +63,8 @@ export interface LicenseToken {
 /**
  * Reconciled feature catalogue (Phase 0, 2026-12): multi-tenant EcoMate
  * groups/keys adopted as the shared catalogue (Boss Q-L9) + EcoMate-Web
- * specific keys kept in their ST groups. 115 keys = 99 MT + 12 ST-only
+ * specific keys kept in their ST groups. 117 keys = 99 MT + 12 ST-only
+ * + 2 Phase-3 auth micros (email_otp_login, phone_otp_login)
  * + 3 keys already enforced in backend code but missing from this
  * catalogue (admin_import, admin_campaigns, admin_shipments)
  * + 1 new ST key (admin_support_enquiries, previously role-only).
@@ -200,8 +201,14 @@ export const FEATURES: Record<string, FeatureFlag> = {
   admin_woocommerce_stores: { key: 'admin_woocommerce_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_shopify_stores: { key: 'admin_shopify_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_custom_stores: { key: 'admin_custom_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
-  // ── Q: Account & Security (1) ──
+  // ── Q: Account & Security (3) ──
+  // Phase 3 auth micros: new surfaces, closed until licensed
+  // (defaultOpen false — grandfathering never opens them, Q-L5).
+  // Demo/dev exercise them via SKIP_LICENSE_CHECK=true or a licence
+  // carrying the keys; existing clients lose nothing.
   two_factor_auth: { key: 'two_factor_auth', enabled: true, group: 'Q', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: false },
+  email_otp_login: { key: 'email_otp_login', enabled: true, group: 'Q', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  phone_otp_login: { key: 'phone_otp_login', enabled: true, group: 'Q', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
 };
 
 export const FEATURE_KEYS = Object.keys(FEATURES);
