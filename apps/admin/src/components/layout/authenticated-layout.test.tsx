@@ -15,9 +15,9 @@ vi.mock('@/stores/auth-store', () => ({
   useAuthStore: Object.assign(
     (selector: (s: any) => unknown) =>
       selector({
-        auth: { accessToken: authState.accessToken, user: authState.user, setUser, reset },
+        auth: { accessToken: authState.accessToken, user: authState.user, setUser, reset, sessionState: 'authenticated', setSessionState: vi.fn() },
       }),
-    { getState: () => ({ auth: { accessToken: authState.accessToken, user: authState.user, setUser, reset } }) }
+    { getState: () => ({ auth: { accessToken: authState.accessToken, user: authState.user, setUser, reset, sessionState: 'authenticated', setSessionState: vi.fn() } }) }
   ),
 }))
 

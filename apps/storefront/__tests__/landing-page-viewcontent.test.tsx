@@ -19,6 +19,18 @@ vi.mock('@/components/landing/TemplateRenderer', () => ({ default: () => null })
 vi.mock('@/components/landing/CustomRenderer', () => ({ default: () => null }));
 vi.mock('@/lib/api/auth', () => ({
   getMe: vi.fn().mockResolvedValue(null),
+  login: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  register: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  sendEmailOtp: vi.fn().mockResolvedValue(undefined),
+  loginWithEmailOtp: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
+  loginWithPhoneOtp: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  verifyTwoFactor: vi.fn().mockResolvedValue(null),
+  changePassword: vi.fn().mockResolvedValue(undefined),
+  logout: vi.fn().mockResolvedValue(undefined),
+  updateProfile: vi.fn().mockResolvedValue(null),
+  getEnabledProviders: vi.fn().mockResolvedValue([]),
+  getLoginMethods: vi.fn().mockResolvedValue(null),
 }));
 
 const mockServerFetch = serverFetch as unknown as ReturnType<typeof vi.fn>;

@@ -8,12 +8,31 @@ import { getEnabledProviders } from '@/lib/api/auth';
 import { authClient } from '@/lib/better-auth-client';
 
 vi.mock('@/lib/api/auth', () => ({
-  getEnabledProviders: vi.fn(),
+  getMe: vi.fn().mockResolvedValue(null),
+  login: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  register: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  sendEmailOtp: vi.fn().mockResolvedValue(undefined),
+  loginWithEmailOtp: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  sendPhoneOtp: vi.fn().mockResolvedValue(undefined),
+  loginWithPhoneOtp: vi.fn().mockResolvedValue({ user: null, twoFactorRequired: false }),
+  verifyTwoFactor: vi.fn().mockResolvedValue(null),
+  changePassword: vi.fn().mockResolvedValue(undefined),
+  logout: vi.fn().mockResolvedValue(undefined),
+  updateProfile: vi.fn().mockResolvedValue(null),
+  getEnabledProviders: vi.fn().mockResolvedValue([]),
+  getLoginMethods: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('@/lib/better-auth-client', () => ({
   authClient: {
-    signIn: { social: vi.fn() },
+    signIn: { social: vi.fn(), email: vi.fn(), emailOtp: vi.fn() },
+    signUp: { email: vi.fn() },
+    signOut: vi.fn().mockResolvedValue(undefined),
+    emailOtp: { sendVerificationOtp: vi.fn() },
+    phoneNumber: { sendOtp: vi.fn(), verify: vi.fn() },
+    twoFactor: { verifyTotp: vi.fn(), verifyBackupCode: vi.fn() },
+    changePassword: vi.fn(),
+    getSession: vi.fn().mockResolvedValue({ data: null }),
   },
 }));
 

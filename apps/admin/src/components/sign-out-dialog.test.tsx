@@ -14,6 +14,14 @@ vi.mock('@/stores/auth-store', () => ({
   }),
 }))
 
+vi.mock('@/lib/better-auth-client', () => ({
+  authClient: { signOut: vi.fn().mockResolvedValue(undefined) },
+}))
+
+vi.mock('@/lib/api-client', () => ({
+  apiClient: { post: vi.fn().mockResolvedValue({ data: {} }) },
+}))
+
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
   return {
