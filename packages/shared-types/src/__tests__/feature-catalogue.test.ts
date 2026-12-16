@@ -36,13 +36,13 @@ describe('reconciled catalogue', () => {
 
 describe('grandfathering (Q-L5)', () => {
   it('legacy license keeps existing surfaces open (defaultOpen)', () => {
-    for (const k of ['admin_warehouses', 'admin_dispatch', 'pos_system', 'db_backup', 'admin_courier', 'gateway_cod', 'gateway_manual', 'admin_support_enquiries']) {
+    for (const k of ['admin_warehouses', 'admin_dispatch', 'pos_system', 'db_backup', 'admin_courier', 'gateway_cod', 'gateway_manual', 'admin_support_enquiries', 'attribution_meta', 'admin_landing_custom_code']) { // attribution_meta + landing custom: pre-date their micros (Phase 4 WS-B/WS-D grandfather)
       expect(resolveFeatureAccess(LEGACY, k)).toBe(true);
     }
   });
 
   it('legacy license does NOT open not-yet-built micros', () => {
-    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'integration_clarity', 'gateway_piprapay', 'attribution_meta', 'feed_google', 'multiple_courier_accounts', 'admin_landing_custom_code', 'admin_discount_campaigns', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
+    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'integration_clarity', 'gateway_piprapay', 'admin_media_folders', 'attribution_google', 'attribution_tiktok', 'feed_google', 'multiple_courier_accounts', 'admin_discount_campaigns', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
       expect(resolveFeatureAccess(LEGACY, k)).toBe(false);
     }
   });
@@ -60,11 +60,23 @@ describe('grandfathering (Q-L5)', () => {
     expect(resolveFeatureAccess(['admin_dispatch'], 'admin_shipments')).toBe(true);
   });
 
+  it('catalogue_v2 license needs admin_landing_custom_code explicitly (legacy grandfathered above)', () => {
+    expect(resolveFeatureAccess(CURRENT, 'admin_landing_custom_code')).toBe(false);
+    expect(resolveFeatureAccess([...CURRENT, 'admin_landing_pages', 'admin_landing_custom_code'], 'admin_landing_custom_code')).toBe(true);
+  });
+
   it('current license is explicit-only: defaultOpen no longer applies', () => {
     expect(isLegacyLicense(CURRENT)).toBe(false);
     expect(resolveFeatureAccess(CURRENT, 'pos_system')).toBe(false);
     expect(resolveFeatureAccess(CURRENT, 'admin_warehouses')).toBe(false);
     expect(resolveFeatureAccess([...CURRENT, 'pos_system'], 'pos_system')).toBe(true);
+  });
+
+  it('media folders micro: legacy closed, explicit opens, admin_media intact', () => {
+    expect(resolveFeatureAccess(LEGACY, 'admin_media_folders')).toBe(false);
+    expect(resolveFeatureAccess([...CURRENT, 'admin_media', 'admin_media_folders'], 'admin_media_folders')).toBe(true);
+    // Existing clients keep the flat media library they already have.
+    expect(resolveFeatureAccess(['admin_media'], 'admin_media')).toBe(true);
   });
 
   it("'*' opens everything, including closed micros", () => {

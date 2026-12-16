@@ -5,6 +5,13 @@ import { MarketingFundingController } from '../marketing-funding.controller';
 import { MarketingAnalysisController } from '../marketing-analysis.controller';
 import { MarketingCaptureController } from '../marketing-capture.controller';
 import { MarketingWebhooksController } from '../marketing-webhooks.controller';
+import { MarketingEntitiesController } from '../marketing-entities.controller';
+import {
+  MarketingOAuthAdminController,
+  MarketingOAuthAppsController,
+  MarketingOAuthController,
+} from '../oauth/marketing-oauth.controller';
+import { PERMISSIONS_KEY } from '../../common/decorators/permissions.decorator';
 
 describe('MarketingController — license gating', () => {
   it('main controller is gated with RequiresFeature(marketing_attribution)', () => {
@@ -34,6 +41,25 @@ describe('MarketingController — license gating', () => {
   it('funding endpoints are restricted to superadmin + admin only', () => {
     const roles = Reflect.getMetadata(ROLES_KEY, MarketingFundingController);
     expect(roles).toEqual(['superadmin', 'admin']);
+  });
+});
+
+describe('Phase 4 WS-B controllers — licence + permission gating', () => {
+  it('entities controller (pause/resume/spend/product assignment) is licence-gated', () => {
+    expect(Reflect.getMetadata(REQUIRES_FEATURE_KEY, MarketingEntitiesController)).toBe('marketing_attribution');
+    expect(Reflect.getMetadata(ROLES_KEY, MarketingEntitiesController)).toEqual(['superadmin', 'admin', 'employee']);
+  });
+
+  it('OAuth admin + BYO settings controllers are licence-gated, manage_marketing only', () => {
+    for (const ctrl of [MarketingOAuthAdminController, MarketingOAuthAppsController]) {
+      expect(Reflect.getMetadata(REQUIRES_FEATURE_KEY, ctrl)).toBe('marketing_attribution');
+      expect(Reflect.getMetadata(PERMISSIONS_KEY, ctrl)).toEqual(['manage_marketing']);
+    }
+  });
+
+  it('OAuth callback stays public (signed state is the credential); authorize is gated', () => {
+    expect(Reflect.getMetadata(REQUIRES_FEATURE_KEY, MarketingOAuthController.prototype.authorize)).toBe('marketing_attribution');
+    expect(Reflect.getMetadata(REQUIRES_FEATURE_KEY, MarketingOAuthController.prototype.callback)).toBeUndefined();
   });
 });
 

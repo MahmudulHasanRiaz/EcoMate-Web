@@ -1482,6 +1482,11 @@ model Media {
   processingError    String?
   derivativeManifest Json?
   blurUrl            String?
+  /// Logical folder path ('' = library root, e.g. `products/summer-sale`,
+  /// nested ≤5). First segment is a built-in category (`products`,
+  /// `branding`, `inbox`) or a custom folder. Authoritative for
+  /// browsing; physical key/URL never change on move (Phase 4 M16).
+  folder             String                @default("")
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @default(now())
 
@@ -1490,6 +1495,16 @@ model Media {
   @@index([hash])
   @@index([url])
   @@index([processingStatus])
+  @@index([folder])
+}
+
+/// Client-created media folders, so an empty folder survives.
+/// Built-in roots (products/branding/inbox) need no row.
+model MediaFolder {
+  id        String   @id @default(uuid())
+  path      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
 }
 
 model MediaAttachment {
@@ -1550,6 +1565,17 @@ model CourierCredentialSet {
   id               String   @id @default(uuid())
   courier          String   @default("steadfast")
   label            String
+  // Multiple Courier Accounts (Phase 4 P9): one row = one courier ACCOUNT
+  // for ANY courier. enabled/mode mirror CourierCredentials; the full
+  // credential bag (apiKey/secretKey/username/password/clientId/
+  // clientSecret/storeId/shopId/pickupStoreId/webhookSecret/…) is stored
+  // encrypted as one JSON in credentialsEnc (EncryptionService AES-256-GCM,
+  // BYO credentials — never plaintext, never returned by list APIs).
+  // Steadfast accounts dual-write apiKeyEnc/secretKeyEnc/webhookSecretEnc
+  // so the pre-existing Steadfast set resolution keeps working unchanged.
+  enabled          Boolean  @default(true)
+  mode             String   @default("production")
+  credentialsEnc   String?  @db.Text
   apiKeyEnc        String?
   secretKeyEnc     String?
   webhookSecretEnc String?
@@ -1557,10 +1583,39 @@ model CourierCredentialSet {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  dispatches Dispatch[]
+  dispatches          Dispatch[]
+  channelAssignments  CourierChannelAssignment[]
+  settlementInvoices  CourierSettlementInvoice[]
+  settlementRows      CourierSettlementRow[]
 
   @@unique([courier, label])
   @@index([courier])
+  @@index([courier, isDefault])
+}
+
+// Multiple Courier Accounts: one sales channel -> one account per courier.
+// channelKind: website | showroom | call_center | messaging.
+// channelRefId: 'native' (native storefront) / Warehouse.id (showroom) /
+// entity name (messaging/call_center until Phase 7 entities land).
+// separateStoreShopId overrides the account's default Store/Shop ID for
+// this channel (Pathao/Carrybee store_id, RedX pickup_store_id; never
+// Steadfast). Dispatch resolves assignment -> courier default -> legacy
+// CourierCredentials row; there is no manual override at send.
+model CourierChannelAssignment {
+  id                  String   @id @default(uuid())
+  courier             String
+  accountId           String
+  account             CourierCredentialSet @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  channelKind         String
+  channelRefId        String
+  channelName         String?
+  separateStoreShopId String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@unique([courier, channelKind, channelRefId])
+  @@index([courier])
+  @@index([accountId])
 }
 
 model CourierDispatchLog {
@@ -1603,12 +1658,19 @@ model CourierReportCache {
 // database (or any persistent store) for future use" and refreshed via the
 // refresh_token grant instead of re-authenticating on every request).
 model CourierAuthToken {
-  courier      String   @id
+  courier      String
+  // Multiple Courier Accounts: OAuth tokens are per ACCOUNT (Pathao).
+  // '' = the legacy single CourierCredentials row (pre-accounts rows keep
+  // working after the PK widening — migration backfills ''); otherwise
+  // the CourierCredentialSet id.
+  accountId    String   @default("")
   accessToken  String
   refreshToken String?
   expiresAt    DateTime
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@id([courier, accountId])
 }
 
 // How a dispatch's courier booking was cancelled when a dispatched order is
@@ -1770,6 +1832,12 @@ model Dispatch {
   // Tracking / status / webhooks resolve the set from THIS record.
   credentialSetId String?
   credentialSet   CourierCredentialSet? @relation(fields: [credentialSetId], references: [id], onDelete: SetNull)
+  // Multiple Courier Accounts: Store/Shop ID actually used for this
+  // booking (Pathao/Carrybee store_id, RedX pickup_store_id; NULL for
+  // Steadfast / when none was sent). The channel assignment's separate
+  // ID when set, else the account default. Settlement is per account:
+  // credentialSetId tags the booking account.
+  courierStoreShopId String?
   lastSyncedAt    DateTime?
   handedOverAt    DateTime?
   pickedUpAt      DateTime?
@@ -2603,6 +2671,7 @@ model LandingPage {
   sections     Json?     @default("[]")
   customHtml   String?   @db.Text
   customCss    String?   @db.Text
+  customJs     String?   @db.Text
   productIds   Json?     @default("[]")
   comboIds     Json?     @default("[]")
   trackingJson Json?     @default("{}")
@@ -4230,6 +4299,7 @@ model MarketingCampaign {
   orderAttributions OrderAttribution[]
   allocations       MarketingCostAllocation[]
   sessions          MarketingSession[]
+  productAssignments MarketingProductAssignment[]
 
   @@index([adAccountId])
   @@index([status])
@@ -4259,6 +4329,7 @@ model MarketingAdSet {
   ads               MarketingAd[]
   insights          MarketingAdSetInsight[]
   orderAttributions OrderAttribution[]
+  productAssignments MarketingProductAssignment[]
 
   @@index([campaignId])
   @@index([providerAdSetId])
@@ -4284,9 +4355,39 @@ model MarketingAd {
   insights          MarketingAdInsight[]
   orderAttributions OrderAttribution[]
   sessions          MarketingSession[]
+  productAssignments MarketingProductAssignment[]
 
   @@index([adSetId])
   @@index([providerAdId])
+}
+
+// Marketing product assignment at campaign / ad-set / ad level
+// (Boss 2026-12-09, ported Phase 4 WS-B). Exactly one entity FK is
+// set, matching `level` (DB CHECK in the migration). productId has
+// no FK relation — same as multi-tenant (products are looked up by
+// id; assignment rows cascade from the marketing entity side).
+model MarketingProductAssignment {
+  id         String   @id @default(uuid())
+  level      String // campaign | adset | ad
+  campaignId String?
+  adSetId    String?
+  adId       String?
+  productId  String
+  source     String   @default("manual") // manual | auto
+  confidence Decimal? @db.Decimal(4, 3) // auto-detect confidence 0..1
+  createdBy  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  campaign MarketingCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  adSet    MarketingAdSet?    @relation(fields: [adSetId], references: [id], onDelete: Cascade)
+  ad       MarketingAd?       @relation(fields: [adId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, productId])
+  @@unique([adSetId, productId])
+  @@unique([adId, productId])
+  @@index([productId])
+  @@index([level])
 }
 
 // ---- Insight snapshots (immutable daily snapshots; unique per object+date) ----
@@ -5244,6 +5345,13 @@ model CourierSettlementInvoice {
   displayId   String   @unique
   courier     String
   provider    String?
+  // Multiple Courier Accounts: the credential account this invoice
+  // settles, derived at import when every matched row's dispatch agrees
+  // on one account. Null = legacy/default account, mixed-account file,
+  // or unknown — never guessed. Row-level credentialSetId is the
+  // precise dimension; this is the invoice-level summary/filter.
+  credentialSetId String?
+  credentialSet   CourierCredentialSet? @relation(fields: [credentialSetId], references: [id], onDelete: SetNull)
   invoiceNo   String?
   invoiceDate DateTime
   rowCount    Int      @default(0)
@@ -5322,6 +5430,12 @@ model CourierSettlementRow {
   consignmentId String?
   orderId       String?
   dispatchId    String?
+  // Multiple Courier Accounts: account that booked the matched dispatch
+  // (Dispatch.credentialSetId at match time). Null = legacy/default
+  // account or no dispatch match — backward compatible with all
+  // pre-multi-account rows.
+  credentialSetId String?
+  credentialSet   CourierCredentialSet? @relation(fields: [credentialSetId], references: [id], onDelete: SetNull)
   identifier    String?
 
   // Declared (provider) values, plus the effective value after adjustments (§9 ④).
@@ -5373,6 +5487,7 @@ model CourierSettlementRow {
   // reconciliation queue group-by (invoiceId + matchMethod).
   @@index([rowClass, supersededByRowId])
   @@index([invoiceId, matchMethod])
+  @@index([credentialSetId])
   // Previous-settlement lookup scans superseded rows by supersededAt.
   @@index([supersededAt])
 }

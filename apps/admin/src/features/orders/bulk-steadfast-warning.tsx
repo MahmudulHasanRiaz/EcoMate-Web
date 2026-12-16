@@ -5,16 +5,17 @@ export function BulkSteadfastDefaultWarning({
   courier: string
   setCount: number
 }) {
-  // MEDIUM bulk-silent: the bulk dispatch path resolves ONE Steadfast
-  // profile upfront (the default account) and ignores per-order overrides —
-  // warn visibly when >1 sets exist so staff never book silently.
+  // Multiple Courier Accounts: bulk dispatch groups orders by their
+  // channel-resolved account (assignment -> default -> legacy); there is
+  // no account picker at send. Note it visibly when >1 accounts exist so
+  // staff know bookings may split across accounts.
   if (courier !== 'steadfast' || setCount <= 1) return null
   return (
     <p
       role='note'
       className='basis-full w-full text-center text-[11px] text-amber-600 dark:text-amber-400'
     >
-      Bulk books with the default Steadfast account
+      Bulk books each order with its channel-assigned Steadfast account (default if unassigned)
     </p>
   )
 }

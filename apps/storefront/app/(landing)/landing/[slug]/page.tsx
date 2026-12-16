@@ -17,6 +17,7 @@ interface LandingData {
   sections: any[];
   customHtml: string | null;
   customCss: string | null;
+  customJs: string | null;
   productIds: string[];
   comboIds: string[];
   trackingJson: Record<string, any>;
@@ -139,8 +140,11 @@ export default async function LandingPage(props: {
         <LandingCustomRenderer
           html={page.customHtml || ""}
           css={page.customCss || ""}
+          js={page.customJs || ""}
           products={products}
+          productIds={page.productIds || []}
           currency={storefrontConfig?.currency?.code || "BDT"}
+          title={page.title}
         />
       )}
     </>

@@ -98,7 +98,7 @@ export const sidebarData: SidebarData = {
           items: [{ title: 'Campaigns', url: '/op/campaigns', icon: Megaphone }],
         }, 'Growth', 'violet'),
         inSection({
-          title: 'Marketing Attribution', icon: Target, feature: 'marketing_attribution',
+          title: 'Marketing Attribution', icon: Target, feature: 'marketing_attribution', permissions: ['view_marketing', 'manage_marketing'],
           items: [
             { title: 'Dashboard', url: '/op/marketing', icon: LayoutDashboard },
             { title: 'Connections', url: '/op/marketing/connections', icon: Plug },

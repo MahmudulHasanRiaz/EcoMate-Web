@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Globe, GlobeOff, Trash2, Pencil, ExternalLink, Code, Layout, Search, X, Copy, Eye, EyeOff, ChevronUp, ChevronDown, ImagePlus } from 'lucide-react'
+import { Plus, Globe, GlobeOff, Trash2, Pencil, ExternalLink, Code, Layout, Search, X, Copy, Eye, EyeOff, ChevronUp, ChevronDown, ImagePlus, Lock } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { useLicenseStore } from '@/stores/license-store'
 import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -20,7 +22,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { landingPagesApi, type LandingPage } from './api'
 import { AI_INSTRUCTION_SECTIONS, buildAiInstructions } from './ai-instructions'
-import { buildPreviewUrl, buildSavePayload, buildStorefrontPageUrl, getLandingPageStatus } from './helpers'
+import {
+  buildClonePayload, buildCustomPreviewDocument, buildPreviewUrl, buildSavePayload,
+  buildStorefrontPageUrl, computeCustomPreviewScale, CUSTOM_PREVIEW_SANDBOX,
+  CUSTOM_PREVIEW_VIEWPORTS, extractApiErrorMessage, getLandingPageStatus,
+  isCustomCodeEmpty, type CustomPreviewDevice,
+} from './helpers'
 import { apiClient } from '@/lib/api-client'
 import { PageInfo } from '@/components/page-info'
 
@@ -31,7 +38,99 @@ type PickerTarget =
   | { kind: 'poster'; sectionIndex: number }
   | { kind: 'review-image'; sectionIndex: number; itemIndex: number }
 
+
+export type CustomCodeTab = 'html' | 'css' | 'js' | 'preview'
+
+/**
+ * Sandboxed live preview of the custom code. sandbox="allow-scripts"
+ * ONLY (see CUSTOM_PREVIEW_SANDBOX): the srcDoc document runs with an
+ * opaque origin, so previewed HTML/CSS/JS has zero access to the admin
+ * session, cookies, storage or parent DOM, and cannot navigate the tab,
+ * open popups, submit forms or show modals.
+ */
+export function CustomPreviewFrame({ doc, device, nonce }: { doc: string; device: CustomPreviewDevice; nonce: number }) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [containerWidth, setContainerWidth] = useState(0)
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    const measure = () => setContainerWidth(el.clientWidth)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const viewport = CUSTOM_PREVIEW_VIEWPORTS[device]
+  const scale = computeCustomPreviewScale(containerWidth, device)
+  return (
+    <div ref={wrapRef} className='w-full'>
+      <div
+        className='mx-auto overflow-hidden rounded-[4px] border bg-white'
+        style={{ width: Math.floor(viewport.width * scale), height: Math.floor(viewport.height * scale) }}
+      >
+        <iframe
+          key={nonce}
+          title='Custom code preview'
+          sandbox={CUSTOM_PREVIEW_SANDBOX}
+          srcDoc={doc}
+          referrerPolicy='no-referrer'
+          style={{
+            width: viewport.width,
+            height: viewport.height,
+            border: 0,
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+          }}
+        />
+      </div>
+      <p className='pt-1 text-center text-[11px] text-muted-foreground'>
+        {device === 'desktop' ? 'Desktop' : 'Mobile'} · {viewport.width}px{scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}
+      </p>
+    </div>
+  )
+}
+
+/** Code textarea: Tab inserts two spaces instead of leaving the field. */
+export function CodeEditorTextarea({ value, onChange, placeholder, label }: {
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+  label: string
+}) {
+  return (
+    <Textarea
+      aria-label={label}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      onKeyDown={e => {
+        if (e.key !== 'Tab' || e.shiftKey) return
+        e.preventDefault()
+        const el = e.currentTarget
+        const { selectionStart, selectionEnd } = el
+        onChange(value.slice(0, selectionStart) + '  ' + value.slice(selectionEnd))
+        requestAnimationFrame(() => el.setSelectionRange(selectionStart + 2, selectionStart + 2))
+      }}
+      placeholder={placeholder}
+      spellCheck={false}
+      autoCapitalize='none'
+      autoCorrect='off'
+      wrap='off'
+      className='field-sizing-fixed h-[50dvh] resize-none overflow-auto whitespace-pre rounded-[4px] font-mono text-xs leading-relaxed'
+    />
+  )
+}
+
+const codeStats = (v: string) =>
+  `${v ? v.split('\n').length : 0} lines · ${(new TextEncoder().encode(v).length / 1024).toFixed(1)} KB`
+
 export function LandingPages() {
+  // Custom-code micro (admin_landing_custom_code): locked+upgrade when
+  // unlicensed, never hidden; while the licence loads, treat as
+  // unlocked (no locked flash) — the backend re-checks on save/publish/
+  // serve. Legacy licences are grandfathered (defaultOpen).
+  const licenseLoaded = useLicenseStore((s) => s.loaded)
+  const hasFeature = useLicenseStore((s) => s.hasFeature)
+  const canUseCustomCode = !licenseLoaded || hasFeature('admin_landing_custom_code')
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
   const [editRow, setEditRow] = useState<LandingPage | null>(null)
@@ -49,6 +148,11 @@ export function LandingPages() {
   const [sections, setSections] = useState<any[]>([])
   const [customHtml, setCustomHtml] = useState('')
   const [customCss, setCustomCss] = useState('')
+  const [customJs, setCustomJs] = useState('')
+  const [codeTab, setCodeTab] = useState<CustomCodeTab>('html')
+  const [previewDevice, setPreviewDevice] = useState<CustomPreviewDevice>('desktop')
+  const [previewDoc, setPreviewDoc] = useState('')
+  const [previewNonce, setPreviewNonce] = useState(0)
   const [selectedProducts, setSelectedProducts] = useState<{ id: string; name: string }[]>([])
   const [productSearch, setProductSearch] = useState('')
   const [productResults, setProductResults] = useState<any[]>([])
@@ -72,19 +176,19 @@ export function LandingPages() {
   const createMut = useMutation({
     mutationFn: landingPagesApi.create,
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['landing-pages'] }); setFormOpen(false); reset(); toast.success('Landing page created'); setHasUnsaved(false); },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Error'),
+    onError: (e: any) => toast.error(extractApiErrorMessage(e)),
   })
 
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => landingPagesApi.update(id, data),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['landing-pages'] }); toast.success('Saved'); setHasUnsaved(false); },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Error'),
+    onError: (e: any) => toast.error(extractApiErrorMessage(e)),
   })
 
   const deleteMut = useMutation({
     mutationFn: landingPagesApi.delete,
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['landing-pages'] }); setDeleteTarget(null); toast.success('Deleted'); },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Error'),
+    onError: (e: any) => toast.error(extractApiErrorMessage(e)),
   })
 
   const publishMut = useMutation({
@@ -98,20 +202,9 @@ export function LandingPages() {
   })
 
   const cloneMut = useMutation({
-    mutationFn: (row: LandingPage) => landingPagesApi.create({
-      title: `Copy of ${row.title}`,
-      slug: `${row.slug}-copy-${Date.now()}`.slice(0, 60),
-      pageType: row.pageType,
-      templateId: row.templateId,
-      sections: row.sections,
-      customHtml: row.customHtml,
-      customCss: row.customCss,
-      productIds: Array.isArray(row.productIds) ? row.productIds : [],
-      // comboIds intentionally NOT cloned/sent: combos render nowhere
-      // (audit §3.3); existing rows keep their stored value untouched.
-    }),
+    mutationFn: (row: LandingPage) => landingPagesApi.create(buildClonePayload(row)),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['landing-pages'] }); toast.success('Duplicated'); },
-    onError: (e: any) => toast.error(e.response?.data?.message || 'Error'),
+    onError: (e: any) => toast.error(extractApiErrorMessage(e)),
   })
 
   const isPending = createMut.isPending || updateMut.isPending
@@ -121,7 +214,7 @@ export function LandingPages() {
 
   const reset = () => {
     setTitle(''); setSlug(''); setPageType('template'); setTemplateId('clothing'); setSections([])
-    setCustomHtml(''); setCustomCss(''); setPrimaryColor('#3730a3'); setSelectedProducts([]); setTab('general'); setEditRow(null); setHasUnsaved(false)
+    setCustomHtml(''); setCustomCss(''); setCustomJs(''); setCodeTab('html'); setPrimaryColor('#3730a3'); setSelectedProducts([]); setTab('general'); setEditRow(null); setHasUnsaved(false)
   }
 
   const openEdit = (row: LandingPage) => {
@@ -131,6 +224,8 @@ export function LandingPages() {
     setSections(row.sections || [])
     setCustomHtml(row.customHtml || '')
     setCustomCss(row.customCss || '')
+    setCustomJs(row.customJs || '')
+    setCodeTab('html')
     setPrimaryColor(row.trackingJson?.primaryColor || '#3730a3')
     // Resolve product names from IDs
     const pIds = Array.isArray(row.productIds) ? row.productIds : []
@@ -157,9 +252,10 @@ export function LandingPages() {
   const handleSave = () => {
     if (!title || !slug) { toast.error('Title and slug are required'); return }
     if (!/^[a-z0-9-]+$/.test(slug)) { toast.error('Slug must be lowercase alphanumeric with dashes only'); return }
-    if (pageType === 'custom' && !customHtml.trim()) { toast.error('Custom HTML is empty. Paste your code or switch to Template mode.'); return }
+    if (pageType === 'custom' && !canUseCustomCode) { toast.error('Custom code is not included in your plan. Switch to Template to save; stored code is kept.'); return }
+    if (pageType === 'custom' && isCustomCodeEmpty(customHtml, customCss, customJs)) { toast.error('Custom code is empty. Paste your code or switch to Template mode.'); return }
     const payload = buildSavePayload({
-      title, slug, pageType, templateId, sections, customHtml, customCss,
+      title, slug, pageType, templateId, sections, customHtml, customCss, customJs,
       productIds: selectedProducts.map(p => p.id),
       primaryColor,
       existingTrackingJson: editRow?.trackingJson,
@@ -170,6 +266,17 @@ export function LandingPages() {
       createMut.mutate(payload)
     }
   }
+
+  // Sandboxed preview: rebuild the srcDoc document 500ms after typing
+  // stops, so the iframe (and its JS) does not reload on every keystroke.
+  useEffect(() => {
+    if (!formOpen || pageType !== 'custom') return
+    const t = setTimeout(
+      () => setPreviewDoc(buildCustomPreviewDocument({ customHtml, customCss, customJs, title })),
+      500,
+    )
+    return () => clearTimeout(t)
+  }, [formOpen, pageType, customHtml, customCss, customJs, title])
 
   // Product search with debounce
   useEffect(() => {
@@ -716,20 +823,32 @@ export function LandingPages() {
                       </div>
                     </button>
                     <button
-                      onClick={() => setPageType('custom')}
+                      disabled={!canUseCustomCode}
+                      onClick={() => { if (canUseCustomCode) { setPageType('custom'); markDirty() } }}
                       className={`flex-1 flex items-center gap-2 rounded-lg border-2 p-3 text-sm transition-colors ${
                         pageType === 'custom' ? 'border-primary bg-primary/5' : 'border-border hover:border-muted-foreground'
-                      }`}
+                      } ${!canUseCustomCode ? 'cursor-not-allowed opacity-60' : ''}`}
                     >
-                      <Code className='h-5 w-5' />
+                      {canUseCustomCode ? <Code className='h-5 w-5' /> : <Lock className='h-5 w-5' />}
                       <div className='text-left'>
-                        <p className='font-medium'>Custom Code</p>
-                        <p className='text-xs text-muted-foreground'>Full HTML control</p>
+                        <p className='font-medium'>Custom Code{!canUseCustomCode ? ' (locked)' : ''}</p>
+                        <p className='text-xs text-muted-foreground'>Full HTML, CSS &amp; JavaScript</p>
                       </div>
                     </button>
                   </div>
                 </div>
 
+                {!canUseCustomCode && (
+                  <p className='flex items-center gap-2 text-xs text-muted-foreground'>
+                    <Lock className='h-3.5 w-3.5 shrink-0' />
+                    Custom code is not included in your plan.
+                    <Badge variant='secondary'>Not in your plan</Badge>
+                    <Button asChild size='sm' variant='outline' className='rounded-[4px]'>
+                      <Link to='/license-denied' search={{ feature: 'admin_landing_custom_code' } as any}>Upgrade</Link>
+                    </Button>
+                    {pageType === 'custom' ? 'Switch to Template to save; stored code is kept.' : ''}
+                  </p>
+                )}
                 {pageType === 'template' && (
                   <div className='space-y-1.5'>
                     <Label>Template</Label>
@@ -818,12 +937,27 @@ export function LandingPages() {
                       </div>
                     )}
                   </div>
+                ) : !canUseCustomCode ? (
+                  <div className='flex items-center justify-between gap-4 rounded-[4px] border p-4'>
+                    <div className='flex min-w-0 items-center gap-2 font-medium'>
+                      <Lock className='h-4 w-4 shrink-0 text-muted-foreground' />
+                      Custom Code
+                      <Badge variant='secondary'>Not in your plan</Badge>
+                    </div>
+                    <Button asChild size='sm' className='rounded-[4px]'>
+                      <Link to='/license-denied' search={{ feature: 'admin_landing_custom_code' } as any}>Upgrade</Link>
+                    </Button>
+                  </div>
                 ) : (
-                  <div className='space-y-4'>
-                    <div className='flex items-center justify-between'>
-                      <div>
-                        <p className='text-sm font-medium'>Custom HTML</p>
-                        <p className='text-xs text-muted-foreground'>HTML fragment only — no JavaScript. Checkout and tracking are provided by the platform.</p>
+                  <div className='space-y-3'>
+                    <div className='flex flex-wrap items-center justify-between gap-2'>
+                      <div className='flex items-center gap-1' role='tablist' aria-label='Custom code fields'>
+                        {(['html', 'css', 'js', 'preview'] as CustomCodeTab[]).map(t => (
+                          <Button key={t} type='button' size='sm' variant={codeTab === t ? 'default' : 'outline'}
+                            className='rounded-[4px]' onClick={() => setCodeTab(t)}>
+                            {t === 'html' ? 'HTML' : t === 'css' ? 'CSS' : t === 'js' ? 'JavaScript' : 'Preview'}
+                          </Button>
+                        ))}
                       </div>
                       <div className='flex items-center gap-2'>
                         <Button variant='outline' size='sm' onClick={() => {
@@ -835,24 +969,41 @@ export function LandingPages() {
                         <PromptReferenceModal />
                       </div>
                     </div>
-                    <Textarea
-                      value={customHtml}
-                      onChange={e => setCustomHtml(e.target.value)}
-                      rows={24}
-                      placeholder='<div id="ecomate-checkout-mount"></div>'
-                      className='font-mono text-xs leading-relaxed'
-                    />
-                    <div className='space-y-1.5'>
-                      <Label>Custom CSS</Label>
-                      <p className='text-xs text-muted-foreground'>Plain CSS only — no Tailwind classes, no @import. Scoped to your page automatically.</p>
-                      <Textarea
-                        value={customCss}
-                        onChange={e => { setCustomCss(e.target.value); markDirty(); }}
-                        rows={10}
-                        placeholder={'.hero {\n  padding: 2rem;\n}'}
-                        className='font-mono text-xs leading-relaxed'
-                      />
-                    </div>
+                    <p className='text-xs text-muted-foreground'>
+                      {codeTab === 'preview'
+                        ? 'Sandboxed preview — same isolation and CSP as the published page. Checkout is platform-rendered live.'
+                        : `${codeTab === 'html' ? `HTML · ${codeStats(customHtml)}` : codeTab === 'css' ? `CSS · ${codeStats(customCss)}` : `JavaScript · ${codeStats(customJs)}`} · Full freedom: any HTML, CSS and JS.`}
+                    </p>
+                    {codeTab === 'html' && (
+                      <CodeEditorTextarea label='Custom HTML' value={customHtml}
+                        onChange={v => { setCustomHtml(v); markDirty() }}
+                        placeholder={'<div id="ecomate-checkout-mount"></div>'} />
+                    )}
+                    {codeTab === 'css' && (
+                      <CodeEditorTextarea label='Custom CSS' value={customCss}
+                        onChange={v => { setCustomCss(v); markDirty() }}
+                        placeholder={'.hero {\n  padding: 2rem;\n}'} />
+                    )}
+                    {codeTab === 'js' && (
+                      <CodeEditorTextarea label='Custom JavaScript' value={customJs}
+                        onChange={v => { setCustomJs(v); markDirty() }}
+                        placeholder={'// Runs after the HTML, inside the sandboxed page\nconsole.log("hello")'} />
+                    )}
+                    {codeTab === 'preview' && (
+                      <div className='space-y-2'>
+                        <div className='flex items-center gap-1'>
+                          {(['desktop', 'mobile'] as CustomPreviewDevice[]).map(d => (
+                            <Button key={d} type='button' size='sm' variant={previewDevice === d ? 'default' : 'outline'}
+                              className='rounded-[4px]' onClick={() => setPreviewDevice(d)}>
+                              {d === 'desktop' ? 'Desktop' : 'Mobile'}
+                            </Button>
+                          ))}
+                          <Button type='button' size='sm' variant='outline' className='rounded-[4px]'
+                            onClick={() => setPreviewNonce(n => n + 1)}>Reload</Button>
+                        </div>
+                        <CustomPreviewFrame doc={previewDoc} device={previewDevice} nonce={previewNonce} />
+                      </div>
+                    )}
                   </div>
                 )}
               </TabsContent>

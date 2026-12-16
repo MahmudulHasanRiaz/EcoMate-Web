@@ -2,10 +2,12 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { toast } from 'sonner'
-import { Upload, Trash2, Copy, Check, ImageIcon, Film, X, Search, Link2, ExternalLink, RefreshCw } from 'lucide-react'
+import { Upload, Trash2, Copy, Check, ImageIcon, Film, X, Search, Link2, ExternalLink, RefreshCw, Folder, FolderPlus, ChevronRight, Lock } from 'lucide-react'
 import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { SafeImage } from '@/components/safe-image'
 import { mediaApi, uploadApi, mediaUrl, type MediaResponse } from './api'
+import { folderChildren, folderCrumbs, folderError, normalizeFolderPath } from './folders'
+import { useLicenseStore } from '@/stores/license-store'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -40,6 +42,11 @@ export function Media() {
   const [lastClickedIndex, setLastClickedIndex] = useState<number | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
   const [pending, setPending] = useState<PendingUpload[]>([])
+  // Folders micro (M16): locked clients keep the flat library —
+  // no folder query, no folder param, locked+upgrade note only.
+  const foldersOpen = useLicenseStore((s) => s.hasFeature('admin_media_folders'))
+  const [folder, setFolder] = useState('')
+  const [newFolderName, setNewFolderName] = useState('')
   const dropRef = useRef<HTMLDivElement | null>(null)
   const masterRef = useRef<HTMLInputElement>(null)
   const fileInputId = useRef(`media-input-${Math.random().toString(36).slice(2)}`)
@@ -67,9 +74,63 @@ export function Media() {
   }, [])
 
   const { data, isLoading } = useQuery({
-    queryKey: ['media', page, search, typeFilter, attachFilter],
-    queryFn: () => mediaApi.list({ page, perPage: 48, search: search || undefined, type: typeFilter || undefined, attached: attachFilter || undefined }).then(r => r.data),
+    queryKey: ['media', page, search, typeFilter, attachFilter, foldersOpen ? folder : ''],
+    queryFn: () => mediaApi.list({ page, perPage: 48, search: search || undefined, type: typeFilter || undefined, attached: attachFilter || undefined, folder: foldersOpen ? folder : undefined }).then(r => r.data),
   })
+
+  const { data: folderData } = useQuery({
+    queryKey: ['media', 'folders'],
+    queryFn: () => mediaApi.folders().then(r => r.data),
+    enabled: foldersOpen,
+  })
+  const folderNodes = folderData?.folders ?? []
+  const childFolders = folderChildren(folderNodes, folder)
+  const currentFolderNode = folderNodes.find((f) => f.path === folder)
+
+  const folderErr = (err: unknown) => {
+    const message =
+      (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
+      (err as Error)?.message
+    toast.error(message || 'Folder operation failed')
+  }
+  const createFolderMut = useMutation({
+    mutationFn: (path: string) => mediaApi.createFolder(path),
+    onSuccess: (d) => {
+      queryClient.invalidateQueries({ queryKey: ['media'] })
+      setNewFolderName('')
+      setFolder(d.data.path)
+      setPage(1)
+    },
+    onError: folderErr,
+  })
+  const renameFolderMut = useMutation({
+    mutationFn: ({ from, to }: { from: string; to: string }) => mediaApi.renameFolder(from, to),
+    onSuccess: (d) => {
+      queryClient.invalidateQueries({ queryKey: ['media'] })
+      setFolder(d.data.path)
+    },
+    onError: folderErr,
+  })
+  const deleteFolderMut = useMutation({
+    mutationFn: (path: string) => mediaApi.deleteFolder(path),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['media'] })
+      setFolder('')
+      setPage(1)
+    },
+    onError: folderErr,
+  })
+  const moveMut = useMutation({
+    mutationFn: ({ id, target }: { id: string; target: string }) => mediaApi.move(id, target),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['media'] }),
+    onError: folderErr,
+  })
+  const goToFolder = (next: string) => { setFolder(next); setPage(1); setSelectedIds(new Set()); setLastClickedIndex(null) }
+  const submitCreateFolder = () => {
+    const path = normalizeFolderPath(folder ? `${folder}/${newFolderName.trim()}` : newFolderName.trim())
+    if (!path) { toast.error(folderError(newFolderName) || 'Invalid folder name'); return }
+    createFolderMut.mutate(path)
+  }
 
   // Fall back to the viewport for the very first paint so a container that is
   // measured only after the effect runs never renders at 2 columns by default.
@@ -159,7 +220,7 @@ export function Media() {
         files.map(async (file, i) => {
           const entry = entries[i]
           try {
-            await uploadApi.file(file)
+            await uploadApi.file(file, foldersOpen && folder ? { folder } : undefined)
             setPending((prev) =>
               prev.map((p) => (p.id === entry.id ? { ...p, status: 'done' } : p)),
             )
@@ -180,7 +241,7 @@ export function Media() {
         setPending((prev) => prev.filter((p) => p.status === 'uploading' || p.status === 'error'))
       }, 5000)
     },
-    [queryClient],
+    [queryClient, foldersOpen, folder],
   )
 
   const handleInputChange = useCallback(
@@ -266,7 +327,7 @@ export function Media() {
     if (!url) return
     setUrlBusy(true)
     try {
-      await uploadApi.fromUrl(url)
+      await uploadApi.fromUrl(url, foldersOpen && folder ? { folder } : undefined)
       toast.success('Imported to library')
       setUrlInput('')
       queryClient.invalidateQueries({ queryKey: ['media'] })
@@ -373,6 +434,85 @@ export function Media() {
             </label>
           </div>
         </div>
+
+        {foldersOpen ? (
+          <div className='flex flex-col gap-2'>
+            <div className='flex items-center gap-1 text-sm overflow-x-auto pb-1 scrollbar-thin'>
+              <Button variant={folder === '' ? 'default' : 'ghost'} size='sm' className='h-7 text-xs shrink-0' onClick={() => goToFolder('')}>
+                <Folder className='h-3.5 w-3.5 mr-1' /> Library
+                {folderData ? ` (${folderData.rootFileCount})` : ''}
+              </Button>
+              {folderCrumbs(folder).map((crumb) => (
+                <span key={crumb.path} className='flex items-center gap-1 shrink-0'>
+                  <ChevronRight className='h-3.5 w-3.5 text-muted-foreground' />
+                  <Button variant={folder === crumb.path ? 'default' : 'ghost'} size='sm' className='h-7 text-xs' onClick={() => goToFolder(crumb.path)}>
+                    {crumb.label}
+                  </Button>
+                </span>
+              ))}
+              <span className='flex items-center gap-1 ml-auto shrink-0'>
+                <Input
+                  placeholder='New folder...'
+                  value={newFolderName}
+                  onChange={(e) => setNewFolderName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') submitCreateFolder() }}
+                  className='h-7 text-xs w-32'
+                />
+                <Button variant='outline' size='sm' className='h-7 text-xs' onClick={submitCreateFolder} disabled={!newFolderName.trim() || createFolderMut.isPending}>
+                  <FolderPlus className='h-3.5 w-3.5 mr-1' /> New
+                </Button>
+                {currentFolderNode && !currentFolderNode.builtin && (
+                  <>
+                    <Button variant='ghost' size='sm' className='h-7 text-xs' disabled={renameFolderMut.isPending} onClick={() => {
+                      const name = window.prompt('Rename folder', currentFolderNode.name)
+                      if (!name?.trim()) return
+                      const parent = currentFolderNode.parent
+                      const to = normalizeFolderPath(parent ? `${parent}/${name.trim()}` : name.trim())
+                      if (!to) { toast.error(folderError(name) || 'Invalid folder name'); return }
+                      renameFolderMut.mutate({ from: folder, to })
+                    }}>Rename</Button>
+                    <Button variant='ghost' size='sm' className='h-7 text-xs text-destructive' disabled={deleteFolderMut.isPending} onClick={() => deleteFolderMut.mutate(folder)}>Delete folder</Button>
+                  </>
+                )}
+              </span>
+            </div>
+            {childFolders.length > 0 && (
+              <div className='flex flex-wrap gap-1.5'>
+                {childFolders.map((f) => (
+                  <Button key={f.path} variant='outline' size='sm' className='h-8 text-xs' onClick={() => goToFolder(f.path)}>
+                    <Folder className='h-3.5 w-3.5 mr-1' /> {f.name}
+                    <span className='text-muted-foreground ml-1'>{f.totalCount}</span>
+                  </Button>
+                ))}
+              </div>
+            )}
+            {selectedIds.size > 0 && folderNodes.length > 0 && (
+              <div className='flex items-center gap-2 text-xs'>
+                <span className='text-muted-foreground'>Move {selectedIds.size} selected to:</span>
+                <select
+                  className='h-7 rounded-md border bg-background px-2 text-xs'
+                  defaultValue=''
+                  onChange={(e) => {
+                    const target = e.target.value
+                    selectedIds.forEach((id) => moveMut.mutate({ id, target }))
+                    e.target.value = ''
+                  }}
+                >
+                  <option value='' disabled>Choose folder</option>
+                  <option value=''>Library root</option>
+                  {folderNodes.map((f) => (
+                    <option key={f.path} value={f.path}>{f.path}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className='flex items-center gap-2 text-xs text-muted-foreground'>
+            <Lock className='h-3.5 w-3.5' />
+            <span>Media folders are not included in your plan. <Link to='/mon/settings/license' className='underline'>Upgrade</Link> to organise files into folders.</span>
+          </div>
+        )}
 
         {selectedIds.size > 0 && (
           <div className='flex items-center justify-between bg-primary/5 rounded-lg border px-3 sm:px-4 py-2 sm:py-2.5'>

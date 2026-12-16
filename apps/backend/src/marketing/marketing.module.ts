@@ -14,6 +14,17 @@ import { MarketingSnapshotService } from './marketing-snapshot.service';
 import { MarketingPaymentService } from './marketing-payment.service';
 import { MetaGraphService } from './meta-graph.service';
 import { MetaProviderAdapter } from './meta-provider.adapter';
+import { GoogleProviderAdapter } from './google-provider.adapter';
+import { TikTokProviderAdapter } from './tiktok-provider.adapter';
+import {
+  MarketingOAuthAdminController,
+  MarketingOAuthAppsController,
+  MarketingOAuthController,
+} from './oauth/marketing-oauth.controller';
+import { MarketingOAuthService } from './oauth/marketing-oauth.service';
+import { MarketingOAuthAppsService } from './oauth/marketing-oauth-apps.service';
+import { MarketingEntitiesController } from './marketing-entities.controller';
+import { MarketingEntitiesService } from './marketing-entities.service';
 import { ProviderAdapterFactory } from './provider-factory';
 import { AdProviderAdapter, AD_PROVIDER_ADAPTER } from './ad-provider.adapter';
 import { MarketingSyncProcessor, enqueueMarketingSync } from './marketing-sync.processor';
@@ -45,6 +56,10 @@ import { Queue } from 'bullmq';
     MarketingCaptureController,
     MarketingWebhooksController,
     MarketingPaymentController,
+    MarketingOAuthController,
+    MarketingOAuthAdminController,
+    MarketingOAuthAppsController,
+    MarketingEntitiesController,
   ],
   providers: [
     MarketingPlatformsService,
@@ -59,6 +74,11 @@ import { Queue } from 'bullmq';
     MarketingPaymentService,
     MetaGraphService,
     MetaProviderAdapter,
+    GoogleProviderAdapter,
+    TikTokProviderAdapter,
+    MarketingOAuthService,
+    MarketingOAuthAppsService,
+    MarketingEntitiesService,
     { provide: AD_PROVIDER_ADAPTER, useClass: MetaProviderAdapter },
     ProviderAdapterFactory,
     EncryptionService,

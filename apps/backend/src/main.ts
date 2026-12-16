@@ -77,7 +77,14 @@ async function bootstrap() {
 
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ trustProxy: true }),
+    new FastifyAdapter({
+      trustProxy: true,
+      // Landing custom-code caps sum to ~912 KB of stored code
+      // (html/css/js/sections); JSON escaping can push a max-size
+      // save past Fastify's 1 MiB default and 413 before the
+      // validator's named 400. 2 MiB keeps the validator in charge.
+      bodyLimit: 2 * 1024 * 1024,
+    }),
     { bufferLogs: true },
   );
   // Structured pino logging for all Nest Logger call sites.

@@ -5,9 +5,14 @@ import {
   IsNumber,
   IsDateString,
   IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
   ValidateNested,
   Min,
   MaxLength,
+  IsIn,
+  IsUUID,
+  IsBoolean,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -358,4 +363,163 @@ export class ReconcilePaymentDto {
   @IsNumber()
   @Min(0)
   processingFee?: number;
+}
+export class SelectAdAccountsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(250)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  providerAccountIds: string[];
+}
+
+export class SetEntityStatusDto {
+  @IsIn(['ACTIVE', 'PAUSED'])
+  status: 'ACTIVE' | 'PAUSED';
+}
+
+export class AssignProductsDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  productIds: string[];
+}
+
+/** Admin OAuth start contract: POST /marketing/connections/oauth/:platform/start */
+export class StartMarketingOAuthDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  returnTo?: string;
+
+  @IsOptional()
+  @IsUUID()
+  reconnectConnectionId?: string;
+}
+
+/** Admin OAuth picker completion: pendingId is the callback-created connection id. */
+export class CompleteMarketingOAuthDto {
+  @IsUUID()
+  pendingId: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(250)
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  accountIds: string[];
+}
+
+/** Singular product assignment (admin cell): null clears the assignment. */
+export class AssignSingleProductDto {
+  @IsOptional()
+  @IsUUID()
+  productId?: string | null;
+}
+
+/**
+ * BYO ad-app credentials (Boss Q-C3). Secret fields are write-only:
+ * omitted/'' keeps the stored secret, explicit null clears it.
+ * @IsOptional() in class-validator skips both null and undefined, so
+ * the null-clear contract survives validation.
+ */
+export class MetaMarketingAppDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  appId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  appSecret?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  configId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  graphVersion?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  webhookVerifyToken?: string | null;
+}
+
+export class GoogleMarketingAppDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  clientId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  clientSecret?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  developerToken?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  loginCustomerId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  apiVersion?: string | null;
+}
+
+export class TikTokMarketingAppDto {
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  appId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  secret?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  authUrl?: string | null;
+}
+
+export class UpdateMarketingOAuthAppsDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => MetaMarketingAppDto)
+  facebook?: MetaMarketingAppDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GoogleMarketingAppDto)
+  google_ads?: GoogleMarketingAppDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => TikTokMarketingAppDto)
+  tiktok?: TikTokMarketingAppDto;
 }

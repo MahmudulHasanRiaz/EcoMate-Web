@@ -27,7 +27,6 @@ import {
 } from '@/features/orders/components/others-info-icon-button'
 
 import { CourierCustomerHistoryCard } from '@/features/orders/courier-customer-history-card'
-import { SteadfastSetPicker } from '@/features/dispatch/steadfast-set-picker'
 import { CodMismatchBanner } from '@/features/orders/components/cod-mismatch-banner'
 import { PaymentLedgerCard } from '@/features/orders/components/payment-ledger-card'
 import { CustomizationInput, CustomizationSummary } from '@/features/orders/components/customization-input'
@@ -355,7 +354,6 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
   const [showDispatchDialog, setShowDispatchDialog] = useState(false)
   const [dispatchCourier, setDispatchCourier] = useState('')
   // Task 8: steadfast order-level account override (picker shows iff >1 set).
-  const [dispatchSetId, setDispatchSetId] = useState('')
 
   // ── RTN (return order, historic display only) ──────────────────────
   // HIGH §2: staff creation moved to the unified Plus-menu flow. This query
@@ -565,7 +563,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
   })
 
   const dispatchMut = useMutation({
-    mutationFn: ({ courier, orderId, credentialSetId }: { courier: string; orderId: string; credentialSetId?: string }) => apiClient.post(`/couriers/dispatch/${courier}`, { orderIds: [orderId], ...(credentialSetId ? { credentialSetId } : {}) }),
+    mutationFn: ({ courier, orderId }: { courier: string; orderId: string }) => apiClient.post(`/couriers/dispatch/${courier}`, { orderIds: [orderId] }),
     onSuccess: (res) => {
       const results = (res as any)?.data as any[] || []
       const succeeded = results.filter((r: any) => r.ok)
@@ -575,7 +573,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
       if (failed.length > 0) toast.error(formatCourierDispatchToast(failed[0] || { message: 'Dispatch failed' }), { duration: 8000 })
       if (succeeded.length > 0) {
         queryClient.invalidateQueries({ queryKey: ['order', id] })
-        setShowDispatchDialog(false); setDispatchCourier(''); setDispatchSetId('')
+        setShowDispatchDialog(false); setDispatchCourier('')
         toast.success('Order dispatched')
       }
     },
@@ -2593,23 +2591,23 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
         </Dialog>
 
         {/* ── Dispatch Dialog ──────────────────────────────────── */}
-        <Dialog open={showDispatchDialog} onOpenChange={() => { setShowDispatchDialog(false); setDispatchCourier(''); setDispatchSetId('') }}>
+        <Dialog open={showDispatchDialog} onOpenChange={() => { setShowDispatchDialog(false); setDispatchCourier('') }}>
           <DialogContent>
             <DialogHeader><DialogTitle>Send to Courier</DialogTitle></DialogHeader>
             <div className='space-y-3 py-2'>
               <p className='text-sm text-muted-foreground'>Select a courier service to dispatch this order.</p>
               <div className='space-y-1'>
                 <Label>Courier</Label>
-                <select className='w-full h-9 rounded-md border border-input bg-background px-3 text-sm' value={dispatchCourier} onChange={e => { setDispatchCourier(e.target.value); setDispatchSetId('') }}>
+                <select className='w-full h-9 rounded-md border border-input bg-background px-3 text-sm' value={dispatchCourier} onChange={e => { setDispatchCourier(e.target.value) }}>
                   <option value=''>Select...</option>
                   {activeCouriers.map((c: any) => (
                     <option key={c.courier} value={c.courier}>{c.courier.charAt(0).toUpperCase() + c.courier.slice(1)}</option>
                   ))}
                 </select>
               </div>
-              {dispatchCourier === 'steadfast' && (
-                <SteadfastSetPicker value={dispatchSetId} onChange={setDispatchSetId} />
-              )}
+              {/* Multiple Courier Accounts: no account picker at send —
+                  the account resolves from the order's sales-channel
+                  assignment, else the courier default. */}
               {(() => {
                 const due = getOrderDueAmount(order)
                 const paid = getOrderPaidAmount(order)
@@ -2634,8 +2632,8 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
               })()}
             </div>
             <div className='flex justify-end gap-2'>
-              <Button variant='outline' onClick={() => { setShowDispatchDialog(false); setDispatchCourier(''); setDispatchSetId('') }}>Cancel</Button>
-              <Button disabled={!dispatchCourier || dispatchMut.isPending} onClick={() => dispatchMut.mutate({ courier: dispatchCourier, orderId: id, ...(dispatchCourier === 'steadfast' && dispatchSetId ? { credentialSetId: dispatchSetId } : {}) })}>
+              <Button variant='outline' onClick={() => { setShowDispatchDialog(false); setDispatchCourier('') }}>Cancel</Button>
+              <Button disabled={!dispatchCourier || dispatchMut.isPending} onClick={() => dispatchMut.mutate({ courier: dispatchCourier, orderId: id })}>
                 {dispatchMut.isPending ? <EcoMateLoader size="sm" className='mr-1 text-white dark:text-white' /> : <Send className='h-4 w-4 mr-1' />}
                 Dispatch
               </Button>

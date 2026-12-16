@@ -121,7 +121,7 @@ describe('CourierTokenService (Pathao OAuth store)', () => {
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(prisma.courierAuthToken.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { courier: 'pathao' },
+        where: { courier_accountId: { courier: 'pathao', accountId: '' } },
         update: expect.objectContaining({
           accessToken: 'NEW-TOKEN',
           refreshToken: 'REFRESH-2',

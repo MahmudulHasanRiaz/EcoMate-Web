@@ -843,6 +843,97 @@ probe_ddl() {
       fi
       ;;
 
+    20261216160000_media_folders)
+      # DDL: Media.folder column + MediaFolder table (Phase 4 M16).
+      cols="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.columns
+           WHERE table_schema='public'
+             AND table_name='Media' AND column_name='folder';"
+      )"
+      tbl="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.tables
+           WHERE table_schema='public' AND table_name='MediaFolder';"
+      )"
+      if [ "$cols" = "1" ] && [ "$tbl" = "1" ]; then
+        echo "APPLIED"
+      elif [ "$cols" = "0" ] && [ "$tbl" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
+    20261216170000_marketing_product_assignment_byo_oauth)
+      # DDL: MarketingProductAssignment table only (Phase 4 M17;
+      # BYO OAuth config is a runtime SystemSetting row, no schema).
+      tbl="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.tables
+           WHERE table_schema='public'
+             AND table_name='MarketingProductAssignment';"
+      )"
+      if [ "$tbl" = "1" ]; then
+        echo "APPLIED"
+      elif [ "$tbl" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
+    20261216180000_courier_multi_account)
+      # DDL: CourierChannelAssignment table + account columns
+      # (Phase 4 P9). All statements are IF NOT EXISTS / DO-guarded,
+      # so a partial state is UNKNOWN (manual), never auto-resolved.
+      tbl="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.tables
+           WHERE table_schema='public'
+             AND table_name='CourierChannelAssignment';"
+      )"
+      cols="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.columns
+           WHERE table_schema='public'
+             AND ((table_name='CourierCredentialSet'
+                   AND column_name IN ('enabled','mode','credentialsEnc'))
+               OR (table_name='Dispatch'
+                   AND column_name='courierStoreShopId')
+               OR (table_name='CourierSettlementInvoice'
+                   AND column_name='credentialSetId')
+               OR (table_name='CourierSettlementRow'
+                   AND column_name='credentialSetId')
+               OR (table_name='CourierAuthToken'
+                   AND column_name='accountId'));"
+      )"
+      if [ "$tbl" = "1" ] && [ "$cols" = "7" ]; then
+        echo "APPLIED"
+      elif [ "$tbl" = "0" ] && [ "$cols" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
+    20261216190000_landing_custom_js)
+      # DDL: one additive nullable column (LandingPage.customJs).
+      cols="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.columns
+           WHERE table_schema='public'
+             AND table_name='LandingPage' AND column_name='customJs';"
+      )"
+      if [ "$cols" = "1" ]; then
+        echo "APPLIED"
+      elif [ "$cols" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
     *)
       echo "UNKNOWN"
       ;;

@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client'
+import type { MediaFolderNode } from './folders'
 
 export interface MediaResponse {
   id: string
@@ -12,6 +13,8 @@ export interface MediaResponse {
   hash?: string | null
   sourceUrl?: string | null
   processingStatus?: 'UPLOADED' | 'PROCESSING' | 'READY' | 'FAILED' | null
+  folder?: string
+  category?: 'products' | 'branding' | 'inbox' | 'general'
   derivativeManifest?: Record<string, string> | null
   blurUrl?: string | null
   createdAt: string
@@ -45,9 +48,25 @@ export const mediaApi = {
     search?: string
     type?: string
     attached?: string
+    folder?: string
+    category?: string
   }) =>
     apiClient.get<PaginatedResponse<MediaResponse>>('/media', { params: query }),
   get: (id: string) => apiClient.get<MediaResponse>(`/media/${id}`),
+  folders: () =>
+    apiClient.get<{ folders: MediaFolderNode[]; rootFileCount: number }>(
+      '/media/folders',
+    ),
+  createFolder: (path: string) =>
+    apiClient.post<{ path: string }>('/media/folders', { path }),
+  renameFolder: (from: string, to: string) =>
+    apiClient.patch<{ path: string }>('/media/folders', { from, to }),
+  deleteFolder: (path: string) =>
+    apiClient.delete<{ message: string }>('/media/folders', {
+      params: { path },
+    }),
+  move: (id: string, folder: string) =>
+    apiClient.patch<MediaResponse>(`/media/${id}/move`, { folder }),
   getAttachments: (id: string) =>
     apiClient.get<{ entityType: string; entityId: string; entityName: string }[]>(
       `/media/${id}/attachments`,
@@ -78,6 +97,7 @@ export const uploadApi = {
     opts?: {
       filename?: string
       alt?: string
+      folder?: string
       onProgress?: (pct: number) => void
     },
   ) => {
@@ -85,6 +105,7 @@ export const uploadApi = {
     fd.append('file', file)
     if (opts?.filename) fd.append('filename', opts.filename)
     if (opts?.alt) fd.append('alt', opts.alt)
+    if (opts?.folder) fd.append('folder', opts.folder)
     return apiClient.post<UploadResult>('/upload/image', fd, {
       headers: { 'Content-Type': 'multipart/form-data' },
       // Uploads ride on whatever network the client has — a 15s default
@@ -105,11 +126,15 @@ export const uploadApi = {
       timeout: 300_000,
     })
   },
-  fromUrl: (url: string, opts?: { filename?: string; alt?: string }) =>
+  fromUrl: (
+    url: string,
+    opts?: { filename?: string; alt?: string; folder?: string },
+  ) =>
     apiClient.post<UploadResult>('/upload/from-url', {
       url,
       filename: opts?.filename,
       alt: opts?.alt,
+      folder: opts?.folder,
     }),
 }
 

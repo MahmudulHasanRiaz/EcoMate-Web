@@ -37,6 +37,9 @@ export class UploadController {
       ? (file.fields.filename as any).value
       : undefined;
     const alt = file.fields.alt ? (file.fields.alt as any).value : undefined;
+    const folder = file.fields.folder
+      ? (file.fields.folder as any).value
+      : undefined;
 
     if (
       !file.mimetype?.startsWith('image/') &&
@@ -61,6 +64,7 @@ export class UploadController {
     return this.media.ingestFromMulter(uploadFile, {
       filename,
       alt,
+      folder,
       uploadedBy: user?.userId,
     });
   }
@@ -143,12 +147,14 @@ export class UploadController {
     @Body('url') url: string,
     @Body('filename') filename: string | undefined,
     @Body('alt') alt: string | undefined,
+    @Body('folder') folder: string | undefined,
     @CurrentUser() user: { id: string } | null,
   ) {
     if (!url) throw new BadRequestException('url is required');
     return this.media.ingestFromUrl(url, {
       filename,
       alt,
+      folder,
       uploadedBy: user?.id,
     });
   }

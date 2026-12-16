@@ -25,6 +25,8 @@ export class MediaController {
     @Query('search') search?: string,
     @Query('type') type?: string,
     @Query('attached') attached?: string,
+    @Query('folder') folder?: string,
+    @Query('category') category?: string,
   ) {
     return this.svc.findAll({
       page: page ? parseInt(page) : undefined,
@@ -32,7 +34,41 @@ export class MediaController {
       search,
       type,
       attached,
+      folder,
+      category,
     });
+  }
+
+  // Folder routes: micro admin_media_folders (deps admin_media).
+  // Handler-level @RequiresFeature overrides the class admin_media
+  // in FeatureGuard; the catalogue dependency keeps issuance honest.
+  // NOTE: 'folders' must precede ':id' or it matches the :id route.
+  @RequiresFeature('admin_media_folders')
+  @Permissions('view_media')
+  @Get('folders')
+  listFolders() {
+    return this.svc.listFolders();
+  }
+
+  @RequiresFeature('admin_media_folders')
+  @Permissions('edit_media')
+  @Post('folders')
+  createFolder(@Body() dto: { path: string }) {
+    return this.svc.createFolder(dto.path);
+  }
+
+  @RequiresFeature('admin_media_folders')
+  @Permissions('edit_media')
+  @Patch('folders')
+  renameFolder(@Body() dto: { from: string; to: string }) {
+    return this.svc.renameFolder(dto.from, dto.to);
+  }
+
+  @RequiresFeature('admin_media_folders')
+  @Permissions('edit_media')
+  @Delete('folders')
+  deleteFolder(@Query('path') path: string) {
+    return this.svc.deleteFolder(path ?? '');
   }
 
   @Permissions('view_media')
@@ -51,6 +87,13 @@ export class MediaController {
   @Permissions('edit_media')
   updateMeta(@Param('id') id: string, @Body() dto: { alt?: string }) {
     return this.svc.updateMeta(id, dto);
+  }
+
+  @RequiresFeature('admin_media_folders')
+  @Patch(':id/move')
+  @Permissions('edit_media')
+  moveMedia(@Param('id') id: string, @Body() dto: { folder: string }) {
+    return this.svc.moveMedia(id, dto.folder ?? '');
   }
 
   @Delete(':id')

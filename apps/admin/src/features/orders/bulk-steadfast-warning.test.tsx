@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { BulkSteadfastDefaultWarning } from './bulk-steadfast-warning'
 
-// MEDIUM bulk-silent: bulk books with the default Steadfast account —
+// Multiple Courier Accounts: bulk books per channel-assigned account —
 // warn visibly only when steadfast is picked AND >1 sets exist.
 describe('BulkSteadfastDefaultWarning', () => {
   it('shows the warning for steadfast with multiple sets', async () => {
@@ -10,7 +10,7 @@ describe('BulkSteadfastDefaultWarning', () => {
       <BulkSteadfastDefaultWarning courier='steadfast' setCount={2} />,
     )
     await expect
-      .element(ui.getByText('Bulk books with the default Steadfast account'))
+      .element(ui.getByText('Bulk books each order with its channel-assigned Steadfast account (default if unassigned)'))
       .toBeInTheDocument()
   })
 

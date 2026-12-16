@@ -32,7 +32,7 @@ import { CustomerCreditService } from '../customer-credit/customer-credit.servic
 import { parseInvoiceFile, type ParseAlias } from './parsing/invoice-parser.service';
 import { getDescriptor } from './parsing/descriptors';
 import type { ParsedInvoice, ParsedRow, Provider, RawRow } from './parsing/types';
-import { matchRow, emptyIndexes, norm, type MatchIndexes } from './reconciliation/matcher';
+import { matchRow, emptyIndexes, norm, deriveInvoiceCredentialSetId, type MatchIndexes } from './reconciliation/matcher';
 import { evaluateRules, type RuleContext } from './reconciliation/rules';
 import { expectedCod } from './economics';
 import { FINALIZED_INVOICE_STATES } from './cost-projection';
@@ -230,7 +230,7 @@ export class CourierSettlementImportService {
 
     // Same file, still a draft ⇒ resume it. Re-analysing never forks a second
     // invoice for the same bytes (§13 duplicate safety / Q8).
-    const draft = await this.prisma.courierSettlementInvoice.findFirst({
+    const draft = await this.prisma.courierSettlementInvoice.findUnique({
       where: { fileSha256: sha256, isRevision: false, state: { in: DRAFT_STATES } },
       select: { id: true, displayId: true, state: true },
     });
@@ -266,6 +266,9 @@ export class CourierSettlementImportService {
         displayId,
         courier: prepared.courier,
         provider: prepared.provider,
+        credentialSetId: deriveInvoiceCredentialSetId(
+          prepared.rowRecords.map((r) => r.match),
+        ),
         invoiceNo: prepared.parsed.meta.invoiceNo ?? null,
         invoiceDate: prepared.parsed.meta.invoiceDate ?? new Date(),
         rowCount: prepared.parsed.rows.length,
@@ -441,6 +444,9 @@ export class CourierSettlementImportService {
           rowCount: prepared.parsed.rows.length,
           provider: prepared.provider,
           courier: prepared.courier,
+          credentialSetId: deriveInvoiceCredentialSetId(
+            prepared.rowRecords.map((r) => r.match),
+          ),
           invoiceNo: prepared.parsed.meta.invoiceNo ?? invoice.invoiceNo ?? null,
           invoiceDate: prepared.parsed.meta.invoiceDate ?? invoice.invoiceDate,
           // §3/§18: freeze the source column order — jsonb key order in
@@ -478,7 +484,7 @@ export class CourierSettlementImportService {
     const budgetStartedAt = Date.now();
     const sha256 = createHash('sha256').update(input.buffer).digest('hex');
 
-    const existing = await this.prisma.courierSettlementInvoice.findFirst({
+    const existing = await this.prisma.courierSettlementInvoice.findUnique({
       where: {
         fileSha256: sha256,
         isRevision: false,
@@ -618,6 +624,7 @@ export class CourierSettlementImportService {
           consignmentId: row.consignmentId ?? null,
           orderId: match.orderId ?? null,
           dispatchId: match.dispatchId ?? null,
+          credentialSetId: match.credentialSetId ?? null,
           identifier: row.consignmentId ?? row.displayId ?? row.trackingCode ?? null,
           declaredCollected: row.collected,
           declaredCharges: row.charges,
@@ -1139,11 +1146,13 @@ export class CourierSettlementImportService {
           trackings.length ? { trackingCode: { in: trackings } } : undefined,
         ].filter(Boolean) as never,
       },
-      select: { id: true, orderId: true, consignmentId: true, trackingCode: true },
+      select: { id: true, orderId: true, consignmentId: true, trackingCode: true, credentialSetId: true },
     });
     for (const d of dispatches) {
-      if (d.consignmentId && d.orderId) indexes.dispatchByConsignment.set(norm(d.consignmentId), { id: d.id, orderId: d.orderId });
-      if (d.trackingCode && d.orderId) indexes.dispatchByTracking.set(norm(d.trackingCode), { id: d.id, orderId: d.orderId });
+      if (!d.orderId) continue;
+      const ref = { id: d.id, orderId: d.orderId, credentialSetId: d.credentialSetId ?? null };
+      if (d.consignmentId) indexes.dispatchByConsignment.set(norm(d.consignmentId), ref);
+      if (d.trackingCode) indexes.dispatchByTracking.set(norm(d.trackingCode), ref);
     }
 
     const orders = await this.prisma.order.findMany({

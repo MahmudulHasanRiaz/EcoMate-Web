@@ -12,7 +12,12 @@ import { Readable } from 'node:stream';
 export function isWebhookRawBodyPath(url: string | undefined): boolean {
   if (!url) return false;
   const path = String(url).split('?')[0];
-  return path.startsWith('/api/webhooks/courier/');
+  // Courier webhooks + Meta marketing webhook (Phase 4 WS-B: its
+  // x-hub-signature-256 HMAC is likewise over the exact signed bytes).
+  return (
+    path.startsWith('/api/webhooks/courier/') ||
+    path.startsWith('/api/marketing/webhooks/')
+  );
 }
 
 export async function collectRawBody(payload: NodeJS.ReadableStream): Promise<Buffer> {

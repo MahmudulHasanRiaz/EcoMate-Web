@@ -257,16 +257,18 @@ export class SteadfastCredentialSetsService {
         throw new BadRequestException(
           `Cannot delete this account: ${refCount} dispatch(es) were booked with it.`,
         );
-      await sets.delete({ where: { id } });
+      // Multiple Courier Accounts: the default cannot be deleted while
+      // other accounts exist — make another account default first (no
+      // silent auto-promotion). A sole account may be deleted.
       if (row.isDefault) {
         const rest =
-          (await sets.findMany({
-            where: { courier: STEADFAST },
-            orderBy: { createdAt: 'asc' },
-          })) ?? [];
-        if (rest.length > 0)
-          await sets.update({ where: { id: rest[0].id }, data: { isDefault: true } });
+          (await sets.findMany({ where: { courier: STEADFAST } })) ?? [];
+        if (rest.length > 1)
+          throw new BadRequestException(
+            `Cannot delete the default Steadfast account '${row.label}' — make another account default first.`,
+          );
       }
+      await sets.delete({ where: { id } });
       return { deleted: true };
     });
   }

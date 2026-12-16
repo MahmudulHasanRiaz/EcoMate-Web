@@ -6,6 +6,8 @@ const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 
 export interface CourierTokenIssuer {
   courier: string;
+  /** Multiple Courier Accounts: tokens are per account. ''/absent = legacy. */
+  accountId?: string;
   baseUrl: string;
   clientId: string;
   clientSecret: string;
@@ -38,12 +40,14 @@ export class CourierTokenService {
     private readonly cache: CacheService,
   ) {}
 
-  getVolatileCacheKey(courier: string): string {
-    return `courier:token:${courier}`;
+  getVolatileCacheKey(courier: string, accountId = ''): string {
+    return accountId
+      ? `courier:token:${courier}:${accountId}`
+      : `courier:token:${courier}`;
   }
 
   async getAccessToken(opts: CourierTokenIssuer): Promise<string> {
-    const key = this.getVolatileCacheKey(opts.courier);
+    const key = this.getVolatileCacheKey(opts.courier, opts.accountId ?? '');
 
     if (this.inflight.has(key)) return this.inflight.get(key)!;
 
@@ -55,7 +59,7 @@ export class CourierTokenService {
   }
 
   private async fetchValidToken(opts: CourierTokenIssuer): Promise<string> {
-    const cacheKey = this.getVolatileCacheKey(opts.courier);
+    const cacheKey = this.getVolatileCacheKey(opts.courier, opts.accountId ?? '');
 
     // 1. Volatile fast path (Redis): valid for the current process lifetime.
     const cached = await this.cache.get<string>(cacheKey);
@@ -63,7 +67,12 @@ export class CourierTokenService {
 
     // 2. Durable store: restart-safe, avoids re-auth after a deploy.
     const row = await this.prisma.courierAuthToken.findUnique({
-      where: { courier: opts.courier },
+      where: {
+        courier_accountId: {
+          courier: opts.courier,
+          accountId: opts.accountId ?? '',
+        },
+      },
     });
     if (row?.accessToken && new Date(row.expiresAt).getTime() > Date.now() + FIFTEEN_MINUTES_MS) {
       await this.cache.set(cacheKey, row.accessToken, (new Date(row.expiresAt).getTime() - Date.now()) * 1000);
@@ -78,7 +87,7 @@ export class CourierTokenService {
           grant_type: 'refresh_token',
           refresh_token: row.refreshToken,
         });
-        await this.persist(opts.courier, refreshed);
+        await this.persist(opts.courier, refreshed, opts.accountId ?? '');
         return refreshed.access_token;
       } catch (err) {
         this.logger.warn(
@@ -93,7 +102,7 @@ export class CourierTokenService {
       username: opts.username,
       password: opts.password,
     });
-    await this.persist(opts.courier, issued);
+    await this.persist(opts.courier, issued, opts.accountId ?? '');
     return issued.access_token;
   }
 
@@ -134,11 +143,12 @@ export class CourierTokenService {
   private async persist(
     courier: string,
     issued: { access_token: string; refresh_token: string; expires_in: number },
+    accountId = '',
   ): Promise<void> {
     const expiresAt = new Date(Date.now() + Math.max(0, issued.expires_in - 60) * 1000);
 
     await this.prisma.courierAuthToken.upsert({
-      where: { courier },
+      where: { courier_accountId: { courier, accountId } },
       update: {
         accessToken: issued.access_token,
         refreshToken: issued.refresh_token || undefined,
@@ -146,12 +156,13 @@ export class CourierTokenService {
       },
       create: {
         courier,
+        accountId,
         accessToken: issued.access_token,
         refreshToken: issued.refresh_token || undefined,
         expiresAt,
       },
     });
 
-    await this.cache.set(this.getVolatileCacheKey(courier), issued.access_token, Math.max(0, issued.expires_in - 60) * 1000);
+    await this.cache.set(this.getVolatileCacheKey(courier, accountId), issued.access_token, Math.max(0, issued.expires_in - 60) * 1000);
   }
 }

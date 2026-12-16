@@ -12,6 +12,10 @@ describe('isWebhookRawBodyPath', () => {
     expect(isWebhookRawBodyPath('/api/webhooks/courier/redx?token=abc123')).toBe(true);
   });
 
+  it('captures the Meta marketing webhook path (Phase 4 WS-B HMAC)', () => {
+    expect(isWebhookRawBodyPath('/api/marketing/webhooks/meta')).toBe(true);
+  });
+
   it('ignores every other route', () => {
     expect(isWebhookRawBodyPath('/api/couriers/credentials')).toBe(false);
     expect(isWebhookRawBodyPath('/api/orders')).toBe(false);

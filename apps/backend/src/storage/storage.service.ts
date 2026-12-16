@@ -9,8 +9,21 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  HeadObjectCommand,
 } from '@aws-sdk/client-s3';
 import { Upload } from '@aws-sdk/lib-storage';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { NotFoundException } from '@nestjs/common';
+import {
+  buildFileUrl,
+  canServeMediaFile,
+  isSafeStorageKey,
+  mimeTypeForKey,
+  signLocalMediaUrl,
+  storageKeyFromUrl,
+  verifyLocalMediaSignature,
+  SIGNED_URL_TTL_SECONDS,
+} from './storage-keys';
 import { readFile, writeFile, unlink, mkdir, rename } from 'fs/promises';
 import { createReadStream, createWriteStream } from 'fs';
 import {
@@ -126,16 +139,20 @@ export class StorageService {
       r2PublicUrl: map.get('storage_r2_public_url'),
     };
 
+    // Phase 4 signed delivery: the R2 bucket may be PRIVATE — new
+    // URLs are /api/files?key=… served via presigned GET, so a
+    // public URL is no longer required. It stays read when present
+    // only to resolve legacy public-base URLs (config-truthful:
+    // absent public URL = private bucket, never a guessed base).
     if (
       cfg.provider === 'r2' &&
       (!cfg.r2Endpoint ||
         !cfg.r2AccessKey ||
         !cfg.r2SecretKey ||
-        !cfg.r2Bucket ||
-        !cfg.r2PublicUrl)
+        !cfg.r2Bucket)
     ) {
       throw new InternalServerErrorException(
-        'R2 storage provider selected but endpoint, credentials, bucket, or public URL is missing',
+        'R2 storage provider selected but endpoint, credentials, or bucket is missing',
       );
     }
 
@@ -432,8 +449,8 @@ export class StorageService {
         ContentType: contentType,
       }),
     );
-    const baseUrl = config.r2PublicUrl!;
-    return `${baseUrl.replace(/\/$/, '')}/${name}`;
+    // Stable delivery URL (M16): survives provider/public-base changes.
+    return buildFileUrl(name);
   }
 
   private async uploadToLocal(name: string, body: Buffer): Promise<string> {
@@ -455,7 +472,7 @@ export class StorageService {
       await unlink(tmpPath).catch(() => {});
       throw err;
     }
-    return `/uploads/${name}`;
+    return buildFileUrl(name);
   }
 
   async read(key: string): Promise<Buffer> {
@@ -488,6 +505,15 @@ export class StorageService {
    */
   async readMediaOriginal(filename: string, url: string): Promise<Buffer> {
     const config = await this.getConfig();
+    // New stable form: key is in the URL; current provider holds it.
+    const parsedKey = storageKeyFromUrl(url, {
+      r2PublicUrl: config.r2PublicUrl,
+      r2Endpoint: config.r2Endpoint,
+      r2Bucket: config.r2Bucket,
+    });
+    if (parsedKey?.provider === 'unknown') {
+      return this.read(parsedKey.key);
+    }
     if (
       config.r2Endpoint &&
       config.r2AccessKey &&
@@ -599,13 +625,12 @@ export class StorageService {
         stream,
         mimeType,
       );
-      const baseUrl = config.r2PublicUrl!;
-      return `${baseUrl.replace(/\/$/, '')}/${key}`;
+      return buildFileUrl(key);
     }
     // Local: write beside the destination, then atomically publish it.
     const filepath = this.localMediaPath(key);
     await this.atomicLocalStream(filepath, stream);
-    return `/uploads/${key}`;
+    return buildFileUrl(key);
   }
 
   /**
@@ -770,6 +795,95 @@ export class StorageService {
         : await this.uploadToLocal(name, buffer);
 
     return { url, filename: name, size: buffer.length };
+  }
+
+
+  private signingSecret(): string {
+    return (
+      process.env.STORAGE_SIGNING_SECRET ||
+      process.env.BACKUP_DOWNLOAD_SECRET ||
+      process.env.JWT_SECRET ||
+      ''
+    );
+  }
+
+  /**
+   * Short-lived signed URL for a key: R2 = SigV4 presigned GET
+   * against the client's own (BYO) bucket; local = HMAC
+   * /api/files URL. For sensitive files / external fetchers —
+   * ordinary media uses the stable buildFileUrl capability URL.
+   */
+  async signFileUrl(
+    key: string,
+    expiresInSeconds: number = SIGNED_URL_TTL_SECONDS,
+  ): Promise<string> {
+    this.assertSafeStorageKey(key);
+    const config = await this.getConfig();
+    if (config.provider === 'r2') {
+      return getSignedUrl(
+        this.getS3Client(config),
+        new GetObjectCommand({ Bucket: config.r2Bucket!, Key: key }),
+        { expiresIn: expiresInSeconds },
+      );
+    }
+    return signLocalMediaUrl(key, expiresInSeconds, this.signingSecret());
+  }
+
+  /**
+   * Delivery decision + bytes for GET /api/files. Denied and
+   * missing are both NotFound (no key-enumeration oracle).
+   * R2: 302 to a fresh presigned URL (bucket stays private).
+   * Local: stream from uploads/ (legacy /uploads static also stays
+   * for pre-Phase-4 URLs; sensitive prefixes are blocked there by
+   * main.ts and here without a signature).
+   */
+  async resolveFileDelivery(query: {
+    key?: string;
+    exp?: string;
+    sig?: string;
+  }): Promise<
+    | { kind: 'redirect'; redirectUrl: string }
+    | { kind: 'stream'; stream: Readable; contentType: string }
+  > {
+    const key = query.key ?? '';
+    if (!isSafeStorageKey(key)) throw new NotFoundException('File not found');
+    const signatureValid = verifyLocalMediaSignature(
+      key,
+      query.exp,
+      query.sig,
+      this.signingSecret(),
+    );
+    if (!canServeMediaFile({ key, signatureValid })) {
+      throw new NotFoundException('File not found');
+    }
+    const config = await this.getConfig();
+    if (config.provider === 'r2') {
+      try {
+        // Head first: presigning a missing key would redirect to an
+        // R2 404 (existence oracle + broken image). A local copy
+        // (provider switched after minting) still serves.
+        await this.getS3Client(config).send(
+          new HeadObjectCommand({ Bucket: config.r2Bucket!, Key: key }),
+        );
+        const redirectUrl = await this.signFileUrl(key);
+        return { kind: 'redirect', redirectUrl };
+      } catch {
+        const local = this.localMediaPath(key);
+        if (!existsSync(local)) throw new NotFoundException('File not found');
+        return {
+          kind: 'stream',
+          stream: createReadStream(local),
+          contentType: mimeTypeForKey(key),
+        };
+      }
+    }
+    const filepath = this.localMediaPath(key);
+    if (!existsSync(filepath)) throw new NotFoundException('File not found');
+    return {
+      kind: 'stream',
+      stream: createReadStream(filepath),
+      contentType: mimeTypeForKey(key),
+    };
   }
 
   async delete(filename: string): Promise<void> {

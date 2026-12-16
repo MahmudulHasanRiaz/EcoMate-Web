@@ -31,6 +31,12 @@ vi.mock('@/features/settings/courier/steadfast-sets-manager', () => ({
   SteadfastSetsManager: () => null,
 }))
 
+// Phase 4 P9: licence mock grants every feature, so the accounts
+// manager (not the Steadfast sets manager) renders per courier.
+vi.mock('@/features/settings/courier/courier-accounts-manager', () => ({
+  CourierAccountsManager: () => null,
+}))
+
 const getMock = vi.mocked(apiClient.get)
 const putMock = vi.mocked(apiClient.put)
 const patchMock = vi.mocked(apiClient.patch)
@@ -74,6 +80,9 @@ function mockGets(creds: CourierRow[]) {
       } as never
     }
     if (url === '/couriers/credential-sets') return { data: [] } as never
+    if (url === '/couriers/accounts') return { data: [] } as never
+    if (url === '/couriers/channel-assignments') return { data: [] } as never
+    if (url === '/couriers/channel-options') return { data: [] } as never
     throw new Error(`unexpected GET ${url}`)
   })
 }

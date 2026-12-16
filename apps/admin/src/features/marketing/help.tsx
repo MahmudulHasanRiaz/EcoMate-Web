@@ -56,7 +56,7 @@ function TokenGuide({ open, onToggle }: { open: boolean; onToggle: () => void })
           <Step n={3} title="App Settings এ যান">
             <p>App Dashboard থেকে "Settings" → "Basic" এ যান।</p>
             <p>নিচে "App ID" এবং "App Secret" copy করুন।</p>
-            <p className="text-xs">এগুলো EcoMate Settings-এ <code className="font-mono text-xs bg-muted px-1 rounded">marketing_app_id</code> এবং <code className="font-mono text-xs bg-muted px-1 rounded">marketing_app_secret</code> হিসেবে দিন।</p>
+            <p className="text-xs">এগুলো Connections পেজের "Your ad apps" কার্ডে Meta App ID ও App Secret হিসেবে দিন।</p>
           </Step>
           <Step n={4} title="Access Token তৈরি করুন">
             <p>"Tools" → "Graph API Explorer" এ যান।</p>
@@ -260,6 +260,34 @@ export function MarketingHelp() {
             </CardContent>
           </Card>
 
+
+          {/* নিজের ad app (BYO) দিয়ে connect */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">নিজের app দিয়ে Connect করুন (Meta / Google Ads / TikTok)</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground space-y-3">
+              <p>
+                EcoMate কোনো central app ব্যবহার করে না — আপনার নিজের Meta, Google Ads
+                ও TikTok app দিয়েই connect হয়। প্রতিটি platform আলাদাভাবে চালু করা যায়,
+                আর licence-এ platform-টি থাকলেই Connect বাটন কাজ করবে।
+              </p>
+              <div>
+                <p className="font-medium text-foreground">Meta</p>
+                <p>developers.facebook.com-এ Business app তৈরি করুন, Facebook Login যোগ করুন, তারপর Connections পেজের "Your ad apps" কার্ডে দেখানো Redirect URI app-এ বসান। App ID ও App Secret কার্ডে দিয়ে Enabled চালু করে Save করুন, তারপর Connect চাপুন। Webhook চাইলে কার্ডের Webhook URL ও Verify Token app-এর Webhooks অংশে বসান।</p>
+              </div>
+              <div>
+                <p className="font-medium text-foreground">Google Ads</p>
+                <p>Google Cloud Console-এ OAuth Client (Web application) তৈরি করে কার্ডের Redirect URI বসান। Google Ads manager account-এর API Center থেকে Developer Token নিন (approval লাগতে পারে)। Client ID, Client Secret ও Developer Token কার্ডে দিয়ে Enabled চালু করে Save করুন, তারপর Connect চাপুন।</p>
+              </div>
+              <div>
+                <p className="font-medium text-foreground">TikTok Ads</p>
+                <p>TikTok for Business-এর My Apps থেকে app তৈরি করে কার্ডের Redirect URI বসান। App ID ও App Secret কার্ডে দিয়ে Enabled চালু করে Save করুন, তারপর Connect চাপুন। Authorization URL থাকলে সেটাও কার্ডে দিতে পারেন।</p>
+              </div>
+              <p>Secret গুলো encrypted থাকে এবং save করার পর আর দেখানো হয় না — বদলাতে চাইলে নতুন secret বসিয়ে আবার Save করুন, খালি রাখলে আগেরটাই থাকবে।</p>
+            </CardContent>
+          </Card>
+
           {/* সমস্যা */}
           <Card>
             <CardHeader className="pb-3">
@@ -278,7 +306,7 @@ export function MarketingHelp() {
               </div>
               <div>
                 <p className="font-medium text-foreground">Token expire হয়ে গেছে</p>
-                <p>Meta token ৬০ দিনের বেশি স্থায়ী হয় না। Settings এ <code>marketing_app_id</code> + <code>marketing_app_secret</code> দিলে auto-refresh হবে। নাহলে Connections পেজে নতুন token দিন।</p>
+                <p>Meta token ৬০ দিনের বেশি স্থায়ী হয় না। Connections পেজের "Your ad apps"-এ আপনার Meta App ID + App Secret দিলে auto-refresh হবে। নাহলে Connections পেজে নতুন token দিন।</p>
               </div>
               <div>
                 <p className="font-medium text-foreground">Attribution খালি / অসম্পূর্ণ</p>

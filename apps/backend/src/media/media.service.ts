@@ -4,7 +4,16 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
+  Optional,
 } from '@nestjs/common';
+import { FeatureFlagsService } from '@ecomate/feature-flags';
+import {
+  normalizeFolder,
+  categoryOfMedia,
+  BUILTIN_CATEGORY_IDS,
+  type MediaCategoryId,
+} from './media-folders';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService, type UploadFile } from '../storage/storage.service';
@@ -44,7 +53,25 @@ export class MediaService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly mediaQueue: MediaQueueService,
+    // Optional: folder licence check on upload-into-folder. Folder
+    // CRUD/move are guard-gated in the controller; upload routes are
+    // class-gated admin_media, so the micro is checked here. Absent
+    // in unit tests that construct the service directly.
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
+
+  private assertFolderLicensed(folder: string): void {
+    if (!folder) return;
+    if (process.env.SKIP_LICENSE_CHECK === 'true') return;
+    if (
+      this.featureFlags &&
+      !this.featureFlags.canUse('admin_media_folders')
+    ) {
+      throw new ForbiddenException(
+        'Feature "admin_media_folders" is not included in your plan',
+      );
+    }
+  }
 
   async findAll(query: {
     page?: number;
@@ -52,6 +79,8 @@ export class MediaService {
     search?: string;
     type?: string;
     attached?: string;
+    folder?: string;
+    category?: string;
   }) {
     const page = query.page || 1;
     const perPage = query.perPage || 24;
@@ -62,6 +91,45 @@ export class MediaService {
     if (query.type === 'video') where.mimeType = { startsWith: 'video/' };
     if (query.attached === 'yes') where.attachments = { some: {} };
     if (query.attached === 'no') where.attachments = { none: {} };
+    // Folder browsing (M16): exact folder, or subtree when searching.
+    // Only applied when the caller asks — flat listing is unchanged
+    // for clients without the folders micro.
+    if (query.folder !== undefined) {
+      const folder = normalizeFolder(query.folder);
+      if (query.search && folder !== '') {
+        where.OR = [
+          { folder },
+          { folder: { startsWith: `${folder}/` } },
+        ];
+      } else {
+        where.folder = folder;
+      }
+    }
+    if (query.category !== undefined && query.category !== '') {
+      const category = query.category as MediaCategoryId;
+      if (
+        category !== 'products' &&
+        category !== 'branding' &&
+        category !== 'inbox' &&
+        category !== 'general'
+      ) {
+        throw new BadRequestException(
+          'category must be products, branding, inbox or general',
+        );
+      }
+      if (category === 'general') {
+        const builtin = [...BUILTIN_CATEGORY_IDS];
+        where.NOT = builtin.flatMap((b) => [
+          { folder: b },
+          { folder: { startsWith: `${b}/` } },
+        ]);
+      } else {
+        where.OR = [
+          { folder: category },
+          { folder: { startsWith: `${category}/` } },
+        ];
+      }
+    }
 
     const [data, total] = await Promise.all([
       this.prisma.media.findMany({
@@ -77,7 +145,11 @@ export class MediaService {
       this.prisma.media.count({ where }),
     ]);
     return {
-      data,
+      data: data.map((row: any) => ({
+        ...row,
+        folder: row.folder ?? '',
+        category: categoryOfMedia(row.folder, row.attachments),
+      })),
       meta: { total, page, perPage, totalPages: Math.ceil(total / perPage) },
     };
   }
@@ -321,7 +393,7 @@ export class MediaService {
    */
   async ingestFromUrl(
     rawUrl: string,
-    opts: { filename?: string; alt?: string; uploadedBy?: string } = {},
+    opts: { filename?: string; alt?: string; folder?: string; uploadedBy?: string } = {},
   ): Promise<{
     id: string;
     url: string;
@@ -456,6 +528,7 @@ export class MediaService {
       };
     }
 
+    this.assertFolderLicensed(normalizeFolder(opts.folder));
     const inferredName =
       opts.filename?.trim() ||
       url.pathname.split('/').pop()?.split('?')[0] ||
@@ -489,6 +562,7 @@ export class MediaService {
         size: result.size,
         hash,
         alt: opts.alt,
+        folder: normalizeFolder(opts.folder),
         sourceUrl: rawUrl,
         uploadedBy: opts.uploadedBy,
         processingStatus: 'UPLOADED',
@@ -516,7 +590,7 @@ export class MediaService {
    */
   async ingestFromMulter(
     file: UploadFile & { path?: string },
-    opts: { filename?: string; alt?: string; uploadedBy?: string } = {},
+    opts: { filename?: string; alt?: string; folder?: string; uploadedBy?: string } = {},
   ): Promise<{
     id: string;
     url: string;
@@ -535,6 +609,7 @@ export class MediaService {
     ) {
       throw new BadRequestException('Only images & videos allowed');
     }
+    this.assertFolderLicensed(normalizeFolder(opts.folder));
     validateMagicBytes(file.buffer, file.mimetype);
     const hash = sha256(file.buffer);
     const existing = await this.prisma.media.findFirst({ where: { hash } });
@@ -576,6 +651,7 @@ export class MediaService {
         size: file.size,
         hash,
         alt: opts.alt,
+        folder: normalizeFolder(opts.folder),
         uploadedBy: opts.uploadedBy,
         processingStatus: 'UPLOADED',
       },
@@ -1042,5 +1118,179 @@ export class MediaService {
     }
     this.logger.log(`Queued reprocess for ${failed.length} failed media`);
     return { queued: failed.length };
+  }
+
+  // ── Folders (M16) ────────────────────────────────────────────────
+  // Tree = built-in roots (always, even empty) ∪ MediaFolder rows
+  // (empty custom folders survive) ∪ distinct Media.folder values.
+  // Move/rename are LOGICAL (folder column only): URLs never change.
+
+  async listFolders(): Promise<{
+    folders: {
+      path: string;
+      name: string;
+      parent: string;
+      depth: number;
+      builtin: boolean;
+      fileCount: number;
+      totalCount: number;
+    }[];
+    rootFileCount: number;
+  }> {
+    const [folderRows, mediaRows] = await Promise.all([
+      this.prisma.mediaFolder.findMany({ select: { path: true } }),
+      this.prisma.media.findMany({ select: { folder: true } }),
+    ]);
+    const paths = new Set<string>([
+      ...BUILTIN_CATEGORY_IDS,
+      ...folderRows.map((r: any) => r.path as string),
+      ...mediaRows.map((r: any) => (r.folder ?? '') as string),
+    ]);
+    for (const path of [...paths]) {
+      const parts = path.split('/');
+      for (let i = 1; i < parts.length; i++) {
+        paths.add(parts.slice(0, i).join('/'));
+      }
+    }
+    paths.delete('');
+    const folders = [...paths].sort().map((path) => {
+      const parts = path.split('/');
+      return {
+        path,
+        name: parts[parts.length - 1],
+        parent: parts.length > 1 ? parts.slice(0, -1).join('/') : '',
+        depth: parts.length,
+        builtin: parts.length === 1 && BUILTIN_CATEGORY_IDS.has(path),
+        fileCount: mediaRows.filter((r: any) => r.folder === path).length,
+        totalCount: mediaRows.filter(
+          (r: any) =>
+            r.folder === path || (r.folder ?? '').startsWith(`${path}/`),
+        ).length,
+      };
+    });
+    return {
+      folders,
+      rootFileCount: mediaRows.filter((r: any) => !r.folder).length,
+    };
+  }
+
+  async createFolder(rawPath: string): Promise<{ path: string }> {
+    const path = normalizeFolder(rawPath);
+    if (path === '') throw new BadRequestException('Folder name is required');
+    const [existing, mediaInFolder] = await Promise.all([
+      this.prisma.mediaFolder.findFirst({ where: { path }, select: { id: true } }),
+      this.prisma.media.findFirst({ where: { folder: path }, select: { id: true } }),
+    ]);
+    if (existing || mediaInFolder || BUILTIN_CATEGORY_IDS.has(path)) {
+      throw new ConflictException(`Folder "${path}" already exists`);
+    }
+    const parts = path.split('/');
+    for (let i = 1; i <= parts.length; i++) {
+      const ancestor = parts.slice(0, i).join('/');
+      if (BUILTIN_CATEGORY_IDS.has(ancestor)) continue;
+      await this.prisma.mediaFolder.upsert({
+        where: { path: ancestor },
+        create: { path: ancestor },
+        update: {},
+      });
+    }
+    return { path };
+  }
+
+  async renameFolder(fromRaw: string, toRaw: string): Promise<{ path: string }> {
+    const from = normalizeFolder(fromRaw);
+    const to = normalizeFolder(toRaw);
+    if (from === '') throw new BadRequestException('Cannot rename the library root');
+    if (to === '') throw new BadRequestException('Folder name is required');
+    if (from === to) return { path: to };
+    if (BUILTIN_CATEGORY_IDS.has(from)) {
+      throw new BadRequestException(`Cannot rename the "${from}" category`);
+    }
+    if (to.startsWith(`${from}/`)) {
+      throw new BadRequestException('A folder cannot be moved inside itself');
+    }
+    const subtree = {
+      OR: [{ folder: from }, { folder: { startsWith: `${from}/` } }],
+    };
+    const [sourceRow, sourceMedia, targetRow, targetMedia] =
+      await Promise.all([
+        this.prisma.mediaFolder.findFirst({ where: { path: from }, select: { id: true } }),
+        this.prisma.media.findFirst({ where: subtree, select: { id: true } }),
+        this.prisma.mediaFolder.findFirst({ where: { path: to }, select: { id: true } }),
+        this.prisma.media.findFirst({ where: { folder: to }, select: { id: true } }),
+      ]);
+    if (!sourceRow && !sourceMedia) {
+      throw new NotFoundException('Folder not found');
+    }
+    if (targetRow || targetMedia) {
+      throw new ConflictException(`Folder "${to}" already exists`);
+    }
+    // Sequential re-point; a mid-way failure leaves a partly renamed
+    // tree the next rename can repair — no URL ever changes.
+    const affected = await this.prisma.media.findMany({
+      where: subtree,
+      select: { folder: true },
+      distinct: ['folder'],
+    });
+    for (const row of affected) {
+      await this.prisma.media.updateMany({
+        where: { folder: row.folder },
+        data: { folder: `${to}${(row.folder as string).slice(from.length)}` },
+      });
+    }
+    const folderRows = await this.prisma.mediaFolder.findMany({
+      where: { OR: [{ path: from }, { path: { startsWith: `${from}/` } }] },
+      select: { id: true, path: true },
+    });
+    for (const row of folderRows) {
+      const next = `${to}${(row.path as string).slice(from.length)}`;
+      await this.prisma.mediaFolder.upsert({
+        where: { path: next },
+        create: { path: next },
+        update: {},
+      });
+      await this.prisma.mediaFolder.delete({ where: { id: row.id } });
+    }
+    return { path: to };
+  }
+
+  async deleteFolder(rawPath: string): Promise<{ message: string }> {
+    const path = normalizeFolder(rawPath);
+    if (path === '') throw new BadRequestException('Cannot delete the library root');
+    if (BUILTIN_CATEGORY_IDS.has(path)) {
+      throw new BadRequestException(`Cannot delete the "${path}" category`);
+    }
+    const [mediaInSubtree, subfolders] = await Promise.all([
+      this.prisma.media.findFirst({
+        where: { OR: [{ folder: path }, { folder: { startsWith: `${path}/` } }] },
+        select: { id: true },
+      }),
+      this.prisma.mediaFolder.findFirst({
+        where: { path: { startsWith: `${path}/` } },
+        select: { id: true },
+      }),
+    ]);
+    if (mediaInSubtree || subfolders) {
+      throw new ConflictException(
+        'Folder is not empty — move or delete its contents first',
+      );
+    }
+    const row = await this.prisma.mediaFolder.findFirst({
+      where: { path },
+      select: { id: true },
+    });
+    if (!row) throw new NotFoundException('Folder not found');
+    await this.prisma.mediaFolder.delete({ where: { id: row.id } });
+    return { message: 'Folder deleted' };
+  }
+
+  async moveMedia(id: string, rawFolder: string) {
+    const folder = normalizeFolder(rawFolder);
+    const media = await this.prisma.media.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!media) throw new NotFoundException('Media not found');
+    return this.prisma.media.update({ where: { id }, data: { folder } });
   }
 }

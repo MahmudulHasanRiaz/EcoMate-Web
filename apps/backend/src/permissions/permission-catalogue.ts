@@ -176,6 +176,17 @@ export const CATALOGUE_MODULES: CatalogueModule[] = [
   { key: 'landing_pages', label: 'Landing Pages', group: 'MARKETING', crud: true },
   { key: 'cms_pages', label: 'CMS Pages', group: 'MARKETING', crud: true },
   { key: 'referrals', label: 'Referrals', group: 'MARKETING', crud: true },
+  // Marketing Attribution ad-account access (Boss 2026-12-09, ported
+  // Phase 4 WS-B): admin by default, grantable to employees via access
+  // preset. manage_marketing gates connect/disconnect/remove, BYO app
+  // settings, entity on-off, product assignment and mutations;
+  // view_marketing (or manage) gates ALL marketing reads incl. the
+  // older list/analysis/funding/payment endpoints.
+  { key: 'marketing', label: 'Marketing Attribution', group: 'MARKETING', feature: 'marketing_attribution', crud: false,
+    extras: [
+      { verb: 'view', label: 'View Marketing Attribution' },
+      { verb: 'manage', label: 'Manage Ad Accounts & Campaigns' },
+    ] },
   { key: 'sales_channel', label: 'Sales Channels', group: 'MARKETING', crud: true },
   { key: 'expenses', label: 'Expenses', group: 'MARKETING', crud: true },
   { key: 'expense_categories', label: 'Expense Categories', group: 'MARKETING', crud: true },

@@ -145,7 +145,7 @@ describe('StorageService streaming writes', () => {
 
     await expect(
       service.store('backups/job/archive.tar.gz', body, 'application/gzip'),
-    ).resolves.toBe('/uploads/backups/job/archive.tar.gz');
+    ).resolves.toBe('/api/files?key=backups%2Fjob%2Farchive.tar.gz');
 
     const finalPath = `${process.cwd()}/uploads/backups/job/archive.tar.gz`;
     const tmpPath = `${process.cwd()}/uploads/backups/job/.archive.tar.gz.temp-id.tmp`;
@@ -212,7 +212,7 @@ describe('StorageService streaming writes', () => {
         source,
         'application/gzip',
       ),
-    ).resolves.toBe('https://cdn.example.test/backups/job/archive.tar.gz');
+    ).resolves.toBe('/api/files?key=backups%2Fjob%2Farchive.tar.gz');
 
     expect(mockedUpload).toHaveBeenCalledWith(
       expect.objectContaining({

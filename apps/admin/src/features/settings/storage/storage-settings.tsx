@@ -109,9 +109,9 @@ export function StorageSettings() {
                 </div>
               </div>
               <div className='space-y-2'>
-                <Label htmlFor='r2-public'>Public URL (Required)</Label>
+                <Label htmlFor='r2-public'>Public URL (Optional — legacy/public base)</Label>
                 <Input id='r2-public' value={r2PublicUrl} onChange={e => setR2PublicUrl(e.target.value)} placeholder='https://assets.ecomate.com or R2.dev URL' className='bg-background/50' />
-                <p className='text-[11px] text-muted-foreground italic px-1'>Use an R2.dev or custom-domain URL that can publicly serve media. The private S3 API endpoint is not a browser image URL.</p>
+                <p className='text-[11px] text-muted-foreground italic px-1'>Optional. A private bucket is supported: media is delivered through signed URLs. Set this only if you already serve media from an R2.dev or custom-domain public URL — it is used to recognise older media links. Leave blank for a private bucket.</p>
               </div>
             </TabsContent>
           </Tabs>

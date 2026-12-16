@@ -63,7 +63,8 @@ export interface LicenseToken {
 /**
  * Reconciled feature catalogue (Phase 0, 2026-12): multi-tenant EcoMate
  * groups/keys adopted as the shared catalogue (Boss Q-L9) + EcoMate-Web
- * specific keys kept in their ST groups. 117 keys = 99 MT + 12 ST-only
+ * specific keys kept in their ST groups. 118 keys = 99 MT + 12 ST-only
+ * + 1 Phase-4 media micro (admin_media_folders)
  * + 2 Phase-3 auth micros (email_otp_login, phone_otp_login)
  * + 3 keys already enforced in backend code but missing from this
  * catalogue (admin_import, admin_campaigns, admin_shipments)
@@ -89,13 +90,19 @@ export const FEATURES: Record<string, FeatureFlag> = {
   integration_meta: { key: 'integration_meta', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   integration_google_ads: { key: 'integration_google_ads', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   integration_clarity: { key: 'integration_clarity', enabled: true, group: 'D', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
-  // ── E: Core Admin — Operation (13) ──
+  // ── E: Core Admin — Operation (14) ──
   admin_products: { key: 'admin_products', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_orders: { key: 'admin_orders', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_customers: { key: 'admin_customers', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_brands: { key: 'admin_brands', enabled: true, dependencies: ['admin_products'], group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_settings: { key: 'admin_settings', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_media: { key: 'admin_media', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
+  // Phase 4 M16 folders micro: new surface, closed until licensed
+  // (defaultOpen false — grandfathering never opens it, Q-L5;
+  // existing clients keep flat admin_media exactly as today).
+  // Signed file delivery is NOT gated by this or any key:
+  // storefront images must never break on a licence change.
+  admin_media_folders: { key: 'admin_media_folders', enabled: true, dependencies: ['admin_media'], group: 'E', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_users: { key: 'admin_users', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_access_presets: { key: 'admin_access_presets', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_coupons: { key: 'admin_coupons', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
@@ -129,14 +136,18 @@ export const FEATURES: Record<string, FeatureFlag> = {
   // ── J: Marketing & Content (22) ──
   admin_email_campaigns: { key: 'admin_email_campaigns', enabled: true, dependencies: ['admin_customers'], group: 'J', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_landing_pages: { key: 'admin_landing_pages', enabled: true, group: 'J', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  admin_landing_custom_code: { key: 'admin_landing_custom_code', enabled: true, dependencies: ['admin_landing_pages'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  // defaultOpen true (grandfathering, Q-L5): custom HTML/CSS landing
+  // mode already shipped in EcoMate-Web under admin_landing_pages
+  // before this micro existed, so a legacy licence must keep it (now
+  // with sandboxed JS); catalogue_v2 licences need the key explicitly.
+  admin_landing_custom_code: { key: 'admin_landing_custom_code', enabled: true, dependencies: ['admin_landing_pages'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: true },
   admin_cms: { key: 'admin_cms', enabled: true, group: 'J', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: true },
   admin_product_feeds: { key: 'admin_product_feeds', enabled: true, dependencies: ['admin_products'], group: 'J', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   feed_meta: { key: 'feed_meta', enabled: true, dependencies: ['admin_product_feeds'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   feed_google: { key: 'feed_google', enabled: true, dependencies: ['admin_product_feeds'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   feed_tiktok: { key: 'feed_tiktok', enabled: true, dependencies: ['admin_product_feeds'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   marketing_attribution: { key: 'marketing_attribution', enabled: true, group: 'J', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  attribution_meta: { key: 'attribution_meta', enabled: true, dependencies: ['marketing_attribution'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  attribution_meta: { key: 'attribution_meta', enabled: true, dependencies: ['marketing_attribution'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: true }, // defaultOpen: Meta manual connect/sync pre-dates this micro in EcoMate-Web (Phase 4 WS-B) — legacy licences keep Meta; catalogue_v2 licences buy it explicitly. Google/TikTok stay closed (not built before).
   attribution_google: { key: 'attribution_google', enabled: true, dependencies: ['marketing_attribution'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   attribution_tiktok: { key: 'attribution_tiktok', enabled: true, dependencies: ['marketing_attribution'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_unified_inbox: { key: 'admin_unified_inbox', enabled: true, group: 'J', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: false },

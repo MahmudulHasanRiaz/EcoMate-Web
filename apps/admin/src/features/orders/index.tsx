@@ -783,10 +783,9 @@ export function Orders() {
     (c: any) => useLicenseStore.getState().hasFeature(`courier_${c.courier}`)
   )
   const [dispatchCourier, setDispatchCourier] = useState('')
-  // MEDIUM bulk-silent: the bulk dispatch path resolves ONE Steadfast
-  // profile upfront (default account) and ignores per-order overrides —
-  // surface that explicitly when >1 sets exist so staff are never
-  // surprised. (Single-order dispatch keeps its per-order set picker.)
+  // Multiple Courier Accounts: bulk dispatch groups orders by their
+  // channel-resolved account — surface that when >1 Steadfast accounts
+  // exist so staff know bookings may split across accounts.
   const { data: steadfastSets = [] } = useSteadfastSets()
   const showBulkDefaultWarn = dispatchCourier === 'steadfast' && steadfastSets.length > 1
 
