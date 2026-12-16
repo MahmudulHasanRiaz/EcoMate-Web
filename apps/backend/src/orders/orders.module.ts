@@ -19,6 +19,7 @@ import { CommissionsModule } from '../commissions/commissions.module';
 import { CodMismatchModule } from '../cod-mismatch/cod-mismatch.module';
 import { DispatchCancelModule } from '../dispatch-cancel/dispatch-cancel.module';
 import { AccountingModule } from '../accounting/accounting.module';
+import { ReferralsModule } from '../referrals/referrals.module';
 
 @Module({
   controllers: [OrdersController, OrderStatusController],
@@ -50,6 +51,10 @@ import { AccountingModule } from '../accounting/accounting.module';
     CodMismatchModule,
     DispatchCancelModule,
     AccountingModule,
+    // Referral auto-issuance order hook (acyclic: ReferralsModule imports
+    // nothing from orders). OrdersService injects ReferralsService
+    // @Optional; the hook itself is licence/settings/trigger-conditional.
+    ReferralsModule,
   ],
 })
 export class OrdersModule {}

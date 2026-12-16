@@ -19,6 +19,7 @@ import {
   refreshBrandPaint,
 } from '@/lib/brand-paint'
 import { DirectionProvider } from './context/direction-provider'
+import { LanguageProvider } from '@/lib/language'
 import { FontProvider } from './context/font-provider'
 import { ThemeProvider } from './context/theme-provider'
 import { FeaturesProvider } from './context/features-provider'
@@ -143,11 +144,13 @@ if (!rootElement.innerHTML) {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <FontProvider>
-            <DirectionProvider>
-              <FeaturesProvider>
-                <RouterProvider router={router} />
-              </FeaturesProvider>
-            </DirectionProvider>
+            <LanguageProvider>
+              <DirectionProvider>
+                <FeaturesProvider>
+                  <RouterProvider router={router} />
+                </FeaturesProvider>
+              </DirectionProvider>
+            </LanguageProvider>
           </FontProvider>
         </ThemeProvider>
       </QueryClientProvider>

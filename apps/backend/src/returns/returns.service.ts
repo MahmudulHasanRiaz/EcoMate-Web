@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,6 +21,8 @@ import {
   validateReturnItemsShape,
 } from './return-guard';
 import { hasCustomization } from '../customization/customization.types';
+import { ReferralsService } from '../referrals/referrals.service';
+import { tryReferralConversionForOrder } from '../referrals/referral-order-hook';
 
 export interface ReturnItemInput {
   productId: string;
@@ -101,6 +104,10 @@ export class ReturnsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cancelReturnStock: CancelReturnStockService,
+    // Referral auto-issuance hook (partial return marking the original
+    // order Delivered bypasses OrdersService). @Optional for unit specs;
+    // production wires it via ReturnsModule importing ReferralsModule.
+    @Optional() private readonly referralsService?: ReferralsService,
   ) {}
 
   // ------------------------------------------------------------------ create
@@ -127,15 +134,46 @@ export class ReturnsService {
     const discountAdjustment = dto.discountAdjustment ?? 0;
     const hasAdjustments = shippingAdjustment !== 0 || discountAdjustment !== 0;
     const needsBusinessTx = hasAdjustments || dto.type === 'PARTIAL';
+    let ret: Awaited<ReturnType<ReturnsService['createInner']>>;
     if (tx) {
-      return this.createInner(dto, performedBy, tx, shippingAdjustment, discountAdjustment, hasAdjustments);
+      ret = await this.createInner(dto, performedBy, tx, shippingAdjustment, discountAdjustment, hasAdjustments);
+    } else if (!needsBusinessTx) {
+      ret = await this.createInner(dto, performedBy, undefined, 0, 0, false);
+    } else {
+      ret = await this.prisma.$transaction((client) =>
+        this.createInner(dto, performedBy, client, shippingAdjustment, discountAdjustment, hasAdjustments),
+      );
     }
-    if (!needsBusinessTx) {
-      return this.createInner(dto, performedBy, undefined, 0, 0, false);
+    // Referral auto-issuance: a partial return can mark the original order
+    // Delivered without touching OrdersService, so the Delivered hook must
+    // also live here (multi-tenant parity). Post-commit only — with a
+    // caller-supplied tx the status re-read below sees the pre-commit
+    // status and skips, so a rolled-back Delivered can never mint.
+    // Resilient + idempotent inside the hook; never breaks return creation.
+    if (!tx && dto.type === 'PARTIAL' && dto.markOriginalDelivered !== false) {
+      try {
+        const current = await this.prisma.order.findUnique({
+          where: { id: dto.orderId },
+          select: { status: { select: { name: true } } },
+        });
+        if (current?.status?.name === 'Delivered') {
+          await tryReferralConversionForOrder(
+            {
+              prisma: this.prisma,
+              referrals: this.referralsService,
+              logger: this.logger,
+            },
+            dto.orderId,
+            'delivered',
+          );
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Referral auto-issuance check failed for return on order ${dto.orderId}: ${err}`,
+        );
+      }
     }
-    return this.prisma.$transaction((client) =>
-      this.createInner(dto, performedBy, client, shippingAdjustment, discountAdjustment, hasAdjustments),
-    );
+    return ret;
   }
 
   private async createInner(

@@ -200,3 +200,134 @@ describe('ReferralsService settings', () => {
     ).rejects.toThrow('between 0 and 10000000');
   });
 });
+
+describe('ReferralsService.convertForOrder (auto-issuance hook)', () => {
+  // Stateful lead: findFirst only matches while pending, updateMany flips
+  // pending -> converted exactly once (the atomic claim), findUnique reads
+  // current state. This mirrors the DB contract the hook relies on.
+  function makeStatefulPrisma() {
+    const prisma = makePrisma();
+    const lead: Record<string, unknown> = {
+      id: 'lead-1',
+      referralId: 'r1',
+      status: 'pending',
+      orderId: null,
+      referral: { isActive: true },
+    };
+    prisma.referralLead.findFirst.mockImplementation(async () =>
+      lead.status === 'pending' ? lead : null,
+    );
+    prisma.referralLead.findUnique.mockImplementation(async () => lead);
+    prisma.referralLead.updateMany.mockImplementation(async () => {
+      if (lead.status !== 'pending') return { count: 0 };
+      lead.status = 'converted';
+      lead.orderId = 'order-1';
+      return { count: 1 };
+    });
+    prisma.referralLead.update.mockImplementation(async ({ data }: any) => ({
+      ...lead,
+      ...data,
+    }));
+    prisma.referral.findUnique.mockResolvedValue({ totalReward: '0.00' });
+    return { prisma, lead };
+  }
+
+  it('converts a pending lead on the delivered trigger', async () => {
+    const { prisma } = makeStatefulPrisma();
+    const svc = new ReferralsService(prisma as never);
+    const result: any = await svc.convertForOrder(
+      '01712345678',
+      'order-1',
+      60000,
+      'delivered',
+    );
+    expect(result.converted).toBe(true);
+    expect(result.alreadyConverted).toBe(false);
+    expect(prisma.coupon.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('double transition / retry never double-issues', async () => {
+    const { prisma } = makeStatefulPrisma();
+    const svc = new ReferralsService(prisma as never);
+    const first: any = await svc.convertForOrder(
+      '01712345678',
+      'order-1',
+      60000,
+      'delivered',
+    );
+    // Second call = bulk-then-single overlap, webhook replay, or retry.
+    // The lead is no longer pending, so convertForOrder finds no lead and
+    // mints nothing more.
+    const second: any = await svc.convertForOrder(
+      '01712345678',
+      'order-1',
+      60000,
+      'delivered',
+    );
+    expect(first.converted).toBe(true);
+    expect(second).toEqual({ converted: false, reason: 'no_lead' });
+    expect(prisma.coupon.create).toHaveBeenCalledTimes(2);
+    expect(prisma.referralReward.create).toHaveBeenCalledTimes(2);
+    expect(prisma.referral.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('is a quiet no-op when the licence flag is off', async () => {
+    const { prisma } = makeStatefulPrisma();
+    const flags = { canUse: jest.fn().mockReturnValue(false) };
+    const svc = new ReferralsService(prisma as never, flags as never);
+    await expect(
+      svc.convertForOrder('01712345678', 'order-1', 60000, 'delivered'),
+    ).resolves.toEqual({ converted: false, reason: 'feature_disabled' });
+    expect(flags.canUse).toHaveBeenCalledWith('storefront_referral');
+    expect(prisma.coupon.create).not.toHaveBeenCalled();
+  });
+
+  it('respects the configured trigger (placed does not fire delivered shops)', async () => {
+    const { prisma } = makeStatefulPrisma();
+    const svc = new ReferralsService(prisma as never);
+    await expect(
+      svc.convertForOrder('01712345678', 'order-1', 60000, 'placed'),
+    ).resolves.toEqual({ converted: false, reason: 'trigger_mismatch' });
+    expect(prisma.coupon.create).not.toHaveBeenCalled();
+  });
+
+  it('is a quiet no-op when the program is disabled or no lead matches', async () => {
+    const disabled = makePrisma({
+      systemSetting: {
+        findUnique: jest.fn().mockResolvedValue({
+          value: JSON.stringify({ enabled: false, rewardTrigger: 'delivered' }),
+        }),
+        upsert: jest.fn(),
+      },
+    });
+    await expect(
+      new ReferralsService(disabled as never).convertForOrder(
+        '01712345678',
+        'order-1',
+        60000,
+        'delivered',
+      ),
+    ).resolves.toEqual({ converted: false, reason: 'program_disabled' });
+
+    const { prisma } = makeStatefulPrisma();
+    prisma.referralLead.findFirst.mockResolvedValue(null);
+    await expect(
+      new ReferralsService(prisma as never).convertForOrder(
+        '01712345678',
+        'order-1',
+        60000,
+        'delivered',
+      ),
+    ).resolves.toEqual({ converted: false, reason: 'no_lead' });
+  });
+
+  it('does not convert under an inactive code', async () => {
+    const { prisma, lead } = makeStatefulPrisma();
+    (lead.referral as { isActive: boolean }).isActive = false;
+    const svc = new ReferralsService(prisma as never);
+    await expect(
+      svc.convertForOrder('01712345678', 'order-1', 60000, 'delivered'),
+    ).resolves.toEqual({ converted: false, reason: 'code_inactive' });
+    expect(prisma.coupon.create).not.toHaveBeenCalled();
+  });
+});

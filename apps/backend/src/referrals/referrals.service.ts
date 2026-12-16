@@ -327,8 +327,9 @@ export class ReferralsService {
    * (convertLead) deliberately bypasses the trigger/enabled checks — it is
    * an explicit staff decision.
    *
-   * NOTE: order-module wiring is a separate integration step; until it
-   * lands, rewards are issued from the admin Referrals page.
+   * Wired post-commit from OrdersService create ('placed') and every
+   * Delivered path (updateStatus, bulkStatusChange, transitionOrderStatus)
+   * via referral-order-hook.ts; manual admin issuance remains available.
    */
   async convertForOrder(
     phone: string,

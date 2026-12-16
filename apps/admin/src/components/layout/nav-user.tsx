@@ -1,9 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useLocation } from '@tanstack/react-router'
 import {
+  Check,
+  ChevronDown,
   ChevronsUpDown,
   CircleUser,
   KeyRound,
+  Languages,
   LogOut,
   Palette,
   ShieldCheck,
@@ -31,6 +34,7 @@ import {
 } from '@/components/ui/sidebar'
 import { SignOutDialog } from '@/components/sign-out-dialog'
 import { hrMyAttendanceApi } from '@/features/hr-attendance/api'
+import { useAdminLanguage } from '@/lib/language'
 
 /** Kept for call-site compatibility; the values now come from the session. */
 type NavUserProps = {
@@ -54,6 +58,8 @@ type NavUserProps = {
 export function NavUser(_props: NavUserProps) {
   const { isMobile } = useSidebar()
   const [open, setOpen] = useDialogState()
+  const [languageOpen, setLanguageOpen] = useState(false)
+  const { language, setLanguage } = useAdminLanguage()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const isMon = pathname.startsWith('/mon')
@@ -261,6 +267,42 @@ export function NavUser(_props: NavUserProps) {
                     <CircleUser className="size-3.5 text-muted-foreground" />
                     License & Plan
                   </DropdownMenuItem>
+                )}
+                {/* Language expands inline (no fly-out submenu: this menu
+                    opens from the sidebar edge and a submenu would clip
+                    on mobile). Ungated by licence — multi-tenant does
+                    not gate Bangla, and existing clients keep it open. */}
+                <DropdownMenuItem
+                  aria-expanded={languageOpen}
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    setLanguageOpen((value) => !value)
+                  }}
+                  className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"
+                >
+                  <Languages className="size-3.5 text-muted-foreground" />
+                  Language
+                  <ChevronDown
+                    className={`ms-auto size-3.5 text-muted-foreground transition-transform ${languageOpen ? 'rotate-180' : ''}`}
+                  />
+                </DropdownMenuItem>
+                {languageOpen && (
+                  <div data-testid="language-options" data-no-translate className="space-y-0.5 ps-6">
+                    <DropdownMenuItem
+                      onSelect={() => setLanguage('en')}
+                      className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"
+                    >
+                      English
+                      {language === 'en' && <Check className="ms-auto size-3.5" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setLanguage('bn')}
+                      className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"
+                    >
+                      বাংলা
+                      {language === 'bn' && <Check className="ms-auto size-3.5" />}
+                    </DropdownMenuItem>
+                  </div>
                 )}
               </DropdownMenuGroup>
 

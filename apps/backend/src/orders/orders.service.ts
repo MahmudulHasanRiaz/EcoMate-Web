@@ -78,6 +78,8 @@ import { CommissionsService } from '../commissions/commissions.service';
 import { TrackingEligibilityGate } from '../tracking/tracking-eligibility-gate';
 import { CacheService } from '../cache/cache.service';
 import { OrderStaffPerformanceService } from './order-staff-performance.service';
+import { ReferralsService } from '../referrals/referrals.service';
+import { tryReferralConversionForOrder } from '../referrals/referral-order-hook';
 import { CommissionEngineService } from '../commissions/commission-engine.service';
 import { CodMismatchService } from '../cod-mismatch/cod-mismatch.service';
 import { PaymentJournalService } from '../accounting/payment-journal.service';
@@ -362,7 +364,34 @@ export class OrdersService {
     // skips there. Unwired callers simply apply no automatic discount.
     @Optional()
     private readonly discountsService?: DiscountsService,
+    // Referral auto-issuance hook. Optional for the same reason (unit tests
+    // build OrdersService without it) — production always wires it:
+    // OrdersModule imports ReferralsModule, and convertForOrder itself is
+    // licence/settings/trigger-gated, so an unlicensed shop mints nothing.
+    @Optional()
+    private readonly referralsService?: ReferralsService,
   ) {}
+
+  /**
+   * Referral auto-issuance, post-commit and resilient (see
+   * referrals/referral-order-hook.ts for the full safety contract:
+   * idempotent atomic lead claim, licence/settings/trigger gates inside
+   * convertForOrder, failures logged and never breaking the order flow).
+   */
+  private async tryReferralConversion(
+    orderId: string,
+    event: 'placed' | 'delivered',
+  ): Promise<void> {
+    await tryReferralConversionForOrder(
+      {
+        prisma: this.prisma,
+        referrals: this.referralsService,
+        logger: this.logger,
+      },
+      orderId,
+      event,
+    );
+  }
 
   /**
    * Phase 2 — the single journal hook for every order-payment write path in
@@ -3314,6 +3343,9 @@ export class OrdersService {
     // Phase 2: any receipt recorded with this order (staff-collected advance)
     // gets its journal entry. COD receipts post nothing here by design.
     await this.postJournalForOrderPayments(order.id);
+    // Referral auto-issuance ('placed' trigger only; convertForOrder
+    // no-ops when the shop configured the default 'delivered' trigger).
+    await this.tryReferralConversion(order.id, 'placed');
     return order;
   }
 
@@ -5034,6 +5066,17 @@ export class OrdersService {
       }
     }
 
+    // Referral auto-issuance on Delivered (covers courier-webhook, scanner,
+    // staff-partial confirm and manual paths — they all funnel through
+    // updateStatus). Post-commit, resilient, idempotent.
+    // Skipped when the caller supplied its own transaction: minting before
+    // that transaction commits could issue a reward for a Delivered that
+    // later rolls back. Internal callers pass no tx; a tx caller can rely
+    // on the admin Issue-reward path (money-safety over completeness).
+    if (newStatus.name === 'Delivered' && !tx) {
+      await this.tryReferralConversion(updated.id, 'delivered');
+    }
+
     await this.invalidateAnalytics();
     return updated;
   }
@@ -6285,6 +6328,15 @@ export class OrdersService {
       }
     }
 
+    // Referral auto-issuance for bulk-Delivered orders. Per-order isolated
+    // inside the hook (log-and-continue), idempotent against a later
+    // single-order transition of the same order.
+    if (targetStatus.name === 'Delivered') {
+      for (const deliveredId of validIds) {
+        await this.tryReferralConversion(deliveredId, 'delivered');
+      }
+    }
+
     await this.invalidateAnalytics();
     return {
       updated: validIds.length,
@@ -6878,6 +6930,12 @@ export class OrdersService {
           err,
         );
       }
+    }
+
+    // Referral auto-issuance on Delivered, same contract as updateStatus —
+    // a future caller of this path gets identical behaviour.
+    if (newStatus === 'Delivered') {
+      await this.tryReferralConversion(orderId, 'delivered');
     }
 
     // Recognition input changed (statusId drives delivered-only revenue) —
