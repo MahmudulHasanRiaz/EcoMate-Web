@@ -55,9 +55,9 @@ export function UpgradeDialog({ open, onOpenChange, currentPlan, expiry, feature
                 <ExternalLink className='h-4 w-4 text-primary' />
               </div>
               <div className='space-y-1'>
-                <p className='font-medium text-sm'>Manage via KeyMate Dashboard</p>
+                <p className='font-medium text-sm'>Manage via StackMate Dashboard</p>
                 <p className='text-sm text-muted-foreground'>
-                  Plan changes, payment updates, and subscription management are handled through your KeyMate account. Visit the KeyMate dashboard to compare plans and upgrade.
+                  Plan changes, payment updates, and subscription management are handled through your StackMate account. Visit the StackMate dashboard to compare plans and upgrade.
                 </p>
               </div>
             </div>
@@ -68,7 +68,7 @@ export function UpgradeDialog({ open, onOpenChange, currentPlan, expiry, feature
                 onClick={() => window.open(dashboardUrl, '_blank', 'noopener,noreferrer')}
               >
                 <ExternalLink className='h-4 w-4' />
-                Open KeyMate Dashboard
+                Open StackMate Dashboard
               </Button>
             )}
           </div>

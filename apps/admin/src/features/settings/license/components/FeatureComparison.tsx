@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import * as shared from '@ecomate/shared-types'
 import { Check, X } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -14,33 +15,52 @@ function featureLabel(key: string): string {
     .replace(/\b\w/g, c => c.toUpperCase())
 }
 
-const FEATURE_GROUPS: { label: string; keys: string[] }[] = [
-  { label: 'Storefront', keys: ['storefront'] },
-  { label: 'Public Add-ons', keys: ['storefront_order_tracking', 'storefront_flying_cart', 'storefront_reviews', 'storefront_wishlist', 'storefront_referral'] },
-  { label: 'Storefront Enhancements', keys: ['pwa_setup', 'seo_suite', 'offline_conversion'] },
-  { label: 'Tracking & Analytics', keys: ['integration_ga4', 'integration_tiktok', 'integration_meta', 'integration_google_ads'] },
-  { label: 'Core Admin — Operations', keys: ['admin_products', 'admin_orders', 'admin_customers', 'admin_brands', 'admin_settings', 'admin_media', 'admin_users', 'admin_print', 'admin_coupons'] },
-  { label: 'Product Enhancement', keys: ['admin_size_charts', 'admin_combos', 'admin_reviews', 'admin_import_products', 'admin_price_tags'] },
-  { label: 'Supply Chain', keys: ['admin_suppliers', 'admin_purchases', 'admin_order_import'] },
-  { label: 'Financial', keys: ['admin_expenses', 'admin_payments', 'admin_refunds', 'admin_accounting', 'admin_financial_periods'] },
-  { label: 'HR & Operations', keys: ['admin_payroll', 'admin_employees', 'admin_tasks'] },
-  { label: 'Marketing & Content', keys: ['admin_email_campaigns', 'admin_landing_pages', 'admin_cms_pages', 'admin_product_feeds', 'admin_referrals'] },
-  { label: 'Inventory & Fulfillment', keys: ['admin_inventory', 'admin_warehouses', 'admin_inventory_valuation', 'admin_dispatch', 'admin_packing', 'admin_barcode_search', 'admin_incomplete_orders', 'admin_global_search'] },
-  { label: 'Courier Services', keys: ['courier_steadfast', 'courier_pathao', 'courier_redx', 'courier_carrybee'] },
-  { label: 'Payment Gateways', keys: ['gateway_bkash', 'gateway_nagad', 'gateway_rocket', 'gateway_sslcommerz', 'gateway_surjopay', 'gateway_aamarpay'] },
-  { label: 'Admin Tools', keys: ['admin_notifications', 'admin_blocking', 'admin_analytics', 'admin_activity_logs', 'admin_help_center'] },
-  { label: 'Infrastructure', keys: ['image_resize_proxy', 'pos_system', 'smtp_server', 's3_storage', 'db_backup', 'custom_domain'] },
-]
+/** Catalogue group labels (shared catalogue groups A–Q). */
+const GROUP_LABELS: Record<string, string> = {
+  A: 'Storefront',
+  B: 'Public Add-ons',
+  C: 'Storefront Enhancements',
+  D: 'Tracking & Analytics Integrations',
+  E: 'Core Admin — Operations',
+  F: 'Product Enhancement',
+  G: 'Supply Chain',
+  H: 'Financial',
+  I: 'HR & Operations',
+  J: 'Marketing & Content',
+  K: 'Inventory & Fulfillment',
+  L: 'Courier Services',
+  M: 'Payment Gateways',
+  N: 'Admin Tools',
+  O: 'Infrastructure',
+  P: 'External Stores',
+  Q: 'Account & Security',
+}
+
+/**
+ * Derived from the shared catalogue export so every catalogue key
+ * (118) is covered and new keys appear automatically — never a
+ * hand-maintained subset.
+ */
+const FEATURE_GROUPS: { label: string; keys: string[] }[] = Object.entries(
+  Object.values(shared.FEATURES).reduce<Record<string, string[]>>((acc, feat) => {
+    ;(acc[feat.group] ??= []).push(feat.key)
+    return acc
+  }, {}),
+)
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([group, keys]) => ({ label: GROUP_LABELS[group] ?? `Group ${group}`, keys }))
 
 interface FeatureComparisonProps {
   activeFeatures: string[]
 }
 
 export function FeatureComparison({ activeFeatures }: FeatureComparisonProps) {
+  const allOpen = activeFeatures.includes('*')
   const activeSet = new Set(activeFeatures)
+  const isOpen = (key: string) => allOpen || activeSet.has(key)
 
   const totalCount = FEATURE_GROUPS.reduce((sum, g) => sum + g.keys.length, 0)
-  const activeCount = FEATURE_GROUPS.reduce((sum, g) => sum + g.keys.filter(k => activeSet.has(k)).length, 0)
+  const activeCount = FEATURE_GROUPS.reduce((sum, g) => sum + g.keys.filter(k => isOpen(k)).length, 0)
 
   return (
     <div className='space-y-4'>
@@ -63,8 +83,8 @@ export function FeatureComparison({ activeFeatures }: FeatureComparisonProps) {
           </TableHeader>
           <TableBody>
             {FEATURE_GROUPS.map((group) => (
-              <>
-                <TableRow key={group.label} className='bg-muted/30'>
+              <Fragment key={group.label}>
+                <TableRow className='bg-muted/30'>
                   <TableCell colSpan={3} className='font-semibold text-xs uppercase tracking-wider text-muted-foreground py-2'>
                     {group.label}
                   </TableCell>
@@ -72,7 +92,7 @@ export function FeatureComparison({ activeFeatures }: FeatureComparisonProps) {
                 {group.keys.map((key) => {
                   const feat = shared.FEATURES[key]
                   if (!feat) return null
-                  const isActive = activeSet.has(key)
+                  const isActive = isOpen(key)
 
                   return (
                     <TableRow key={key}>
@@ -97,7 +117,7 @@ export function FeatureComparison({ activeFeatures }: FeatureComparisonProps) {
                     </TableRow>
                   )
                 })}
-              </>
+              </Fragment>
             ))}
           </TableBody>
         </Table>

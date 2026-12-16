@@ -125,3 +125,93 @@ describe('dependency enforcement (Phase 6 WS-E)', () => {
     expect(svc.canUse('admin_unified_inbox')).toBe(true);
   });
 });
+
+describe('licence runtime state (trial / grace / demo / locked)', () => {
+  it('defaults to uninitialized and tracks setLicenseInfo state', () => {
+    const svc = new FeatureFlagsService();
+    expect(svc.getRuntimeStatus().state).toBe('uninitialized');
+    svc.setLicenseInfo(
+      { valid: true, features: ['*'], licenseStatus: 'trial' },
+      { state: 'trial', trialEndsAt: '2027-01-15T00:00:00.000Z' },
+    );
+    expect(svc.getRuntimeStatus()).toMatchObject({
+      state: 'trial',
+      readOnly: false,
+      trialEndsAt: '2027-01-15T00:00:00.000Z',
+    });
+    expect(svc.getActiveFeatures()).toEqual(['*']);
+    expect(svc.canUse('anything_at_all')).toBe(true);
+  });
+
+  it('grace keeps cached features open and reports readOnly', () => {
+    const svc = new FeatureFlagsService();
+    svc.setLicenseInfo(
+      { valid: true, features: ['catalogue_v2', 'admin_hr'], code: 'offline_cache' },
+      { state: 'grace', graceUntil: '2027-01-08T00:00:00.000Z' },
+    );
+    expect(svc.getRuntimeStatus()).toMatchObject({
+      state: 'grace',
+      readOnly: true,
+      graceUntil: '2027-01-08T00:00:00.000Z',
+    });
+    expect(svc.canUse('admin_hr')).toBe(true);
+    expect(svc.getActiveFeatures()).toContain('admin_hr');
+  });
+
+  it('locked closes every feature, including grandfathered ones', () => {
+    const svc = new FeatureFlagsService();
+    svc.setLicense(['storefront', 'admin_products']);
+    expect(svc.canUse('pos_system')).toBe(true);
+    svc.setLicenseInfo(
+      { valid: false, code: 'grace_expired' },
+      { state: 'locked' },
+    );
+    expect(svc.canUse('pos_system')).toBe(false);
+    expect(svc.canUse('storefront')).toBe(false);
+    expect(svc.getActiveFeatures()).toEqual([]);
+  });
+
+  it('demo state is flagged and keeps its features', () => {
+    const svc = new FeatureFlagsService();
+    svc.setLicenseInfo(
+      { valid: true, features: ['catalogue_v2', 'admin_hr'], demo: true },
+      { state: 'demo' },
+    );
+    expect(svc.getRuntimeStatus()).toMatchObject({ state: 'demo', demo: true });
+    expect(svc.canUse('admin_hr')).toBe(true);
+  });
+
+  it('initializeWithEngine preserves grace/next-validation fields', async () => {
+    const engine: any = {
+      verify: async () => ({
+        valid: true,
+        features: ['admin_hr'],
+        licenseStatus: 'active',
+        graceUntil: '2027-01-08T00:00:00.000Z',
+        nextValidationAfter: '2027-01-02T00:00:00.000Z',
+        entitlementToken: 'tok',
+      }),
+      canUseFeature: () => false,
+    };
+    const svc = new FeatureFlagsService(engine);
+    await svc.initializeWithEngine('KEY', 'example.com');
+    expect(svc.getLicense()).toMatchObject({
+      valid: true,
+      graceUntil: '2027-01-08T00:00:00.000Z',
+      nextValidationAfter: '2027-01-02T00:00:00.000Z',
+      entitlementToken: 'tok',
+    });
+    expect(svc.getRuntimeStatus().state).toBe('active');
+  });
+
+  it('initializeWithEngine keeps the failure code and marks invalid', async () => {
+    const engine: any = {
+      verify: async () => ({ valid: false, code: 'unreachable' }),
+      canUseFeature: () => false,
+    };
+    const svc = new FeatureFlagsService(engine);
+    await svc.initializeWithEngine('KEY', 'example.com');
+    expect(svc.getLicense()).toMatchObject({ valid: false, code: 'unreachable' });
+    expect(svc.getRuntimeStatus().state).toBe('invalid');
+  });
+});

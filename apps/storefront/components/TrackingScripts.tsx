@@ -37,25 +37,16 @@ export default function TrackingScripts() {
   // GA4 / Google Ads / Microsoft Clarity are client-configured,
   // licence-gated platforms resolved by the backend (/tracking/config):
   // null there means hidden on this storefront (unlicensed, disabled, or
-  // unconfigured — absent means never injected). The NEXT_PUBLIC env ids
-  // are only a fallback when that config request itself fails (legacy
-  // env installs).
+  // unconfigured — absent means never injected). There is deliberately
+  // NO NEXT_PUBLIC env fallback: an unlicensed/failed config must never
+  // inject GA/Ads ids baked into the build.
   const [platforms, setPlatforms] = useState<{
     ga4: { measurementId: string } | null;
     googleAds: { conversionId: string } | null;
     clarity: { projectId: string } | null;
   } | null>(null);
-  const [platformsFailed, setPlatformsFailed] = useState(false);
-  const gaMeasurementId = platforms
-    ? platforms.ga4?.measurementId || ''
-    : platformsFailed
-      ? process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || ''
-      : '';
-  const gaAdsConversionId = platforms
-    ? platforms.googleAds?.conversionId || ''
-    : platformsFailed
-      ? process.env.NEXT_PUBLIC_GA_ADS_CONVERSION_ID || ''
-      : '';
+  const gaMeasurementId = platforms?.ga4?.measurementId || '';
+  const gaAdsConversionId = platforms?.googleAds?.conversionId || '';
   const clarityProjectId = platforms?.clarity?.projectId || '';
   const hasAny = !!(metaIds.length || tiktokCode || gaMeasurementId || gaAdsConversionId || clarityProjectId);
   // Wave-2.1 — shopper external_id resolution state; gates the Meta pixel init
@@ -118,7 +109,6 @@ export default function TrackingScripts() {
       .catch(() => {
         // timeout / network / abort → no consent requirement, tracking allowed (safe default).
         if (!cancelled) {
-          setPlatformsFailed(true);
           setConsent(false, true);
           setConsentChecked(true);
         }

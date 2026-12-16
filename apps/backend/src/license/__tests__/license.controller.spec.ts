@@ -11,7 +11,8 @@ describe('LicenseController', () => {
 
   const mockLicenseService = {
     getStatus: jest.fn(),
-    activateWithKeymate: jest.fn(),
+    activateWithStackMate: jest.fn(),
+    demoProvision: jest.fn(),
     sync: jest.fn(),
   };
 
@@ -32,7 +33,7 @@ describe('LicenseController', () => {
     licenseService = module.get<LicenseService>(LicenseService);
   });
 
-  it('activate endpoint calls licenseService.activateWithKeymate with the actor', async () => {
+  it('activate endpoint calls licenseService.activateWithStackMate with the actor', async () => {
     const dto = { licenseKey: 'TEST-KEY' };
     const mockReq = {
       hostname: 'client-store.com',
@@ -40,11 +41,11 @@ describe('LicenseController', () => {
       ip: '203.0.113.9',
     };
     const mockResult = { success: true, license: { valid: true } };
-    mockLicenseService.activateWithKeymate.mockResolvedValue(mockResult);
+    mockLicenseService.activateWithStackMate.mockResolvedValue(mockResult);
 
     const result = await controller.activate(dto, mockReq as any);
     expect(result).toEqual(mockResult);
-    expect(mockLicenseService.activateWithKeymate).toHaveBeenCalledWith(
+    expect(mockLicenseService.activateWithStackMate).toHaveBeenCalledWith(
       'TEST-KEY',
       'client-store.com',
       undefined,
@@ -60,12 +61,12 @@ describe('LicenseController', () => {
       user: { userId: 'user-1' },
       ip: '203.0.113.9',
     };
-    mockLicenseService.activateWithKeymate.mockResolvedValue({
+    mockLicenseService.activateWithStackMate.mockResolvedValue({
       success: true,
     });
 
     await controller.activate(dto, mockReq as any);
-    expect(mockLicenseService.activateWithKeymate).toHaveBeenCalledWith(
+    expect(mockLicenseService.activateWithStackMate).toHaveBeenCalledWith(
       'TEST-KEY',
       'client-store.example.com',
       undefined,
@@ -127,6 +128,44 @@ describe('LicenseController', () => {
       mockLicenseService.getStatus.mockClear();
       controller.getStatus(undefined);
       expect(mockLicenseService.getStatus).toHaveBeenCalledWith({ includeDetails: false });
+    });
+  });
+
+  describe('demo-provision', () => {
+    it('delegates with normalised domain and actor', async () => {
+      mockLicenseService.demoProvision.mockResolvedValue({
+        success: true,
+        state: 'demo',
+      });
+      const dto = { features: ['admin_hr'], days: 7 };
+      const req = {
+        hostname: 'Demo.Example.com:4000',
+        user: { userId: 'user-1' },
+        ip: '203.0.113.9',
+      };
+      const result = await controller.demoProvision(dto as any, req as any);
+      expect(result).toEqual({ success: true, state: 'demo' });
+      expect(mockLicenseService.demoProvision).toHaveBeenCalledWith(
+        dto,
+        'demo.example.com',
+        'user-1',
+        '203.0.113.9',
+      );
+    });
+
+    it('requires manage_license and is not public', () => {
+      const permissions = Reflect.getMetadata(
+        PERMISSIONS_KEY,
+        LicenseController.prototype.demoProvision,
+      );
+      expect(permissions).toEqual(
+        expect.arrayContaining(['manage_license']),
+      );
+      const isPublic = Reflect.getMetadata(
+        IS_PUBLIC_KEY,
+        LicenseController.prototype.demoProvision,
+      );
+      expect(isPublic).toBeFalsy();
     });
   });
 });

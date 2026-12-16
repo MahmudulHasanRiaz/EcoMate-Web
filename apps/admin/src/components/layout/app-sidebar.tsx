@@ -17,9 +17,18 @@ export function AppSidebar() {
   const features = useLicenseStore((s) => s.features)
   const permissions = useAuthStore((s) => s.auth.user?.permissions) ?? EMPTY_PERMISSIONS
 
+  // Support Enquiries is licence-gated (admin_support_enquiries); the
+  // static sidebar data predates that key, so attach the gate here.
+  const gateSupportEnquiries = (items: typeof sidebarData.navGroups[number]['items']) =>
+    items.map((item) =>
+      'url' in item && item.url === '/op/support-enquiries'
+        ? { ...item, feature: 'admin_support_enquiries' }
+        : item,
+    )
+
   const mainGroups = sidebarData.navGroups
     .filter((g) => g.title !== 'Secondary' && (!g.panel || g.panel === activePanel))
-    .map((g) => ({ ...g, items: filterNavItems(g.items, features, permissions) }))
+    .map((g) => ({ ...g, items: filterNavItems(gateSupportEnquiries(g.items), features, permissions) }))
     .filter((g) => g.items.length > 0)
 
   const secondaryGroup = sidebarData.navGroups.find((g) => g.title === 'Secondary')

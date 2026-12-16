@@ -95,6 +95,12 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       LICENSE_ENCRYPTION_KEY: ${LICENSE_ENCRYPTION_KEY:-}
+      # StackMate licence server (KEYMATE_API_URL = legacy fallback name).
+      STACKMATE_API_URL: ${STACKMATE_API_URL:-}
+      KEYMATE_API_URL: ${KEYMATE_API_URL:-}
+      STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ecomate}
+      LICENSE_TRIAL_ENABLED: ${LICENSE_TRIAL_ENABLED:-true}
+      LICENSE_DEMO_MODE: ${LICENSE_DEMO_MODE:-false}
       INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:-}
       # Storefront on-demand revalidation secret (P4). Leave empty for
       # auto-configuration: the backend generates one per-stack secret
@@ -230,6 +236,12 @@ services:
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       LICENSE_ENCRYPTION_KEY: ${LICENSE_ENCRYPTION_KEY:-}
+      # StackMate licence server (KEYMATE_API_URL = legacy fallback name).
+      STACKMATE_API_URL: ${STACKMATE_API_URL:-}
+      KEYMATE_API_URL: ${KEYMATE_API_URL:-}
+      STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ecomate}
+      LICENSE_TRIAL_ENABLED: ${LICENSE_TRIAL_ENABLED:-true}
+      LICENSE_DEMO_MODE: ${LICENSE_DEMO_MODE:-false}
       INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:-}
       # Storefront on-demand revalidation secret (P4). Leave empty for
       # auto-configuration: the backend generates one per-stack secret

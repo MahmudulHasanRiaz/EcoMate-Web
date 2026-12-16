@@ -7,7 +7,7 @@
   "scripts": {
     "build": "tsc",
     "build:native": "node-gyp rebuild",
-    "test": "vitest run"
+    "test": "tsc && vitest run"
   },
   "dependencies": {
     "@ecomate/shared-types": "*"

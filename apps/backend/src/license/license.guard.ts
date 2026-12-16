@@ -16,12 +16,19 @@ const LICENSE_ERROR_MESSAGES: Record<string, string> = {
   domain_mismatch:
     'Domain mismatch. This license is not valid for this domain.',
   expired: 'License has expired. Please renew your license to continue.',
+  trial_expired:
+    'Your 30-day trial has ended. Please activate a license to continue.',
+  grace_expired:
+    'License grace period has ended. Please reconnect to StackMate or renew your license.',
+  revoked: 'License has been revoked. Please contact your service provider.',
+  suspended: 'License is suspended. Please contact your service provider.',
   invalid_api_key: 'Invalid API key. Please check your license configuration.',
   unauthorized:
     'Authorization failed. Please check your license configuration.',
   unreachable:
-    'License server unreachable. The application may have limited functionality until connectivity is restored.',
-  offline_cache: 'License server unreachable. Using cached license.',
+    'Cannot reach StackMate server. The admin is locked until connectivity is restored or the license is renewed.',
+  offline_cache:
+    'StackMate unreachable — using cached license in read-only grace mode.',
   engine_unavailable:
     'License engine not available. Please restart the application.',
   decryption_failed:
@@ -30,22 +37,25 @@ const LICENSE_ERROR_MESSAGES: Record<string, string> = {
   not_verified: 'License not yet verified. Please try again shortly.',
 };
 
+const READ_ONLY_MESSAGE =
+  'License is in read-only grace mode. Changes are disabled until StackMate can be reached or the license is renewed.';
+
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
 /**
- * Session endpoints that must keep working while the license is invalid.
- *
- * `/auth/me` hydrates the current user's profile and permissions for the
- * admin layout, and `/auth/logout` lets a user end their session cleanly.
- * Without these exemptions an invalid license locked users inside a broken
- * shell: every page 403'd, the menus collapsed, and signing out 403'd too.
- * All other authenticated routes remain license-gated.
+ * Paths that must keep working in every licence state, including locked:
+ * /license/* so a lapsed deployment can renew/provision, /auth/* so users
+ * can sign in (to reach the license screen), hydrate their session and sign
+ * out. Public routes (storefront) are exempted separately via @Public, so
+ * the storefront is never affected by licence state.
  */
 function isLicenseExemptPath(pathname: string): boolean {
-  const p = pathname.split('?', 1)[0];
+  const p = (pathname || '').split('?', 1)[0].replace(/^\/api(?=\/)/, '');
   return (
-    p === '/api/auth/me' ||
-    p === '/auth/me' ||
-    p === '/api/auth/logout' ||
-    p === '/auth/logout'
+    p === '/license' ||
+    p.startsWith('/license/') ||
+    p === '/auth' ||
+    p.startsWith('/auth/')
   );
 }
 
@@ -75,6 +85,31 @@ export class LicenseGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     if (isLicenseExemptPath(request?.url || '')) return true;
 
+    const method = String(request?.method || 'GET').toUpperCase();
+    const runtime = this.featureFlags.getRuntimeStatus?.();
+    const state = runtime?.state;
+
+    // State decided at boot / periodic revalidation by LicenseService —
+    // the guard never revalidates against StackMate per request.
+    if (state === 'active' || state === 'trial' || state === 'demo') {
+      return true;
+    }
+    if (state === 'locked' || state === 'expired' || state === 'invalid') {
+      const code = this.featureFlags.getLicense()?.code;
+      throw new ForbiddenException(
+        (code && LICENSE_ERROR_MESSAGES[code]) ||
+          'This EcoMate installation requires a valid license. Please contact your service provider.',
+      );
+    }
+    if (state === 'grace' || state === 'readOnly' || runtime?.readOnly) {
+      // Admin read-only: reads pass, mutations are blocked (except the
+      // exempt /license/* and /auth/* handled above).
+      if (!MUTATING_METHODS.has(method)) return true;
+      throw new ForbiddenException(READ_ONLY_MESSAGE);
+    }
+
+    // Uninitialized (boot validation still running or trial disabled):
+    // fall back to the stored activation row, as before.
     try {
       const activation = await this.licenseActivation.find();
       if (!activation) {

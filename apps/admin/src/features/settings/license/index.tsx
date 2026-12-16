@@ -13,12 +13,18 @@ import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { UpgradeDialog } from './components/UpgradeDialog'
 import { FeatureComparison } from './components/FeatureComparison'
 import { PageInfo } from '@/components/page-info'
+import { Checkbox } from '@/components/ui/checkbox'
+import * as shared from '@ecomate/shared-types'
 
 interface LicenseStatusResponse {
   active: boolean
+  /** active | trial | grace | read-only | demo | expired | offline | … */
   state: string
   message: string
   code: string | null
+  /** Effective open features (explicit + alias + grandfathered), '*' = all. */
+  features?: string[]
+  demoMode?: boolean
   dashboardUrl?: string | null
   license: {
     valid: boolean
@@ -31,11 +37,37 @@ interface LicenseStatusResponse {
   } | null
 }
 
+const STATE_LABELS: Record<string, string> = {
+  active: 'Active',
+  trial: 'Trial',
+  grace: 'Grace period',
+  'read-only': 'Read-only',
+  readonly: 'Read-only',
+  read_only: 'Read-only',
+  demo: 'Demo',
+  expired: 'Expired',
+  offline: 'Offline',
+  uninitialized: 'Not activated',
+  invalid: 'Invalid',
+}
+
+const STATE_NOTES: Record<string, string> = {
+  trial: 'You are on a trial licence. Features below are the trial set.',
+  grace: 'Your licence has expired and is in its grace period. Renew to avoid read-only mode.',
+  'read-only': 'Your licence has expired. The admin is read-only until you renew; your storefront keeps running.',
+  readonly: 'Your licence has expired. The admin is read-only until you renew; your storefront keeps running.',
+  demo: 'Demo mode: provision a feature set below to preview any plan.',
+}
+
+type DemoPreset = 'all' | 'none' | 'custom'
+
 export function LicenseSettings() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [showComparison, setShowComparison] = useState(false)
+  const [demoPreset, setDemoPreset] = useState<DemoPreset>('all')
+  const [demoCustom, setDemoCustom] = useState<string[]>([])
 
   const { data, isLoading, refetch } = useQuery<LicenseStatusResponse>({
     queryKey: ['license-status'],
@@ -48,7 +80,7 @@ export function LicenseSettings() {
     onSuccess: (res) => {
       if (res.success) {
         toast.success('License synced and revalidated successfully!')
-        const features: string[] = res.license?.features ?? []
+        const features: string[] = res.features ?? res.license?.features ?? []
         useLicenseStore.getState().setFeatures(features)
         queryClient.invalidateQueries({ queryKey: ['license-status'] })
         refetch()
@@ -58,6 +90,31 @@ export function LicenseSettings() {
     },
     onError: (err: any) => {
       toast.error(`Error syncing license: ${err.message || 'Server unreachable'}`)
+    },
+  })
+
+  const demoMutation = useMutation({
+    mutationFn: () =>
+      apiClient
+        .post('/license/demo-provision', {
+          preset: demoPreset,
+          features:
+            demoPreset === 'all'
+              ? [...shared.FEATURE_KEYS]
+              : demoPreset === 'custom'
+                ? demoCustom
+                : [],
+        })
+        .then(r => r.data),
+    onSuccess: (res) => {
+      const features: string[] | undefined = res.features ?? res.license?.features
+      if (features) useLicenseStore.getState().setFeatures(features)
+      toast.success('Demo licence provisioned.')
+      queryClient.invalidateQueries({ queryKey: ['license-status'] })
+      refetch()
+    },
+    onError: (err: any) => {
+      toast.error(`Demo provisioning failed: ${err.response?.data?.message || err.message || 'Server unreachable'}`)
     },
   })
 
@@ -71,8 +128,14 @@ export function LicenseSettings() {
 
   const license = data?.license
   const isActive = data?.active ?? false
-  const features = license?.features ?? []
-  const featureCount = features.length
+  // Effective features from status (alias/grandfather-resolved), never
+  // the raw licence list.
+  const features = data?.features ?? []
+  const allOpen = features.includes('*')
+  const featureCount = allOpen ? shared.FEATURE_KEYS.length : features.length
+  const stateKey = (data?.demoMode ? 'demo' : data?.state || '').toLowerCase()
+  const stateLabel = STATE_LABELS[stateKey] ?? (isActive ? 'Active' : data?.state || 'Inactive')
+  const stateNote = STATE_NOTES[stateKey]
 
   return (
     <div className='space-y-6 w-full max-w-4xl'>
@@ -90,13 +153,19 @@ export function LicenseSettings() {
                 <ShieldCheck className={isActive ? 'text-green-500' : 'text-red-500'} />
                 License Information
               </CardTitle>
-              <Badge variant={isActive ? 'default' : 'destructive'} className={isActive ? 'bg-green-500 hover:bg-green-600' : ''}>
-                {isActive ? 'Active' : data?.state || 'Inactive'}
+              <Badge
+                variant={stateKey === 'active' ? 'default' : stateKey === 'trial' || stateKey === 'demo' ? 'secondary' : 'destructive'}
+                className={stateKey === 'active' ? 'bg-green-500 hover:bg-green-600' : ''}
+              >
+                {stateLabel}
               </Badge>
             </div>
             <CardDescription>
               Details about your active EcoMate software plan and activation.
             </CardDescription>
+            {stateNote && (
+              <p className='text-sm text-amber-600 dark:text-amber-400'>{stateNote}</p>
+            )}
           </CardHeader>
           <CardContent className='space-y-4'>
             {license ? (
@@ -203,7 +272,9 @@ export function LicenseSettings() {
             <CardDescription>Features enabled under your active plan.</CardDescription>
           </CardHeader>
           <CardContent>
-            {featureCount > 0 ? (
+            {allOpen ? (
+              <p className='text-sm text-muted-foreground'>All {featureCount} catalogue features are unlocked.</p>
+            ) : featureCount > 0 ? (
               <div className='flex flex-wrap gap-2'>
                 {features.map((feat) => (
                   <Badge key={feat} variant='secondary' className='font-mono text-xs px-2 py-0.5'>
@@ -220,6 +291,57 @@ export function LicenseSettings() {
           </CardContent>
         </Card>
       </div>
+
+      {data?.demoMode && (
+        <Card>
+          <CardHeader>
+            <CardTitle className='text-lg'>Demo Provisioning</CardTitle>
+            <CardDescription>
+              Choose a feature preset for this demo installation.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className='space-y-4'>
+            <div className='flex flex-wrap items-center gap-3'>
+              <select
+                aria-label='Demo feature preset'
+                value={demoPreset}
+                onChange={(e) => setDemoPreset(e.target.value as DemoPreset)}
+                className='h-9 rounded-[4px] border bg-background px-2 text-sm'
+              >
+                <option value='all'>All features</option>
+                <option value='none'>No features</option>
+                <option value='custom'>Custom selection</option>
+              </select>
+              <Button
+                size='sm'
+                onClick={() => demoMutation.mutate()}
+                disabled={demoMutation.isPending}
+                className='flex items-center gap-2'
+              >
+                {demoMutation.isPending && <EcoMateLoader size="sm" />}
+                Provision Demo Licence
+              </Button>
+            </div>
+            {demoPreset === 'custom' && (
+              <div className='grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3'>
+                {shared.FEATURE_KEYS.map((key) => (
+                  <label key={key} className='flex items-center gap-2 text-xs font-mono'>
+                    <Checkbox
+                      checked={demoCustom.includes(key)}
+                      onCheckedChange={(checked) =>
+                        setDemoCustom((prev) =>
+                          checked ? [...prev, key] : prev.filter((k) => k !== key),
+                        )
+                      }
+                    />
+                    {key}
+                  </label>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Button
         variant='ghost'

@@ -89,7 +89,7 @@ export const FEATURES: Record<string, FeatureFlag> = {
   integration_tiktok: { key: 'integration_tiktok', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   integration_meta: { key: 'integration_meta', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   integration_google_ads: { key: 'integration_google_ads', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  integration_clarity: { key: 'integration_clarity', enabled: true, group: 'D', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  integration_clarity: { key: 'integration_clarity', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   // ── E: Core Admin — Operation (14) ──
   admin_products: { key: 'admin_products', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_orders: { key: 'admin_orders', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
@@ -189,7 +189,7 @@ export const FEATURES: Record<string, FeatureFlag> = {
   gateway_aamarpay: { key: 'gateway_aamarpay', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   gateway_manual: { key: 'gateway_manual', enabled: true, group: 'M', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: true },
   gateway_cod: { key: 'gateway_cod', enabled: true, group: 'M', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: true },
-  gateway_piprapay: { key: 'gateway_piprapay', enabled: true, group: 'M', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  gateway_piprapay: { key: 'gateway_piprapay', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   // ── N: Admin Tools (6) ──
   admin_notifications: { key: 'admin_notifications', enabled: true, group: 'N', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_blocking: { key: 'admin_blocking', enabled: true, group: 'N', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
@@ -239,7 +239,7 @@ export const DEPENDENCY_MAP: Record<string, string[]> = Object.fromEntries(
  * Marker a license issued against the reconciled (2026-12 parity)
  * catalogue must carry in its features list. Its presence switches
  * resolution from grandfathered-legacy to explicit-only. Until the
- * license issuer (StackMate/KeyMate) adds it, every existing license
+ * license issuer (StackMate) adds it, every existing license
  * is legacy and behaves exactly as before this reconciliation, except
  * that previously-ungated existing surfaces stay open (defaultOpen)
  * and not-yet-built micros stay closed.

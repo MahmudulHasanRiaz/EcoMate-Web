@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Req } from '@nestjs/common';
 import { LicenseService, normalizeDomain } from './license.service';
 import { ActivateLicenseDto } from './dto/activate-license.dto';
+import { DemoProvisionDto } from './dto/demo-provision.dto';
 import { SkipLicenseCheck } from '../common/decorators/skip-license-check.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Public } from '../common/decorators/public.decorator';
@@ -32,7 +33,7 @@ export class LicenseController {
   @Permissions('manage_license')
   async activate(@Body() dto: ActivateLicenseDto, @Req() req: any) {
     const domain = normalizeDomain(req?.hostname) || undefined;
-    return this.licenseService.activateWithKeymate(
+    return this.licenseService.activateWithStackMate(
       dto.licenseKey,
       domain || '',
       dto.apiKey,
@@ -47,6 +48,24 @@ export class LicenseController {
    * Passes the *current* hostname so a redeploy behind a different host can
    * re-validate; the service falls back to the stored domain on a mismatch.
    */
+  /**
+   * Provision a local demo licence for this domain. Hard-gated in the
+   * service behind LICENSE_DEMO_MODE=true (403 otherwise) and requires the
+   * same manage_license permission as activation. SkipLicenseCheck so a
+   * fresh/locked demo install can be provisioned.
+   */
+  @SkipLicenseCheck()
+  @Post('demo-provision')
+  @Permissions('manage_license')
+  async demoProvision(@Body() dto: DemoProvisionDto, @Req() req: any) {
+    return this.licenseService.demoProvision(
+      dto || {},
+      normalizeDomain(req?.hostname),
+      req.user?.userId,
+      req.ip,
+    );
+  }
+
   @SkipLicenseCheck()
   @Post('sync')
   @Permissions('manage_license')

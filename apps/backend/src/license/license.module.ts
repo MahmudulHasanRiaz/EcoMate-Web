@@ -9,11 +9,25 @@ import { LicenseService } from './license.service';
 import { LicenseActivationService } from './license-activation.service';
 import { LicenseGuard } from './license.guard';
 
-function createLicenseEngine(config: ConfigService): LicenseEngine {
+export function createLicenseEngine(config: ConfigService): LicenseEngine {
   const url =
+    config.get<string>('STACKMATE_API_URL') ||
+    // Legacy env name, still honoured until deployments are renamed.
     config.get<string>('KEYMATE_API_URL') ||
-    'https://keygen-keymate.commercians.com/v1/saas';
-  return new LicenseEngine({ keymateUrl: url });
+    process.env.STACKMATE_API_URL ||
+    process.env.KEYMATE_API_URL ||
+    'https://sm.commercians.com/api/v1';
+  const productCode =
+    config.get<string>('STACKMATE_PRODUCT_CODE') ||
+    process.env.STACKMATE_PRODUCT_CODE ||
+    'ecomate';
+  // Pass both option spellings: the StackMate engine reads
+  // { stackmateUrl, productCode }; older builds read { keymateUrl }.
+  return new LicenseEngine({
+    stackmateUrl: url,
+    productCode,
+    keymateUrl: url,
+  } as any);
 }
 
 @Global()

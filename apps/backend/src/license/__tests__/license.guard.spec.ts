@@ -18,6 +18,7 @@ describe('LicenseGuard', () => {
 
   const mockFeatureFlags = {
     getLicense: jest.fn(),
+    getRuntimeStatus: jest.fn(),
   };
 
   const mockReflector = {
@@ -33,6 +34,7 @@ describe('LicenseGuard', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockFeatureFlags.getRuntimeStatus.mockReturnValue(undefined);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LicenseGuard,
@@ -134,6 +136,90 @@ describe('LicenseGuard', () => {
       await expect(
         guard.canActivate(contextForUrl('/api/products')),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('runtime licence states', () => {
+    const contextFor = (method: string, url: string): ExecutionContext =>
+      ({
+        getHandler: () => {},
+        getClass: () => {},
+        switchToHttp: () => ({ getRequest: () => ({ url, method }) }),
+      }) as any;
+
+    beforeEach(() => {
+      mockReflector.getAllAndOverride.mockReturnValue(null);
+    });
+
+    it.each(['trial', 'demo', 'active'])(
+      'allows mutations in %s state without a DB lookup',
+      async (state) => {
+        mockFeatureFlags.getRuntimeStatus.mockReturnValue({
+          state,
+          readOnly: false,
+        });
+        await expect(
+          guard.canActivate(contextFor('POST', '/api/products')),
+        ).resolves.toBe(true);
+        expect(mockActivation.find).not.toHaveBeenCalled();
+      },
+    );
+
+    describe.each(['grace', 'readOnly'])('%s = admin read-only', (state) => {
+      beforeEach(() => {
+        mockFeatureFlags.getRuntimeStatus.mockReturnValue({
+          state,
+          readOnly: true,
+          graceUntil: '2027-01-08T00:00:00.000Z',
+        });
+      });
+
+      it.each(['GET', 'HEAD', 'OPTIONS'])('allows %s', async (method) => {
+        await expect(
+          guard.canActivate(contextFor(method, '/api/products')),
+        ).resolves.toBe(true);
+      });
+
+      it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+        'blocks mutating %s',
+        async (method) => {
+          await expect(
+            guard.canActivate(contextFor(method, '/api/products')),
+          ).rejects.toThrow(/read-only/i);
+        },
+      );
+
+      it.each([
+        '/api/license/sync',
+        '/api/license/activate',
+        '/api/license/demo-provision',
+        '/api/auth/login',
+        '/auth/logout',
+      ])('still allows exempt %s', async (url) => {
+        await expect(
+          guard.canActivate(contextFor('POST', url)),
+        ).resolves.toBe(true);
+      });
+    });
+
+    it('locked blocks reads too, except /license/* and /auth/*', async () => {
+      mockFeatureFlags.getRuntimeStatus.mockReturnValue({
+        state: 'locked',
+        readOnly: false,
+      });
+      mockFeatureFlags.getLicense.mockReturnValue({
+        valid: false,
+        code: 'trial_expired',
+      });
+      await expect(
+        guard.canActivate(contextFor('GET', '/api/products')),
+      ).rejects.toThrow(/trial has ended/i);
+      await expect(
+        guard.canActivate(contextFor('POST', '/api/auth/login')),
+      ).resolves.toBe(true);
+      await expect(
+        guard.canActivate(contextFor('POST', '/api/license/activate')),
+      ).resolves.toBe(true);
     });
   });
 });
