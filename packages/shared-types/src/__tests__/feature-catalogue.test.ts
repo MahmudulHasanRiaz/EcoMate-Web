@@ -80,6 +80,13 @@ describe('grandfathering (Q-L5)', () => {
     expect(resolveFeatureAccess(['admin_media'], 'admin_media')).toBe(true);
   });
 
+  it('store micros need admin_stores main (Phase 7 dependency fix)', () => {
+    for (const micro of ['admin_shopify_stores', 'admin_woocommerce_stores', 'admin_custom_stores']) {
+      expect(resolveFeatureAccess([...CURRENT, micro], micro)).toBe(false);
+      expect(resolveFeatureAccess([...CURRENT, 'admin_stores', micro], micro)).toBe(true);
+    }
+  });
+
   it("'*' opens everything, including closed micros", () => {
     expect(resolveFeatureAccess(['*'], 'admin_unified_inbox')).toBe(true);
     expect(effectiveFeatures(['*'])).toEqual(['*']);

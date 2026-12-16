@@ -140,6 +140,21 @@ export class OrdersController {
    * Display-id (order-number) lookup. Strictly no-PII.
    * Never accepts or searches by viewToken.
    */
+  /**
+   * Dual-number tracking (Phase 7): phone + external store order
+   * number (Woo number / Shopify #1042) OR EcoMate displayId.
+   * Phone pairing is mandatory — external numbers collide across stores.
+   */
+  @Public()
+  @RateLimitPolicy('strict_public')
+  @Get('public/external/:phone/:number')
+  findByExternalNumber(
+    @Param('phone') phone: string,
+    @Param('number') number: string,
+  ) {
+    return this.svc.findByExternalNumber(phone, number);
+  }
+
   @Public()
   @RateLimitPolicy('strict_public')
   @Get('public/display/:displayId')

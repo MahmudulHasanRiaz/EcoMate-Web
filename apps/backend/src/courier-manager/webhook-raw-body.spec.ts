@@ -16,6 +16,12 @@ describe('isWebhookRawBodyPath', () => {
     expect(isWebhookRawBodyPath('/api/marketing/webhooks/meta')).toBe(true);
   });
 
+  it('captures Shopify/WooCommerce store webhook paths (Phase 7 HMAC)', () => {
+    expect(isWebhookRawBodyPath('/api/sales-channels/shopify/webhook?storeId=abc')).toBe(true);
+    expect(isWebhookRawBodyPath('/api/sales-channels/woocommerce/webhook?storeId=abc')).toBe(true);
+    expect(isWebhookRawBodyPath('/api/sales-channels/shopify/settings')).toBe(false);
+  });
+
   it('ignores every other route', () => {
     expect(isWebhookRawBodyPath('/api/couriers/credentials')).toBe(false);
     expect(isWebhookRawBodyPath('/api/orders')).toBe(false);

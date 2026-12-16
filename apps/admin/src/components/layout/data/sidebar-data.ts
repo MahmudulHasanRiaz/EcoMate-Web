@@ -6,7 +6,7 @@ import {
   Megaphone, UserPlus, UserCog, DollarSign, BookOpen, Store, ShieldAlert,
   HardDrive, Target, Plug, Wallet, BarChart3, CreditCard, CalendarDays,
   CalendarCheck, LifeBuoy, ScanLine, KeyRound, Clock, TrendingUp, Briefcase,
-  MapPin, MailOpen, History, MessageSquareText,
+  MapPin, MailOpen, History, MessageSquareText, Globe,
 } from 'lucide-react'
 import { type SidebarData, type HueName, type NavItem } from '../types'
 import { getPosUrl } from '@/lib/utils'
@@ -49,6 +49,17 @@ export const sidebarData: SidebarData = {
         inSection({ title: 'Support Enquiries', url: '/op/support-enquiries', icon: MailOpen }, 'Sales', 'info'),
         // Unified Inbox (Phase 6 BYO): licence add-on, locked+upgrade when unlicensed (Q-L7).
         inSection({ title: 'Unified Inbox', url: '/op/inbox', icon: MessageSquareText, feature: 'admin_unified_inbox', lockedWhenUnlicensed: true }, 'Sales', 'info'),
+        // Sales Channels (Phase 7 BYO stores): licence add-on admin_stores
+        // (+ per-provider micros in-page), locked+upgrade when unlicensed
+        // (Q-L7); permissions view/manage/sync_stores (catalogue module stores).
+        inSection({
+          title: 'Sales Channels', icon: Globe, feature: 'admin_stores', lockedWhenUnlicensed: true,
+          permissions: ['view_stores', 'manage_stores', 'sync_stores'],
+          items: [
+            { title: 'Stores', url: '/op/sales-channels', icon: Globe },
+            { title: 'Sync Center', url: '/op/sales-channels/sync-center', icon: RefreshCw },
+          ],
+        }, 'Sales', 'info'),
         inSection({
           title: 'Dispatch', icon: Truck, feature: 'admin_dispatch',
           items: [

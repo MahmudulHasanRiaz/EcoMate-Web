@@ -197,6 +197,15 @@ export const CATALOGUE_MODULES: CatalogueModule[] = [
       { verb: 'manage', label: 'Manage Inbox Channels & Settings' },
     ] },
   { key: 'sales_channel', label: 'Sales Channels', group: 'MARKETING', crud: true },
+  // External Stores (Phase 7 WS-A, licence admin_stores + per-kind
+  // micros). view_stores reads, manage_stores CRUD/settings/credentials,
+  // sync_stores triggers sync runs.
+  { key: 'stores', label: 'External Stores', group: 'MARKETING', feature: 'admin_stores', crud: false,
+    extras: [
+      { verb: 'view', label: 'View External Stores' },
+      { verb: 'manage', label: 'Manage External Stores & Credentials' },
+      { verb: 'sync', label: 'Trigger Store Sync' },
+    ] },
   { key: 'expenses', label: 'Expenses', group: 'MARKETING', crud: true },
   { key: 'expense_categories', label: 'Expense Categories', group: 'MARKETING', crud: true },
   { key: 'financial_periods', label: 'Financial Periods', group: 'MARKETING', crud: true },

@@ -19,7 +19,10 @@ export function isWebhookRawBodyPath(url: string | undefined): boolean {
     path.startsWith('/api/marketing/webhooks/') ||
     // Phase 6 WS-B: Meta inbox webhooks (Messenger/Instagram/WhatsApp)
     // verify X-Hub-Signature-256 over the exact raw bytes too.
-    path.startsWith('/api/inbox/webhooks/')
+    path.startsWith('/api/inbox/webhooks/') ||
+    // Phase 7: Shopify/WooCommerce store webhooks (HMAC over raw bytes).
+    path.startsWith('/api/sales-channels/shopify/webhook') ||
+    path.startsWith('/api/sales-channels/woocommerce/webhook')
   );
 }
 

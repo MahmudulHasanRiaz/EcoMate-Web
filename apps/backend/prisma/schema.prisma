@@ -1008,6 +1008,17 @@ model Order {
   /// API responses and UI.
   channelMappedAt          DateTime?
   sourcePlatformRef        SourcePlatform?    @relation(fields: [sourceSlug], references: [slug])
+  // ── External store origin (Phase 7 WS-A) ──────────────────────────
+  // Additive/nullable: which connected Woo/Shopify/Custom channel this
+  // order came from + its provider order id. Ingest dedupe is the
+  // unique pair below (NULLs never collide in Postgres).
+  externalStoreId          String?
+  externalOrderId          String?
+  /// Customer-facing provider order number (Woo number / Shopify #1042)
+  /// for dual-number tracking; phone-paired lookup only, never unique
+  /// across stores.
+  externalOrderNumber      String?
+  externalStore            ExternalStore?     @relation(fields: [externalStoreId], references: [id], onDelete: SetNull, onUpdate: Cascade)
   // ── P12 channel dimensions + recognition dates (Phase 5 WS-A) ──────────
   // Additive and nullable: a pre-migration row reads NULL until the
   // automatic backfill (AnalyticsBackfillService, runs on boot, batched,
@@ -1134,6 +1145,9 @@ model Order {
   @@index([channel])
   @@index([sourceSlug])
   @@index([channelMappedAt])
+  @@index([externalStoreId], map: "Order_externalStoreId_idx")
+  @@unique([externalStoreId, externalOrderId], map: "Order_externalStore_externalOrder_key")
+  @@index([externalOrderNumber], map: "Order_externalOrderNumber_idx")
   // P12 dimensions + recognition dates: analytics range scans and
   // channel/showroom breakdowns; the backfill work set is
   // (analyticsBackfilledAt IS NULL).
@@ -6108,4 +6122,198 @@ model InboxAuditLog {
 
   @@index([action, createdAt])
   @@index([entityId])
+}
+
+// ── Sales Channels / External Stores (Phase 7 WS-A, M2 BYO) ─────────
+// MT stores/ parity, tenant-free: the client connects their OWN
+// WooCommerce / Shopify / Custom store; credentials are BYO, encrypted
+// (AES-256-GCM, EncryptionService), write-only over the API — reads
+// expose credential key NAMES only. Kind/status/scope are strings
+// validated in store.constants.ts (Phase 6 Inbox precedent), so a new
+// kind needs no enum migration. A model named SalesChannel is
+// impossible (legacy enum + SalesChannelV2/SourcePlatform attribution
+// already exist); ExternalStore is the channel entity, linked from
+// Order.externalStoreId. Licence: admin_stores + per-kind micros
+// (admin_woocommerce_stores / admin_shopify_stores /
+// admin_custom_stores), all defaultOpen:false. Disconnect is soft
+// (MT BR-09): row, credentials, runs and logs are retained.
+model ExternalStore {
+  id               String    @id @default(uuid())
+  // WOOCOMMERCE | SHOPIFY | CUSTOM
+  kind             String
+  name             String
+  domainNormalised String?
+  providerStoreId  String?
+  // PENDING | CONNECTED | DISCONNECTED | AUTH_FAILED | ATTENTION_REQUIRED
+  status           String    @default("PENDING")
+  // HEALTHY | ATTENTION_REQUIRED | ERROR | DISCONNECTED
+  healthState      String    @default("DISCONNECTED")
+  autoSyncEnabled  Boolean   @default(true)
+  logoUrl          String?
+  // syncScope / syncDirection / initialSyncPolicy live here (merged).
+  settings         Json      @default("{}")
+  pluginVersion    String?
+  capabilities     Json?
+  lastSyncAt       DateTime?
+  lastHealthCheckAt DateTime?
+  lastError        String?   @db.Text
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  credentials  ExternalStoreCredential[]
+  healthChecks ExternalStoreHealthCheck[]
+  syncRuns     StoreSyncRun[]
+  syncLogs     StoreSyncLog[]
+  syncIssues   StoreSyncIssue[]
+  products     ExternalStoreProduct[]
+  webhookDeliveries StoreWebhookDelivery[]
+  orders       Order[]
+
+  @@unique([kind, domainNormalised], map: "ExternalStore_kind_domainNormalised_key")
+  @@index([kind, status], map: "ExternalStore_kind_status_idx")
+  @@index([status], map: "ExternalStore_status_idx")
+  @@index([createdAt], map: "ExternalStore_createdAt_idx")
+}
+
+// Append-only credential rotation history; latest row wins. The
+// plaintext JSON is never stored or returned.
+model ExternalStoreCredential {
+  id             String   @id @default(uuid())
+  storeId        String
+  store          ExternalStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  credentialsEnc String   @db.Text
+  // SHA-256 prefix of the sorted credential KEY SET (non-secret).
+  keyFingerprint String?
+  rotatedAt      DateTime @default(now())
+  rotatedById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([storeId, rotatedAt], map: "ExternalStoreCredential_storeId_rotatedAt_idx")
+}
+
+model ExternalStoreHealthCheck {
+  id              String   @id @default(uuid())
+  storeId         String
+  store           ExternalStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  // HEALTHY | ATTENTION_REQUIRED | ERROR | DISCONNECTED
+  state           String
+  reason          String?
+  reachable       Boolean  @default(false)
+  authenticated   Boolean  @default(false)
+  permissionsOk   Boolean  @default(false)
+  detail          Json?
+  checkedAt       DateTime @default(now())
+
+  @@index([storeId, checkedAt], map: "ExternalStoreHealthCheck_storeId_checkedAt_idx")
+  @@index([checkedAt], map: "ExternalStoreHealthCheck_checkedAt_idx")
+}
+
+// One sync attempt. QUEUED -> RUNNING -> SUCCESS|PARTIAL|FAILED, or
+// SKIPPED when unconfigured/disabled (graceful, with a log line).
+model StoreSyncRun {
+  id             String    @id @default(uuid())
+  storeId        String
+  store          ExternalStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  // PRODUCT | STOCK | ORDER_INGEST | ORDER_PUSH | RECONCILE | MAINTENANCE
+  scope          String
+  // MANUAL | SCHEDULED | WEBHOOK | RETRY | SYSTEM
+  trigger        String    @default("MANUAL")
+  // QUEUED | RUNNING | SUCCESS | PARTIAL | FAILED | CANCELLED | SKIPPED
+  status         String    @default("QUEUED")
+  totalCount     Int       @default(0)
+  succeededCount Int       @default(0)
+  skippedCount   Int       @default(0)
+  failedCount    Int       @default(0)
+  error          String?   @db.Text
+  createdById    String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  logs StoreSyncLog[]
+
+  @@index([storeId, createdAt], map: "StoreSyncRun_storeId_createdAt_idx")
+  @@index([storeId, scope, createdAt], map: "StoreSyncRun_storeId_scope_createdAt_idx")
+  @@index([status, createdAt], map: "StoreSyncRun_status_createdAt_idx")
+}
+
+// Append-only operator log lines for a store / run. Never secrets.
+model StoreSyncLog {
+  id        String   @id @default(uuid())
+  storeId   String
+  store     ExternalStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  runId     String?
+  run       StoreSyncRun? @relation(fields: [runId], references: [id], onDelete: SetNull)
+  // debug | info | warn | error
+  level     String   @default("info")
+  scope     String?
+  message   String   @db.Text
+  detail    Json?
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt], map: "StoreSyncLog_storeId_createdAt_idx")
+  @@index([runId, createdAt], map: "StoreSyncLog_runId_createdAt_idx")
+  @@index([level, createdAt], map: "StoreSyncLog_level_createdAt_idx")
+}
+
+// Product assignment + provider mapping for one external store.
+// assigned=false retains the mapping (history) but excludes the
+// product from push/stock sync. variantRefs: { ecoVariantId|sku:
+// externalVariantId } (Shopify); Woo variations use the same shape.
+model ExternalStoreProduct {
+  id                String   @id @default(uuid())
+  storeId           String
+  store             ExternalStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId         String
+  externalProductId String?
+  variantRefs       Json?
+  assigned          Boolean  @default(true)
+  // pending | synced | failed
+  syncState         String   @default("pending")
+  lastError         String?  @db.Text
+  lastSyncedAt      DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([storeId, productId], map: "ExternalStoreProduct_store_product_key")
+  @@unique([storeId, externalProductId], map: "ExternalStoreProduct_store_external_key")
+  @@index([storeId, assigned], map: "ExternalStoreProduct_store_assigned_idx")
+  @@index([productId], map: "ExternalStoreProduct_product_idx")
+}
+
+// Webhook delivery dedupe claim (provider delivery id, per store).
+model StoreWebhookDelivery {
+  id         String   @id @default(uuid())
+  storeId    String
+  store      ExternalStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  topic      String?
+  deliveryId String
+  createdAt  DateTime @default(now())
+
+  @@unique([storeId, deliveryId], map: "StoreWebhookDelivery_store_delivery_key")
+  @@index([createdAt], map: "StoreWebhookDelivery_createdAt_idx")
+}
+
+// Operator-visible sync issue (failed/partial run, needs-review order,
+// product push failure). OPEN -> RESOLVED | IGNORED by staff.
+model StoreSyncIssue {
+  id          String   @id @default(uuid())
+  storeId     String
+  store       ExternalStore @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  code        String
+  objectType  String
+  objectKey   String
+  message     String   @db.Text
+  status      String   @default("OPEN")
+  occurrences Int      @default(1)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([storeId, code, objectType, objectKey], map: "StoreSyncIssue_store_code_object_key")
+  @@index([status, lastSeenAt], map: "StoreSyncIssue_status_lastSeen_idx")
+  @@index([storeId, status], map: "StoreSyncIssue_store_status_idx")
 }

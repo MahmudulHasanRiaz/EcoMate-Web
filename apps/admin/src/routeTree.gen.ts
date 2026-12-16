@@ -135,6 +135,8 @@ import { Route as AuthenticatedOpRefundsIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedOpReturnsIndexRouteImport } from './routes/_authenticated/op/returns/index'
 import { Route as AuthenticatedOpReturnsIdRouteImport } from './routes/_authenticated/op/returns/$id'
 import { Route as AuthenticatedOpReviewsIndexRouteImport } from './routes/_authenticated/op/reviews/index'
+import { Route as AuthenticatedOpSalesChannelsIndexRouteImport } from './routes/_authenticated/op/sales-channels/index'
+import { Route as AuthenticatedOpSalesChannelsSyncCenterRouteImport } from './routes/_authenticated/op/sales-channels/sync-center'
 import { Route as AuthenticatedOpScannerIndexRouteImport } from './routes/_authenticated/op/scanner/index'
 import { Route as AuthenticatedOpShipmentsIndexRouteImport } from './routes/_authenticated/op/shipments/index'
 import { Route as AuthenticatedOpSizeChartsIndexRouteImport } from './routes/_authenticated/op/size-charts/index'
@@ -189,6 +191,7 @@ import { Route as AuthenticatedOpPrintBulkIndexRouteImport } from './routes/_aut
 import { Route as AuthenticatedOpPrintInvoiceIdRouteImport } from './routes/_authenticated/op/print/invoice/$id'
 import { Route as AuthenticatedOpPrintPriceLabelsIndexRouteImport } from './routes/_authenticated/op/print/price-labels/index'
 import { Route as AuthenticatedOpPrintStickerIdRouteImport } from './routes/_authenticated/op/print/sticker/$id'
+import { Route as AuthenticatedOpSalesChannelsStoresIdRouteImport } from './routes/_authenticated/op/sales-channels/stores/$id'
 import { Route as AuthenticatedOpSettingsPersonalIndexRouteImport } from './routes/_authenticated/op/settings/personal/index'
 import { Route as AuthenticatedOpMarketingAdAccountsManageIndexRouteImport } from './routes/_authenticated/op/marketing/ad-accounts/manage/index'
 import { Route as AuthenticatedOpOrdersIncompleteLeadsIdConvertRouteImport } from './routes/_authenticated/op/orders/incomplete-leads/$id/convert'
@@ -922,6 +925,18 @@ const AuthenticatedOpReviewsIndexRoute =
     path: '/op/reviews/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedOpSalesChannelsIndexRoute =
+  AuthenticatedOpSalesChannelsIndexRouteImport.update({
+    id: '/op/sales-channels/',
+    path: '/op/sales-channels/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedOpSalesChannelsSyncCenterRoute =
+  AuthenticatedOpSalesChannelsSyncCenterRouteImport.update({
+    id: '/op/sales-channels/sync-center',
+    path: '/op/sales-channels/sync-center',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOpScannerIndexRoute =
   AuthenticatedOpScannerIndexRouteImport.update({
     id: '/op/scanner/',
@@ -1246,6 +1261,12 @@ const AuthenticatedOpPrintStickerIdRoute =
     path: '/sticker/$id',
     getParentRoute: () => AuthenticatedOpPrintRouteRoute,
   } as any)
+const AuthenticatedOpSalesChannelsStoresIdRoute =
+  AuthenticatedOpSalesChannelsStoresIdRouteImport.update({
+    id: '/op/sales-channels/stores/$id',
+    path: '/op/sales-channels/stores/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOpSettingsPersonalIndexRoute =
   AuthenticatedOpSettingsPersonalIndexRouteImport.update({
     id: '/personal/',
@@ -1345,6 +1366,7 @@ export interface FileRoutesByFullPath {
   '/op/orders/create': typeof AuthenticatedOpOrdersCreateRoute
   '/op/products/$id': typeof AuthenticatedOpProductsIdRoute
   '/op/returns/$id': typeof AuthenticatedOpReturnsIdRoute
+  '/op/sales-channels/sync-center': typeof AuthenticatedOpSalesChannelsSyncCenterRoute
   '/op/support-enquiries/$id': typeof AuthenticatedOpSupportEnquiriesIdRoute
   '/hr/careers/': typeof AuthenticatedHrCareersIndexRoute
   '/hr/employees/': typeof AuthenticatedHrEmployeesIndexRoute
@@ -1392,6 +1414,7 @@ export interface FileRoutesByFullPath {
   '/op/refunds/': typeof AuthenticatedOpRefundsIndexRoute
   '/op/returns/': typeof AuthenticatedOpReturnsIndexRoute
   '/op/reviews/': typeof AuthenticatedOpReviewsIndexRoute
+  '/op/sales-channels/': typeof AuthenticatedOpSalesChannelsIndexRoute
   '/op/scanner/': typeof AuthenticatedOpScannerIndexRoute
   '/op/shipments/': typeof AuthenticatedOpShipmentsIndexRoute
   '/op/size-charts/': typeof AuthenticatedOpSizeChartsIndexRoute
@@ -1409,6 +1432,7 @@ export interface FileRoutesByFullPath {
   '/op/orders/$id/exchange': typeof AuthenticatedOpOrdersIdExchangeRoute
   '/op/print/invoice/$id': typeof AuthenticatedOpPrintInvoiceIdRoute
   '/op/print/sticker/$id': typeof AuthenticatedOpPrintStickerIdRoute
+  '/op/sales-channels/stores/$id': typeof AuthenticatedOpSalesChannelsStoresIdRoute
   '/mon/analytics/products/': typeof AuthenticatedMonAnalyticsProductsIndexRoute
   '/mon/marketing/catalog/': typeof AuthenticatedMonMarketingCatalogIndexRoute
   '/mon/settings/auth/': typeof AuthenticatedMonSettingsAuthIndexRoute
@@ -1529,6 +1553,7 @@ export interface FileRoutesByTo {
   '/op/orders/create': typeof AuthenticatedOpOrdersCreateRoute
   '/op/products/$id': typeof AuthenticatedOpProductsIdRoute
   '/op/returns/$id': typeof AuthenticatedOpReturnsIdRoute
+  '/op/sales-channels/sync-center': typeof AuthenticatedOpSalesChannelsSyncCenterRoute
   '/op/support-enquiries/$id': typeof AuthenticatedOpSupportEnquiriesIdRoute
   '/hr/careers': typeof AuthenticatedHrCareersIndexRoute
   '/hr/employees': typeof AuthenticatedHrEmployeesIndexRoute
@@ -1576,6 +1601,7 @@ export interface FileRoutesByTo {
   '/op/refunds': typeof AuthenticatedOpRefundsIndexRoute
   '/op/returns': typeof AuthenticatedOpReturnsIndexRoute
   '/op/reviews': typeof AuthenticatedOpReviewsIndexRoute
+  '/op/sales-channels': typeof AuthenticatedOpSalesChannelsIndexRoute
   '/op/scanner': typeof AuthenticatedOpScannerIndexRoute
   '/op/shipments': typeof AuthenticatedOpShipmentsIndexRoute
   '/op/size-charts': typeof AuthenticatedOpSizeChartsIndexRoute
@@ -1593,6 +1619,7 @@ export interface FileRoutesByTo {
   '/op/orders/$id/exchange': typeof AuthenticatedOpOrdersIdExchangeRoute
   '/op/print/invoice/$id': typeof AuthenticatedOpPrintInvoiceIdRoute
   '/op/print/sticker/$id': typeof AuthenticatedOpPrintStickerIdRoute
+  '/op/sales-channels/stores/$id': typeof AuthenticatedOpSalesChannelsStoresIdRoute
   '/mon/analytics/products': typeof AuthenticatedMonAnalyticsProductsIndexRoute
   '/mon/marketing/catalog': typeof AuthenticatedMonMarketingCatalogIndexRoute
   '/mon/settings/auth': typeof AuthenticatedMonSettingsAuthIndexRoute
@@ -1715,6 +1742,7 @@ export interface FileRoutesById {
   '/_authenticated/op/orders/create': typeof AuthenticatedOpOrdersCreateRoute
   '/_authenticated/op/products/$id': typeof AuthenticatedOpProductsIdRoute
   '/_authenticated/op/returns/$id': typeof AuthenticatedOpReturnsIdRoute
+  '/_authenticated/op/sales-channels/sync-center': typeof AuthenticatedOpSalesChannelsSyncCenterRoute
   '/_authenticated/op/support-enquiries/$id': typeof AuthenticatedOpSupportEnquiriesIdRoute
   '/_authenticated/hr/careers/': typeof AuthenticatedHrCareersIndexRoute
   '/_authenticated/hr/employees/': typeof AuthenticatedHrEmployeesIndexRoute
@@ -1762,6 +1790,7 @@ export interface FileRoutesById {
   '/_authenticated/op/refunds/': typeof AuthenticatedOpRefundsIndexRoute
   '/_authenticated/op/returns/': typeof AuthenticatedOpReturnsIndexRoute
   '/_authenticated/op/reviews/': typeof AuthenticatedOpReviewsIndexRoute
+  '/_authenticated/op/sales-channels/': typeof AuthenticatedOpSalesChannelsIndexRoute
   '/_authenticated/op/scanner/': typeof AuthenticatedOpScannerIndexRoute
   '/_authenticated/op/shipments/': typeof AuthenticatedOpShipmentsIndexRoute
   '/_authenticated/op/size-charts/': typeof AuthenticatedOpSizeChartsIndexRoute
@@ -1779,6 +1808,7 @@ export interface FileRoutesById {
   '/_authenticated/op/orders_/$id/exchange': typeof AuthenticatedOpOrdersIdExchangeRoute
   '/_authenticated/op/print/invoice/$id': typeof AuthenticatedOpPrintInvoiceIdRoute
   '/_authenticated/op/print/sticker/$id': typeof AuthenticatedOpPrintStickerIdRoute
+  '/_authenticated/op/sales-channels/stores/$id': typeof AuthenticatedOpSalesChannelsStoresIdRoute
   '/_authenticated/mon/analytics/products/': typeof AuthenticatedMonAnalyticsProductsIndexRoute
   '/_authenticated/mon/marketing/catalog/': typeof AuthenticatedMonMarketingCatalogIndexRoute
   '/_authenticated/mon/settings/auth/': typeof AuthenticatedMonSettingsAuthIndexRoute
@@ -1901,6 +1931,7 @@ export interface FileRouteTypes {
     | '/op/orders/create'
     | '/op/products/$id'
     | '/op/returns/$id'
+    | '/op/sales-channels/sync-center'
     | '/op/support-enquiries/$id'
     | '/hr/careers/'
     | '/hr/employees/'
@@ -1948,6 +1979,7 @@ export interface FileRouteTypes {
     | '/op/refunds/'
     | '/op/returns/'
     | '/op/reviews/'
+    | '/op/sales-channels/'
     | '/op/scanner/'
     | '/op/shipments/'
     | '/op/size-charts/'
@@ -1965,6 +1997,7 @@ export interface FileRouteTypes {
     | '/op/orders/$id/exchange'
     | '/op/print/invoice/$id'
     | '/op/print/sticker/$id'
+    | '/op/sales-channels/stores/$id'
     | '/mon/analytics/products/'
     | '/mon/marketing/catalog/'
     | '/mon/settings/auth/'
@@ -2085,6 +2118,7 @@ export interface FileRouteTypes {
     | '/op/orders/create'
     | '/op/products/$id'
     | '/op/returns/$id'
+    | '/op/sales-channels/sync-center'
     | '/op/support-enquiries/$id'
     | '/hr/careers'
     | '/hr/employees'
@@ -2132,6 +2166,7 @@ export interface FileRouteTypes {
     | '/op/refunds'
     | '/op/returns'
     | '/op/reviews'
+    | '/op/sales-channels'
     | '/op/scanner'
     | '/op/shipments'
     | '/op/size-charts'
@@ -2149,6 +2184,7 @@ export interface FileRouteTypes {
     | '/op/orders/$id/exchange'
     | '/op/print/invoice/$id'
     | '/op/print/sticker/$id'
+    | '/op/sales-channels/stores/$id'
     | '/mon/analytics/products'
     | '/mon/marketing/catalog'
     | '/mon/settings/auth'
@@ -2270,6 +2306,7 @@ export interface FileRouteTypes {
     | '/_authenticated/op/orders/create'
     | '/_authenticated/op/products/$id'
     | '/_authenticated/op/returns/$id'
+    | '/_authenticated/op/sales-channels/sync-center'
     | '/_authenticated/op/support-enquiries/$id'
     | '/_authenticated/hr/careers/'
     | '/_authenticated/hr/employees/'
@@ -2317,6 +2354,7 @@ export interface FileRouteTypes {
     | '/_authenticated/op/refunds/'
     | '/_authenticated/op/returns/'
     | '/_authenticated/op/reviews/'
+    | '/_authenticated/op/sales-channels/'
     | '/_authenticated/op/scanner/'
     | '/_authenticated/op/shipments/'
     | '/_authenticated/op/size-charts/'
@@ -2334,6 +2372,7 @@ export interface FileRouteTypes {
     | '/_authenticated/op/orders_/$id/exchange'
     | '/_authenticated/op/print/invoice/$id'
     | '/_authenticated/op/print/sticker/$id'
+    | '/_authenticated/op/sales-channels/stores/$id'
     | '/_authenticated/mon/analytics/products/'
     | '/_authenticated/mon/marketing/catalog/'
     | '/_authenticated/mon/settings/auth/'
@@ -3275,6 +3314,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpReviewsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/op/sales-channels/': {
+      id: '/_authenticated/op/sales-channels/'
+      path: '/op/sales-channels'
+      fullPath: '/op/sales-channels/'
+      preLoaderRoute: typeof AuthenticatedOpSalesChannelsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/op/sales-channels/sync-center': {
+      id: '/_authenticated/op/sales-channels/sync-center'
+      path: '/op/sales-channels/sync-center'
+      fullPath: '/op/sales-channels/sync-center'
+      preLoaderRoute: typeof AuthenticatedOpSalesChannelsSyncCenterRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/op/scanner/': {
       id: '/_authenticated/op/scanner/'
       path: '/op/scanner'
@@ -3653,6 +3706,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpPrintStickerIdRouteImport
       parentRoute: typeof AuthenticatedOpPrintRouteRoute
     }
+    '/_authenticated/op/sales-channels/stores/$id': {
+      id: '/_authenticated/op/sales-channels/stores/$id'
+      path: '/op/sales-channels/stores/$id'
+      fullPath: '/op/sales-channels/stores/$id'
+      preLoaderRoute: typeof AuthenticatedOpSalesChannelsStoresIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/op/settings/personal/': {
       id: '/_authenticated/op/settings/personal/'
       path: '/personal'
@@ -3871,6 +3931,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOpOrdersCreateRoute: typeof AuthenticatedOpOrdersCreateRoute
   AuthenticatedOpProductsIdRoute: typeof AuthenticatedOpProductsIdRoute
   AuthenticatedOpReturnsIdRoute: typeof AuthenticatedOpReturnsIdRoute
+  AuthenticatedOpSalesChannelsSyncCenterRoute: typeof AuthenticatedOpSalesChannelsSyncCenterRoute
   AuthenticatedOpSupportEnquiriesIdRoute: typeof AuthenticatedOpSupportEnquiriesIdRoute
   AuthenticatedHrCareersIndexRoute: typeof AuthenticatedHrCareersIndexRoute
   AuthenticatedHrEmployeesIndexRoute: typeof AuthenticatedHrEmployeesIndexRoute
@@ -3918,6 +3979,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOpRefundsIndexRoute: typeof AuthenticatedOpRefundsIndexRoute
   AuthenticatedOpReturnsIndexRoute: typeof AuthenticatedOpReturnsIndexRoute
   AuthenticatedOpReviewsIndexRoute: typeof AuthenticatedOpReviewsIndexRoute
+  AuthenticatedOpSalesChannelsIndexRoute: typeof AuthenticatedOpSalesChannelsIndexRoute
   AuthenticatedOpScannerIndexRoute: typeof AuthenticatedOpScannerIndexRoute
   AuthenticatedOpShipmentsIndexRoute: typeof AuthenticatedOpShipmentsIndexRoute
   AuthenticatedOpSizeChartsIndexRoute: typeof AuthenticatedOpSizeChartsIndexRoute
@@ -3931,6 +3993,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOpMarketingCampaignsIdRoute: typeof AuthenticatedOpMarketingCampaignsIdRoute
   AuthenticatedOpOrdersIdEditRoute: typeof AuthenticatedOpOrdersIdEditRoute
   AuthenticatedOpOrdersIdExchangeRoute: typeof AuthenticatedOpOrdersIdExchangeRoute
+  AuthenticatedOpSalesChannelsStoresIdRoute: typeof AuthenticatedOpSalesChannelsStoresIdRoute
   AuthenticatedMonAnalyticsProductsIndexRoute: typeof AuthenticatedMonAnalyticsProductsIndexRoute
   AuthenticatedMonMarketingCatalogIndexRoute: typeof AuthenticatedMonMarketingCatalogIndexRoute
   AuthenticatedOpDispatchDuplicateReviewIndexRoute: typeof AuthenticatedOpDispatchDuplicateReviewIndexRoute
@@ -4041,6 +4104,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOpOrdersCreateRoute: AuthenticatedOpOrdersCreateRoute,
   AuthenticatedOpProductsIdRoute: AuthenticatedOpProductsIdRoute,
   AuthenticatedOpReturnsIdRoute: AuthenticatedOpReturnsIdRoute,
+  AuthenticatedOpSalesChannelsSyncCenterRoute:
+    AuthenticatedOpSalesChannelsSyncCenterRoute,
   AuthenticatedOpSupportEnquiriesIdRoute:
     AuthenticatedOpSupportEnquiriesIdRoute,
   AuthenticatedHrCareersIndexRoute: AuthenticatedHrCareersIndexRoute,
@@ -4094,6 +4159,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOpRefundsIndexRoute: AuthenticatedOpRefundsIndexRoute,
   AuthenticatedOpReturnsIndexRoute: AuthenticatedOpReturnsIndexRoute,
   AuthenticatedOpReviewsIndexRoute: AuthenticatedOpReviewsIndexRoute,
+  AuthenticatedOpSalesChannelsIndexRoute:
+    AuthenticatedOpSalesChannelsIndexRoute,
   AuthenticatedOpScannerIndexRoute: AuthenticatedOpScannerIndexRoute,
   AuthenticatedOpShipmentsIndexRoute: AuthenticatedOpShipmentsIndexRoute,
   AuthenticatedOpSizeChartsIndexRoute: AuthenticatedOpSizeChartsIndexRoute,
@@ -4111,6 +4178,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedOpMarketingCampaignsIdRoute,
   AuthenticatedOpOrdersIdEditRoute: AuthenticatedOpOrdersIdEditRoute,
   AuthenticatedOpOrdersIdExchangeRoute: AuthenticatedOpOrdersIdExchangeRoute,
+  AuthenticatedOpSalesChannelsStoresIdRoute:
+    AuthenticatedOpSalesChannelsStoresIdRoute,
   AuthenticatedMonAnalyticsProductsIndexRoute:
     AuthenticatedMonAnalyticsProductsIndexRoute,
   AuthenticatedMonMarketingCatalogIndexRoute:

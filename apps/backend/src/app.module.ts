@@ -116,6 +116,7 @@ import { BackupModule } from './backup/backup.module';
 import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { SecurityDashboardModule } from './security-dashboard/security-dashboard.module';
 import { InboxModule } from './inbox/inbox.module';
+import { StoresModule } from './stores/stores.module';
 
 @Module({
   imports: [
@@ -225,6 +226,7 @@ import { InboxModule } from './inbox/inbox.module';
     AuthSettingsModule,
     PermissionsModule,
     InboxModule,
+    StoresModule,
   ],
 
   providers: [

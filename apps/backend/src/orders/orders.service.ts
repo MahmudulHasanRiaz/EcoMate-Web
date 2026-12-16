@@ -226,6 +226,7 @@ export interface PublicTimelineEntry {
 export interface PublicDisplayOrder {
   id: string;
   displayId: string;
+  externalOrderNumber?: string | null;
   createdAt: Date;
   status: { name: string; color?: string } | null;
   items: PublicDisplayItem[];
@@ -247,6 +248,7 @@ export interface PublicTokenOrder extends PublicDisplayOrder {
 const PUBLIC_DISPLAY_SELECT = {
   id: true,
   displayId: true,
+  externalOrderNumber: true,
   createdAt: true,
   total: true,
   timeline: true,
@@ -6513,6 +6515,9 @@ export class OrdersService {
     return {
       id: order.id,
       displayId: order.displayId,
+      ...(order.externalOrderNumber
+        ? { externalOrderNumber: order.externalOrderNumber }
+        : {}),
       createdAt: order.createdAt,
       status: order.status
         ? { name: order.status.name, color: order.status.color }
@@ -6666,6 +6671,50 @@ export class OrdersService {
         trashedAt: null,
         kind: 'SALE',
         displayId: { equals: queryStr, mode: 'insensitive' },
+      },
+      select: PUBLIC_DISPLAY_SELECT,
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    return this.toPublicDisplayDto(order);
+  }
+
+  /**
+   * Dual-number tracking (Phase 7): phone + external store order
+   * number (Woo/Shopify) or EcoMate displayId. Phone pairing is
+   * mandatory because external numbers collide across stores; the
+   * response is the same no-PII public DTO.
+   */
+  async findByExternalNumber(phone: string, number: string) {
+    const normalized = normalizePhone(phone);
+    if (!normalized) {
+      throw new BadRequestException(
+        'Invalid Bangladeshi phone number format. Use 01XXXXXXXXX or +8801XXXXXXXXX.',
+      );
+    }
+    const needle = number.trim().replace(/^#/, '');
+    if (!needle || needle.length > 100) {
+      throw new BadRequestException('Invalid order reference');
+    }
+    const order = await (this.prisma.order as any).findFirst({
+      where: {
+        trashedAt: null,
+        kind: 'SALE',
+        AND: [
+          {
+            OR: [
+              { guestPhone: normalized },
+              { customerPhone: normalized },
+              { customer: { phone: normalized } },
+            ],
+          },
+          {
+            OR: [
+              { externalOrderNumber: { equals: needle, mode: 'insensitive' } },
+              { externalOrderNumber: { equals: `#${needle}`, mode: 'insensitive' } },
+              { displayId: { equals: needle, mode: 'insensitive' } },
+            ],
+          },
+        ],
       },
       select: PUBLIC_DISPLAY_SELECT,
     });

@@ -209,9 +209,9 @@ export const FEATURES: Record<string, FeatureFlag> = {
   image_resize_proxy: { key: 'image_resize_proxy', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   // ── P: External Stores (4) ──
   admin_stores: { key: 'admin_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: false },
-  admin_woocommerce_stores: { key: 'admin_woocommerce_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
-  admin_shopify_stores: { key: 'admin_shopify_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
-  admin_custom_stores: { key: 'admin_custom_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  admin_woocommerce_stores: { key: 'admin_woocommerce_stores', enabled: true, dependencies: ['admin_stores', 'admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  admin_shopify_stores: { key: 'admin_shopify_stores', enabled: true, dependencies: ['admin_stores', 'admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  admin_custom_stores: { key: 'admin_custom_stores', enabled: true, dependencies: ['admin_stores', 'admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   // ── Q: Account & Security (3) ──
   // Phase 3 auth micros: new surfaces, closed until licensed
   // (defaultOpen false — grandfathering never opens them, Q-L5).
