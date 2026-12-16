@@ -318,7 +318,11 @@ export function BuyBox(props: BuyBoxProps) {
       {/* 13. Trust bar */}
       <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1 mb-4">
         {[
-          { icon: <Truck size={16} />, label: `Free Delivery${config.delivery.freeDeliveryMin > 0 ? ` (over ৳${config.delivery.freeDeliveryMin.toLocaleString()})` : ''}`, key: 'delivery' },
+          // Free-delivery badge only when a threshold is configured;
+          // unset (0) must not claim free delivery.
+          ...(config.delivery.freeDeliveryMin > 0
+            ? [{ icon: <Truck size={16} />, label: `Free Delivery (over ৳${config.delivery.freeDeliveryMin.toLocaleString()})`, key: 'delivery' }]
+            : []),
           // COD is a per-product capability (§4.3): hide the badge unless the
           // product explicitly allows it. `!== false` keeps legacy products
           // (field unset) showing the badge.

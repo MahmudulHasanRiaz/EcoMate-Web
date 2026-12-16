@@ -39,6 +39,17 @@ export interface DeliveryChargeResult {
   noDeliveryError: string;
 }
 
+/** Free delivery is unlocked ONLY by a configured (> 0) threshold that the
+ * subtotal has reached. An unset minimum (0/null) means "no free-delivery
+ * offer" — never "free" (`subtotal >= 0` is always true). Every label that
+ * claims free delivery must gate on this, matching the charge itself. */
+export function isFreeDeliveryUnlocked(
+  freeDeliveryMin: number | null | undefined,
+  subtotal: number,
+): boolean {
+  return Number(freeDeliveryMin) > 0 && subtotal >= Number(freeDeliveryMin);
+}
+
 export function resolveDeliveryCharge(input: DeliveryChargeInput): DeliveryChargeResult {
   const {
     shippingMode,
@@ -87,7 +98,7 @@ export function resolveDeliveryCharge(input: DeliveryChargeInput): DeliveryCharg
       charge = maxCharge;
     }
   }
-  if (Number(freeDeliveryMin) > 0 && subtotal >= Number(freeDeliveryMin)) {
+  if (isFreeDeliveryUnlocked(freeDeliveryMin, subtotal)) {
     charge = 0;
   }
   return { charge, noDeliveryError: '' };

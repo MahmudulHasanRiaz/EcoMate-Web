@@ -37,7 +37,7 @@ import { useStorefrontConfig } from '@/context/StorefrontConfigContext';
 import { resolveDerivativeUrl } from '@/lib/image-derivative';
 import { createOrder } from '@/lib/api/orders';
 import { useAutoDiscounts } from '@/hooks/useAutoDiscounts';
-import { resolveDeliveryCharge } from '@/lib/shipping-charge';
+import { resolveDeliveryCharge, isFreeDeliveryUnlocked } from '@/lib/shipping-charge';
 import { getDistricts, getThanas, getGateways } from '@/lib/api/delivery-areas';
 import { normalizePhone } from '@/lib/phone-utils';
 import { useRouter } from 'next/navigation';
@@ -1398,13 +1398,18 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              {config.shippingMode !== 'options' && deliveryCharge > 0 && !noDeliveryError && (
+              {config.shippingMode !== 'options' && !noDeliveryError && (deliveryCharge > 0 || isFreeDeliveryUnlocked(config.delivery.freeDeliveryMin, coTotal)) && (
                 <p className="text-[10px] text-gray-400">
-                  Delivery cost{district ? ` for ${district}` : ''}: <span className="font-bold text-gray-600">{s}{deliveryCharge}</span>
-                  {coTotal >= config.delivery.freeDeliveryMin ? (
-                    <span className="text-green-600 ml-2 font-bold">(Free)</span>
-                  ) : config.delivery.freeDeliveryMin > 0 && (
-                    <span className="text-gray-400 ml-1">(Free above {s}{config.delivery.freeDeliveryMin})</span>
+                  Delivery cost{district ? ` for ${district}` : ''}:{' '}
+                  {deliveryCharge === 0 ? (
+                    <span className="text-green-600 font-bold">(Free)</span>
+                  ) : (
+                    <>
+                      <span className="font-bold text-gray-600">{s}{deliveryCharge}</span>
+                      {config.delivery.freeDeliveryMin > 0 && (
+                        <span className="text-gray-400 ml-1">(Free above {s}{config.delivery.freeDeliveryMin})</span>
+                      )}
+                    </>
                   )}
                 </p>
               )}

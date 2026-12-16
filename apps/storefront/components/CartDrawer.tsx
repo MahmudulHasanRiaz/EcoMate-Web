@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { trackAddToCart } from "@/lib/tracking";
 import { resolveCatalogId } from "@/lib/catalog-id";
 import { cartLineTotal } from "@/lib/customization";
+import { isFreeDeliveryUnlocked } from "@/lib/shipping-charge";
 
 /**
  * Render attribute selections as "Size: M, Color: Red" for the cart drawer.
@@ -209,7 +210,9 @@ export default function CartDrawer() {
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto overscroll-contain pb-24 bg-[#fafafa]">
-          {/* Promo Banner */}
+          {/* Promo Banner — only when a free-delivery threshold is
+              configured; unset (0) is no offer, not free delivery. */}
+          {config.delivery.freeDeliveryMin > 0 && (
             <div className="m-4 mb-6 rounded-[12px] border border-brand-blue/10 bg-brand-blue/5 relative overflow-hidden shadow-sm">
              <div className="flex items-center gap-3 p-3">
                <div className="w-11 h-11 bg-brand-blue rounded-lg flex items-center justify-center flex-shrink-0">
@@ -218,16 +221,16 @@ export default function CartDrawer() {
                 <div className="flex-1 pr-6">
                    <p className="text-[14px] text-gray-600 leading-tight mb-1">Free delivery</p>
                    <p className="text-[14px] text-gray-800 leading-tight">
-                     {config.delivery.freeDeliveryMin > 0
-                       ? <>Add <span className="font-bold text-brand-blue">{s}{Math.max(0, config.delivery.freeDeliveryMin - cartTotal).toLocaleString()}</span> more to unlock!</>
-                       : 'Free delivery on all orders'}
+                     {isFreeDeliveryUnlocked(config.delivery.freeDeliveryMin, cartTotal)
+                       ? 'Free delivery unlocked!'
+                       : <>Add <span className="font-bold text-brand-blue">{s}{Math.max(0, config.delivery.freeDeliveryMin - cartTotal).toLocaleString()}</span> more to unlock!</>}
                    </p>
                 </div>
                 <div className="w-12 h-12 rounded-full border-2 border-gray-200 flex items-center justify-center flex-shrink-0">
                    <span className="text-[10px] font-bold text-gray-400">
-                     {config.delivery.freeDeliveryMin > 0
-                       ? `${Math.min(100, Math.round(cartTotal / config.delivery.freeDeliveryMin * 100))}%`
-                       : 'FREE'}
+                     {isFreeDeliveryUnlocked(config.delivery.freeDeliveryMin, cartTotal)
+                       ? 'FREE'
+                       : `${Math.min(100, Math.round(cartTotal / config.delivery.freeDeliveryMin * 100))}%`}
                    </span>
                 </div>
              </div>
@@ -235,7 +238,8 @@ export default function CartDrawer() {
               <div className="absolute bottom-0 left-0 w-full h-[4px] bg-brand-blue/10">
                 <div className="h-full bg-brand-blue" style={{ width: `${Math.min(100, (cartTotal / config.delivery.freeDeliveryMin) * 100)}%` }}></div>
               </div>
-          </div>
+            </div>
+          )}
 
           {items.length === 0 ? (
             <div className="px-4 py-12 flex flex-col items-center justify-center text-center space-y-4">

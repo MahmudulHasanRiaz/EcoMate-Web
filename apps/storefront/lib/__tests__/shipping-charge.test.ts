@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveDeliveryCharge, maxConfiguredCharge } from '../shipping-charge';
+import { resolveDeliveryCharge, maxConfiguredCharge, isFreeDeliveryUnlocked } from '../shipping-charge';
 
 const OPTIONS = [
   { id: 'inside', amount: 60 },
@@ -185,4 +185,29 @@ describe('free-delivery threshold', () => {
     ).toBe(60);
   });
 });
+  // Regression (demo): form said "Delivery cost for Dhaka: ৳80 (Free)"
+  // while summary charged ৳80 — label checked subtotal >= freeDeliveryMin
+  // with the threshold unset (0), which is always true. Label and charge
+  // must agree: unset threshold = no free delivery, charge stands.
+  it('unset threshold (0/null) is never free and never zeroes the charge', () => {
+    for (const freeDeliveryMin of [0, null, undefined]) {
+      expect(isFreeDeliveryUnlocked(freeDeliveryMin, 796)).toBe(false);
+      expect(
+        resolveDeliveryCharge({
+          shippingMode: 'auto_district',
+          district: 'Dhaka',
+          districtCharges: { Dhaka: 80 },
+          defaultCharge: 80,
+          freeDeliveryMin,
+          subtotal: 796,
+        }).charge,
+      ).toBe(80);
+    }
+  });
+
+  it('label helper agrees with the charge at/above/below a set threshold', () => {
+    expect(isFreeDeliveryUnlocked(1000, 999)).toBe(false);
+    expect(isFreeDeliveryUnlocked(1000, 1000)).toBe(true);
+    expect(isFreeDeliveryUnlocked(1000, 1500)).toBe(true);
+  });
 });

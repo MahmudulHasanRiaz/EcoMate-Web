@@ -593,8 +593,13 @@ export function CheckoutFormSection({ section }: SectionProps) {
 }
 
 function TrustBadgesSection({ section }: SectionProps) {
+  const { config } = useStorefrontConfig();
   const badges = section.items || [
-    { icon: "🚚", label: "Free Delivery" },
+    // Default badge must not claim free delivery when no threshold is
+    // configured (merchant-set section.items are their own copy).
+    ...(config.delivery.freeDeliveryMin > 0
+      ? [{ icon: "🚚", label: `Free Delivery (over ৳${config.delivery.freeDeliveryMin.toLocaleString()})` }]
+      : []),
     { icon: "💳", label: "Cash on Delivery" },
     { icon: "🔄", label: "Easy Returns" },
     { icon: "🔒", label: "Secure Payment" },
