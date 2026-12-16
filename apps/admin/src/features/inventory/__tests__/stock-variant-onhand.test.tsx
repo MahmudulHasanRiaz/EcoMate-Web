@@ -167,18 +167,28 @@ async function onHandColumnIndex(ui: Ui) {
   return { index, headerCount: headers.length }
 }
 
+async function waitForRow(ui: Ui, text: string) {
+  // Generous timeout: the MANAGED list query only starts when the tab is
+  // clicked (it is disabled in PHYSICAL view), so the row appears after a
+  // real fetch+render round-trip — under CI browser load that can exceed
+  // vi.waitFor's 1s default (CI #961). Previously the query prefetched in
+  // PHYSICAL view and the row was already cached at click time.
+  await vi.waitFor(
+    () => {
+      findRow(ui, text)
+    },
+    { timeout: 10_000, interval: 50 },
+  )
+}
+
 async function expandVariableProduct(ui: Ui) {
-  await vi.waitFor(() => {
-    findRow(ui, 'Variable Tee')
-  })
+  await waitForRow(ui, 'Variable Tee')
   // The first button in the parent row is the expand/collapse chevron.
   const chevron = findRow(ui, 'Variable Tee').querySelector('button')
   if (!chevron) throw new Error('expand chevron not found')
   ;(chevron as HTMLButtonElement).click()
-  await vi.waitFor(() => {
-    findRow(ui, 'TEE-S')
-    findRow(ui, 'TEE-M')
-  })
+  await waitForRow(ui, 'TEE-S')
+  await waitForRow(ui, 'TEE-M')
 }
 
 function rowCells(row: HTMLTableRowElement): string[] {
@@ -221,10 +231,22 @@ describe('Stock menu — variant-level on-hand rows', () => {
 
   it('MANAGED view: each variant row shows its own on-hand, parent keeps the sum', async () => {
     const ui = await renderInventory()
-    await vi.waitFor(() => {
-      findRow(ui, 'Variable Tee')
-    })
+    await waitForRow(ui, 'Variable Tee')
+    // PHYSICAL view must not fire the MANAGED list query (gating pinned so
+    // this test cannot pass by reverting to always-enabled prefetch).
+    expect(
+      mockGet.mock.calls.some(([url]: [string]) => String(url).includes('/inventory/stock-overview')),
+    ).toBe(false)
     clickButton(ui, 'Managed Stock')
+    await vi.waitFor(
+      () =>
+        expect(
+          mockGet.mock.calls.some(([url]: [string]) =>
+            String(url).includes('/inventory/stock-overview'),
+          ),
+        ).toBe(true),
+      { timeout: 10_000, interval: 50 },
+    )
     await expandVariableProduct(ui)
 
     const { index: onHandIdx, headerCount } = await onHandColumnIndex(ui)
@@ -334,9 +356,7 @@ describe('Stock menu — Physical tab lists row-less products (virtual rows)', (
     })
 
     const ui = await renderInventory()
-    await vi.waitFor(() => {
-      findRow(ui, 'Rowless Tee')
-    })
+    await waitForRow(ui, 'Rowless Tee')
 
     const { index: onHandIdx } = await onHandColumnIndex(ui)
     const cells = rowCells(findRow(ui, 'Rowless Tee'))
