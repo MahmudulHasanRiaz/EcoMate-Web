@@ -622,7 +622,7 @@ function OAuthAccountPicker({
                     </span>
                   </span>
                   {a.alreadyConnected
-                    ? <Badge variant="muted">Already connected</Badge>
+                    ? <Badge variant="secondary">Already connected</Badge>
                     : a.canReEnable
                       ? <Badge variant="outline">Disconnected — re-enable</Badge>
                       : a.status && <Badge variant="outline">{a.status}</Badge>}

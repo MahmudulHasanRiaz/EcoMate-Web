@@ -85,7 +85,7 @@ export function ProductAssignmentCell({
             {suggested.name}
           </span>
           {suggested.confidence != null && (
-            <Badge variant="muted">{Math.round(suggested.confidence * 100)}%</Badge>
+            <Badge variant="secondary">{Math.round(suggested.confidence * 100)}%</Badge>
           )}
           {canManage && (
             <>
@@ -195,7 +195,7 @@ function ProductPicker({
                 <span className="block truncate text-sm font-medium">{p.name}</span>
                 {p.sku && <span className="block truncate text-xs text-muted-foreground">{p.sku}</span>}
               </span>
-              {assigned?.id === p.id && <Badge variant="muted">Current</Badge>}
+              {assigned?.id === p.id && <Badge variant="secondary">Current</Badge>}
             </button>
           ))}
         </div>
