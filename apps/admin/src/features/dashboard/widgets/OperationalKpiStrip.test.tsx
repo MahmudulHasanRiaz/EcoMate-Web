@@ -383,10 +383,11 @@ describe('OperationalKpiStrip', () => {
       const view = await wrap(makeClient(), RANGE_TODAY, 'today')
 
       await vi.waitFor(() => {
-        // The known statuses render as — until the real value is known,
-        // plus the Currently Pending tile (17 cards while loading).
+        // Phase 5: only the core KPIs (Pending/Confirmed/Delivered) render
+        // as — while loading, plus the Currently Pending tile — 4 cards,
+        // never a wall of placeholder cards for every known status.
         // Exact match: the caption's em dash must not count as a tile.
-        expect(view.getByText('—', { exact: true }).elements().length).toBe(17)
+        expect(view.getByText('—', { exact: true }).elements().length).toBe(4)
       })
     })
 

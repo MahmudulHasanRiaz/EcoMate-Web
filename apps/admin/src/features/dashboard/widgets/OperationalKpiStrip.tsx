@@ -217,7 +217,7 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
   }
 
   // One tile per order status, straight from the response. While loading or on
-  // error the catalogue is unknown, so tiles fall back to the known statuses
+  // error the catalogue is unknown, so tiles fall back to the core statuses
   // with a null (—) value rather than collapsing the strip to nothing.
   // An EMPTY statusCounts array is "catalogue unknown" too: the backend
   // catalogue is the configured OrderStatus rows, so a shop with none
