@@ -230,7 +230,8 @@ export class CourierSettlementImportService {
 
     // Same file, still a draft ⇒ resume it. Re-analysing never forks a second
     // invoice for the same bytes (§13 duplicate safety / Q8).
-    const draft = await this.prisma.courierSettlementInvoice.findUnique({
+    // fileSha256 is not unique (revisions/discards share bytes) — findFirst.
+    const draft = await this.prisma.courierSettlementInvoice.findFirst({
       where: { fileSha256: sha256, isRevision: false, state: { in: DRAFT_STATES } },
       select: { id: true, displayId: true, state: true },
     });
@@ -484,7 +485,7 @@ export class CourierSettlementImportService {
     const budgetStartedAt = Date.now();
     const sha256 = createHash('sha256').update(input.buffer).digest('hex');
 
-    const existing = await this.prisma.courierSettlementInvoice.findUnique({
+    const existing = await this.prisma.courierSettlementInvoice.findFirst({
       where: {
         fileSha256: sha256,
         isRevision: false,

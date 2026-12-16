@@ -1070,19 +1070,17 @@ export class CourierAccountsService {
   ): Promise<any | null> {
     // EcoMate-Web: entity assignments store the entity NAME as ref (orders
     // carry the name; there is no SalesChannelEntity table until Phase 7),
-    // so ref + channelName snapshot matching below is exact.
-    const entityNameById: Map<string, string> | null = null;
-
+    // so ref + channelName snapshot matching below is exact. Phase 7 adds
+    // entity-id -> name resolution here if refs become ids.
     for (const candidate of candidates) {
       const refs = new Set(candidate.refs);
       const names = new Set(candidate.names.map((n) => n.toLowerCase()));
       const hit = rows.find((r) => {
         if (r.channelKind !== candidate.kind) return false;
         if (refs.has(r.channelRefId)) return true;
-        if (r.channelName && names.has(cleanString(r.channelName).toLowerCase()))
-          return true;
-        const entityName = entityNameById?.get(r.channelRefId);
-        return !!entityName && names.has(entityName);
+        return !!(
+          r.channelName && names.has(cleanString(r.channelName).toLowerCase())
+        );
       });
       if (hit) return hit;
     }
