@@ -458,6 +458,34 @@ describe('local demo issuer', () => {
     expect(wrongIssuer.code).toBe('invalid_token');
   });
 
+  test('StackMate typed entitlements: {value_type,value} unlocks features', () => {
+    const crypto = require('crypto');
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+    const kid = 'sm-kid';
+    const publicJwk = { ...publicKey.export({ format: 'jwk' }), kid, alg: 'EdDSA' };
+    const now = Math.floor(Date.now() / 1000);
+    const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+    const signingInput = `${b64({ alg: 'EdDSA', typ: 'JWT', kid })}.${b64({
+      iss: 'https://sm.commercians.com',
+      aud: 'stackmate-product:ecomate-web',
+      sub: 'LIC-1', iat: now, nbf: now, exp: now + 3600, jti: 'ent_1',
+      entitlement_version: 1, product_code: 'ecomate-web',
+      license_status: 'active', grace_until: null,
+      activation_usage: { active_count: 1, activation_limit: 1 },
+      entitlements: {
+        admin_inbox: { value_type: 'boolean', value: true },
+        admin_stores: { value_type: 'boolean', value: false },
+        stores: { value_type: 'limit', value: 3 },
+        seats: { value_type: 'quota', value: null, unlimited: true },
+      },
+    })}`;
+    const token = `${signingInput}.${crypto.sign(null, Buffer.from(signingInput), privateKey).toString('base64url')}`;
+    const result = verifyEntitlementToken(token, [publicJwk], { productCode: 'ecomate-web' });
+    expect(result.valid).toBe(true);
+    expect(result.features).toEqual(['catalogue_v2', 'admin_inbox']);
+    expect(result.limits).toEqual({ stores: 3 });
+  });
+
   test('normalizeDomain strips scheme, port, path and www', () => {
     expect(normalizeDomain('https://www.Shop.Example.com:8443/path')).toBe('shop.example.com');
     expect(normalizeDomain('www.shop.example.com')).toBe('shop.example.com');

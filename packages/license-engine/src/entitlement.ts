@@ -265,10 +265,18 @@ export function verifyEntitlementToken(
     // mark catalogue_v2 so legacy grandfathering never reopens features.
     features.push('catalogue_v2');
     for (const [key, value] of Object.entries(claims.entitlements)) {
-      if (value === true) {
+      // StackMate main issues typed values: { value_type, value, ... }
+      // (boolean | limit | quota | metered). Legacy/demo tokens use raw
+      // boolean/number. Accept both; anything else grants nothing.
+      const typed =
+        value && typeof value === 'object' && !Array.isArray(value)
+          ? (value as { value_type?: unknown; value?: unknown; unlimited?: unknown })
+          : undefined;
+      const raw = typed ? typed.value : value;
+      if (raw === true) {
         if (!features.includes(key)) features.push(key);
-      } else if (typeof value === 'number' && Number.isFinite(value)) {
-        limits[key] = value;
+      } else if (typeof raw === 'number' && Number.isFinite(raw)) {
+        limits[key] = raw;
       }
     }
   }
