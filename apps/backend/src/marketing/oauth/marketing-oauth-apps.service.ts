@@ -132,7 +132,12 @@ export function parseMarketingOAuthApps(body: unknown): MarketingOAuthApps {
     tiktok: {
       enabled: tiktok['enabled'] === true,
       appId: str(tiktok['appId']),
-      secret: str(tiktok['secret']),
+      // Platform/internal shape names it `appSecret` (like Meta); the
+      // BYO stored/admin shape names it `secret`. Accept both — the
+      // MT original did (`secret ?? appSecret`); dropping the alias
+      // in the port made a fully-configured TikTok report
+      // configured=false (CI #950). Canonical `secret` wins.
+      secret: str(tiktok['secret']) ?? str(tiktok['appSecret']),
       authUrl: str(tiktok['authUrl']),
     },
   };
@@ -431,7 +436,12 @@ export class MarketingOAuthAppsService {
       tiktok: {
         enabled: mergeEnabled(tt['enabled'], current.tiktok.enabled),
         appId: mergePlain(tt['appId'], current.tiktok.appId),
-        secret: mergeSecret(tt['secret'], current.tiktok.secret),
+        // `appSecret` alias (platform shape) accepted on save too;
+        // explicit `secret: null` still clears (key presence wins).
+        secret: mergeSecret(
+          'secret' in tt ? tt['secret'] : tt['appSecret'],
+          current.tiktok.secret,
+        ),
         authUrl: mergePlain(tt['authUrl'], current.tiktok.authUrl),
       },
     };

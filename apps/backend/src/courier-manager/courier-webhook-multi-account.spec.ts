@@ -20,13 +20,17 @@ describe('Courier webhook multi-account auth (F-2)', () => {
   let savedRedxEnv: string | undefined;
 
   beforeAll(() => {
-    savedKey = process.env.APP_ENCRYPTION_KEY;
+    // The REAL EncryptionService reads LICENSE_ENCRYPTION_KEY (fail-closed,
+    // no fallback) — NOT APP_ENCRYPTION_KEY. Setting the wrong name left CI
+    // (no ambient env) throwing 'LICENSE_ENCRYPTION_KEY is not set' on the
+    // first encrypt() in makeController (CI #950).
+    savedKey = process.env.LICENSE_ENCRYPTION_KEY;
     savedRedxEnv = process.env.REDX_WEBHOOK_SECRET;
-    process.env.APP_ENCRYPTION_KEY = KEY;
+    process.env.LICENSE_ENCRYPTION_KEY = KEY;
   });
   afterAll(() => {
-    if (savedKey === undefined) delete process.env.APP_ENCRYPTION_KEY;
-    else process.env.APP_ENCRYPTION_KEY = savedKey;
+    if (savedKey === undefined) delete process.env.LICENSE_ENCRYPTION_KEY;
+    else process.env.LICENSE_ENCRYPTION_KEY = savedKey;
     if (savedRedxEnv === undefined) delete process.env.REDX_WEBHOOK_SECRET;
     else process.env.REDX_WEBHOOK_SECRET = savedRedxEnv;
   });

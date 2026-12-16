@@ -83,6 +83,26 @@ async function makeSvc(o: Overrides = {}) {
         }
         return { _sum: { effectiveCharges: charges } };
       }),
+      // Per-account split of the flow window (multi-account): group the
+      // same flowRows by credentialSetId (absent = legacy/default null),
+      // mirroring the DB groupBy _count/_sum shape the service maps over.
+      groupBy: jest.fn().mockImplementation(async (args: any) => {
+        const list = args?.where?.invoice?.finalizedAt ? flowRows : currentRows;
+        const groups = new Map<string | null, any[]>();
+        for (const r of list) {
+          const key = r.credentialSetId ?? null;
+          groups.set(key, [...(groups.get(key) ?? []), r]);
+        }
+        return [...groups.entries()].map(([credentialSetId, rows]) => ({
+          credentialSetId,
+          _count: { _all: rows.length },
+          _sum: {
+            effectiveCollected: rows.reduce((s: number, r: any) => s + r.effectiveCollected, 0),
+            effectiveCharges: rows.reduce((s: number, r: any) => s + r.effectiveCharges, 0),
+            effectiveNet: rows.reduce((s: number, r: any) => s + r.effectiveNet, 0),
+          },
+        }));
+      }),
     },
     order: {
       aggregate: jest
@@ -168,6 +188,84 @@ describe('CourierSettlementOverviewService.getOverview (§3 flow KPIs)', () => {
     const { svc } = await makeSvc({ flowRows });
     const res = await svc.getOverview({ from: '2026-01-01', to: '2026-12-31' });
     expect(res.invoicesByState).toEqual({ ACCOUNTING_POSTED: 2 });
+  });
+
+  it('splits the flow window per courier account (null = legacy/default)', async () => {
+    const { svc, prisma } = await makeSvc({
+      flowRows: [
+        { effectiveCollected: 600, effectiveCharges: 60, effectiveNet: 540, credentialSetId: 'cred-1' },
+        { effectiveCollected: 400, effectiveCharges: 40, effectiveNet: 360, credentialSetId: 'cred-1' },
+        { effectiveCollected: 0, effectiveCharges: 20, effectiveNet: -20, credentialSetId: null },
+      ],
+    });
+    const res = await svc.getOverview({ from: '2026-01-01', to: '2026-12-31' });
+    expect(prisma.courierSettlementRow.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['credentialSetId'],
+        where: expect.objectContaining({
+          supersededByRowId: null,
+          rowClass: 'DATA',
+          invoice: expect.objectContaining({
+            finalizedAt: { gte: new Date('2026-01-01'), lte: new Date('2026-12-31') },
+          }),
+        }),
+        _count: { _all: true },
+        _sum: { effectiveCollected: true, effectiveCharges: true, effectiveNet: true },
+      }),
+    );
+    expect(res.byAccount).toEqual([
+      { credentialSetId: 'cred-1', rows: 2, collected: 1000, charges: 100, net: 900 },
+      { credentialSetId: null, rows: 1, collected: 0, charges: 20, net: -20 },
+    ]);
+    // The split must add back up to the waterfall — no row lost or doubled.
+    expect(res.byAccount.reduce((s, a) => s + a.net, 0)).toBe(res.waterfall.net);
+    expect(res.byAccount.reduce((s, a) => s + a.charges, 0)).toBe(res.waterfall.charges);
+    expect(res.byAccount.reduce((s, a) => s + a.collected, 0)).toBe(res.waterfall.collected);
+  });
+
+  it('scopes overview reads to the selected account; legacy means null; byAccount stays all-account', async () => {
+    const { svc, prisma } = await makeSvc({
+      flowRows: [
+        { effectiveCollected: 600, effectiveCharges: 60, effectiveNet: 540, credentialSetId: 'cred-1' },
+      ],
+    });
+    await svc.getOverview({ from: '2026-01-01', to: '2026-12-31', credentialSetId: 'cred-1' });
+    expect(prisma.courierSettlementInvoice.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ by: ['state'], where: { credentialSetId: 'cred-1' } }),
+    );
+    expect(prisma.courierSettlementException.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        by: ['severity', 'status'],
+        where: { invoice: { credentialSetId: 'cred-1' } },
+      }),
+    );
+    expect(prisma.courierSettlementRow.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ credentialSetId: 'cred-1' }),
+      }),
+    );
+    expect(prisma.order.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          courierSettlementRows: {
+            some: expect.objectContaining({ credentialSetId: 'cred-1' }),
+          },
+        },
+      }),
+    );
+    // byAccount is the all-account split even when one account is selected,
+    // so its groupBy must NOT carry the account filter.
+    const groupByWhere = prisma.courierSettlementRow.groupBy.mock.calls[0][0].where;
+    expect(groupByWhere).not.toHaveProperty('credentialSetId');
+
+    const legacy = await makeSvc({ flowRows });
+    await legacy.svc.getOverview({ from: '2026-01-01', to: '2026-12-31', credentialSetId: 'legacy' });
+    expect(legacy.prisma.courierSettlementInvoice.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { credentialSetId: null } }),
+    );
+    expect(legacy.prisma.courierSettlementException.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { invoice: { credentialSetId: null } } }),
+    );
   });
 
   it('holds the Σ-periods == current-effective invariant when the range covers everything', async () => {

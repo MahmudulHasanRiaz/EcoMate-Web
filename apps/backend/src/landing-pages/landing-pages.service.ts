@@ -108,6 +108,11 @@ export class LandingPagesService {
   async findBySlug(slug: string) {
     const page = await this.prisma.landingPage.findUnique({ where: { slug } });
     if (!page) throw new NotFoundException('Landing page not found');
+    // Preview serving path (controller `preview/:slug`): a custom page
+    // must stop serving when the micro is not held, exactly like the
+    // published path below — otherwise the preview route leaks the
+    // locked custom HTML/CSS/JS that findPublishedBySlug withholds.
+    this.assertCustomServingAllowed(page.pageType);
     return page;
   }
 

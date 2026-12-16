@@ -43,7 +43,7 @@ describe('MarketingConnectionsService', () => {
       delete: jest.fn(),
     },
     marketingAuditLog: { create: jest.fn() },
-    systemSetting: { findFirst: jest.fn() },
+    systemSetting: { findUnique: jest.fn() },
     marketingCampaign: { findFirst: jest.fn(), update: jest.fn() },
     adAccount: {
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -156,7 +156,7 @@ describe('MarketingConnectionsService', () => {
 
   describe('refreshLongLivedToken', () => {
     const mockSettings = () => {
-      (prisma.systemSetting.findFirst as jest.Mock).mockImplementation(({ where }: any) => {
+      (prisma.systemSetting.findUnique as jest.Mock).mockImplementation(({ where }: any) => {
         const values: any = {
           marketing_app_id: { key: 'marketing_app_id', value: 'app-123' },
           marketing_app_secret: { key: 'marketing_app_secret', value: 'secret-456' },
@@ -173,7 +173,7 @@ describe('MarketingConnectionsService', () => {
 
     it('returns null without touching provider when app id or secret settings are missing', async () => {
       (prisma.marketingConnection.findFirst as jest.Mock).mockResolvedValue(mockConnection);
-      (prisma.systemSetting.findFirst as jest.Mock).mockResolvedValue(null);
+      (prisma.systemSetting.findUnique as jest.Mock).mockResolvedValue(null);
 
       const res = await service.refreshLongLivedToken('conn-1');
 
@@ -237,6 +237,11 @@ describe('MarketingConnectionsService', () => {
       const res = await service.refreshLongLivedToken('conn-1');
 
       expect(res).toBeNull();
+      expect(mockAdapter.refreshToken).toHaveBeenCalledWith(
+        'EAAG-live-token',
+        'app-123',
+        'secret-456',
+      );
       expect(prisma.marketingConnection.update).not.toHaveBeenCalled();
     });
 
@@ -248,6 +253,11 @@ describe('MarketingConnectionsService', () => {
       const res = await service.refreshLongLivedToken('conn-1');
 
       expect(res).toBeNull();
+      expect(mockAdapter.refreshToken).toHaveBeenCalledWith(
+        'EAAG-live-token',
+        'app-123',
+        'secret-456',
+      );
       expect(prisma.marketingConnection.update).not.toHaveBeenCalled();
     });
   });
