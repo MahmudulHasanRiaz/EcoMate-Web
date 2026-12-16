@@ -132,7 +132,9 @@ export function LicenseSettings() {
   // the raw licence list.
   const features = data?.features ?? []
   const allOpen = features.includes('*')
-  const featureCount = allOpen ? shared.FEATURE_KEYS.length : features.length
+  const featureCount = allOpen
+    ? shared.FEATURE_KEYS.length
+    : features.filter((f) => shared.FEATURE_KEYS.includes(f)).length
   const stateKey = (data?.demoMode ? 'demo' : data?.state || '').toLowerCase()
   const stateLabel = STATE_LABELS[stateKey] ?? (isActive ? 'Active' : data?.state || 'Inactive')
   const stateNote = STATE_NOTES[stateKey]

@@ -517,6 +517,22 @@ describe('LicenseService', () => {
       expect((status as any).license.publicJwk).toBeUndefined();
     });
 
+    it('None preset (features []) locks every gated feature, never all-open', async () => {
+      configValues.LICENSE_DEMO_MODE = 'true';
+      mockActivation.activate.mockResolvedValue({});
+      const result = await service.demoProvision(
+        { features: [], days: 7 },
+        'demo.example.com',
+      );
+      expect(result.features).toEqual(['catalogue_v2']);
+      const stored = mockActivation.activate.mock.calls[0][0];
+      expect(stored.licenseInfo.features).toEqual(['catalogue_v2']);
+      const status = service.getStatus();
+      expect(status.features).toEqual(['catalogue_v2']);
+      expect(status.features).not.toContain('admin_unified_inbox');
+      expect(status.features).not.toContain('admin_stores');
+    });
+
     it('boot re-verifies a stored demo licence without network', async () => {
       configValues.LICENSE_DEMO_MODE = 'true';
       mockActivation.activate.mockResolvedValue({});

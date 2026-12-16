@@ -414,6 +414,13 @@ describe('local demo issuer', () => {
     expect(mismatch.code).toBe('domain_mismatch');
   });
 
+  test('demo None (no features) is authoritative catalogue_v2 only', () => {
+    const demo = issueDemoEntitlement({ features: [], domain: 'shop.example.com' });
+    const result = verifyDemoToken(demo.token, demo.publicJwk, 'shop.example.com');
+    expect(result.valid).toBe(true);
+    expect(result.features).toEqual(['catalogue_v2']);
+  });
+
   test('mixed entitlements map: false excluded, numeric is a limit', () => {
     const crypto = require('crypto');
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');

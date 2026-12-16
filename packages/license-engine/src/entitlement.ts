@@ -261,6 +261,9 @@ export function verifyEntitlementToken(
   const features: string[] = [];
   const limits: Record<string, number> = {};
   if (claims.entitlements && typeof claims.entitlements === 'object') {
+    // A present entitlements map (even empty = None) is authoritative:
+    // mark catalogue_v2 so legacy grandfathering never reopens features.
+    features.push('catalogue_v2');
     for (const [key, value] of Object.entries(claims.entitlements)) {
       if (value === true) {
         if (!features.includes(key)) features.push(key);
@@ -269,7 +272,11 @@ export function verifyEntitlementToken(
       }
     }
   }
-  if (features.length === 0 && Array.isArray(claims.features)) {
+  if (
+    !(claims.entitlements && typeof claims.entitlements === 'object') &&
+    features.length === 0 &&
+    Array.isArray(claims.features)
+  ) {
     for (const feature of claims.features) {
       if (typeof feature === 'string' && feature && !features.includes(feature)) {
         features.push(feature);

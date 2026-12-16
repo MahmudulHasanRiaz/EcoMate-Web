@@ -630,7 +630,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         info = verifyLocalDemoEntitlement(token, publicJwk) ?? info;
       }
     }
-    if (!info && stored.features?.length) {
+    if (!info && Array.isArray(stored.features)) {
       // Engine cannot verify (export absent / token format unknown): fall
       // back to the stored snapshot, still bound by its expiry. Demo mode
       // only — a real licence never takes this path.
@@ -671,6 +671,13 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
     const licenseInfo = {
       ...stored,
       ...info,
+      // Demo entitlements are explicit/authoritative, never grandfathered.
+      features: [
+        ...new Set([
+          'catalogue_v2',
+          ...(Array.isArray(info?.features) ? info.features : []),
+        ]),
+      ],
       valid: true,
       demo: true,
       licenseStatus: 'demo',
@@ -712,11 +719,15 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         'Demo provisioning is disabled. Set LICENSE_DEMO_MODE=true to enable it.',
       );
     }
+    // Explicit list is authoritative: [] is the None preset (no features
+    // provisioned), NOT a missing value. Only an absent/non-array body
+    // defaults to all-open. catalogue_v2 marks explicit-only resolution
+    // so grandfathered defaultOpen keys stay closed (inbox/channels lock).
     const features =
       body.features === '*'
         ? ['*']
-        : Array.isArray(body.features) && body.features.length > 0
-          ? body.features
+        : Array.isArray(body.features)
+          ? [...new Set(['catalogue_v2', ...body.features])]
           : ['*'];
     const days = Math.min(Math.max(Math.floor(body.days ?? 30) || 30, 1), 365);
     const normalizedDomain = normalizeDomain(domain);
@@ -770,7 +781,9 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
       valid: true,
       demo: true,
       licenseStatus: 'demo',
-      features: issuedInfo?.features?.length ? issuedInfo.features : features,
+      features: Array.isArray(issuedInfo?.features)
+        ? [...new Set(['catalogue_v2', ...issuedInfo.features])]
+        : features,
       domains:
         issuedInfo?.domains?.length
           ? issuedInfo.domains

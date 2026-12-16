@@ -48,6 +48,8 @@ export function issueDemoEntitlement(
   const exp = nowSec + Math.round(expiresInDays * 24 * 60 * 60);
   const entitlements: Record<string, boolean> = {};
   for (const feature of options.features) entitlements[feature] = true;
+  // Explicit/authoritative licence: absence means closed, no grandfathering.
+  entitlements['catalogue_v2'] = true;
 
   const header = base64UrlJson({ alg: 'EdDSA', typ: 'JWT', kid });
   const payload = base64UrlJson({
