@@ -886,7 +886,9 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
       // A failed manual activation must not brick a still-stored licence:
       // restore its cached grace state. During sync (same stored key) a
       // terminal verdict locks, a transient one enters grace.
-      const existing = await this.licenseActivation.find().catch(() => null);
+      const existing = await Promise.resolve()
+        .then(() => this.licenseActivation.find())
+        .catch(() => null);
       if (existing && !this.isDemoActivation(existing)) {
         if (opts.revalidation && TERMINAL_CODES.has(code)) {
           this.lock(code);
@@ -924,7 +926,9 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         graceUntil: runtime.graceUntil,
       };
     } catch (err: any) {
-      const existing = await this.licenseActivation.find().catch(() => null);
+      const existing = await Promise.resolve()
+        .then(() => this.licenseActivation.find())
+        .catch(() => null);
       if (existing) this.applyCachedGrace(existing, existing.licenseInfo);
       const runtime = this.featureFlags.getRuntimeStatus();
       return {

@@ -64,6 +64,7 @@ describe('LicenseService', () => {
       delete process.env[k];
     }
     mockPrisma.isRestoreWriteBlocked.mockResolvedValue(false);
+    mockActivation.find.mockResolvedValue(null);
     mockPrisma.systemSetting.findUnique.mockResolvedValue(null);
     mockPrisma.systemSetting.upsert.mockResolvedValue({});
     const module: TestingModule = await Test.createTestingModule({
