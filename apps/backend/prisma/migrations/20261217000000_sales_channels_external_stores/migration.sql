@@ -2,8 +2,10 @@
 -- + 3 additive nullable Order columns. Expand-only: no existing
 -- column touched, previous app version keeps working (rollback =
 -- redeploy prior image; rollback.sql drops the new objects).
--- IF NOT EXISTS / DO guards keep it redeploy-safe after a partial
--- apply. Probe entry: resolve-failed-migrations.sh probe_ddl()
+-- IF NOT EXISTS / DO guards + per-column ADD COLUMN IF NOT EXISTS
+-- keep it redeploy-safe after a partial apply AND heal drifted
+-- pre-existing tables missing columns (demo P3018: StoreWebhookDelivery
+-- existed without "deliveryId", so its unique index failed). Probe entry: resolve-failed-migrations.sh probe_ddl()
 -- 20261217000000_sales_channels_external_stores (tables=8, cols=3).
 
 SET lock_timeout = '3s';
@@ -27,6 +29,24 @@ CREATE TABLE IF NOT EXISTS "ExternalStore" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL
 );
+-- Heal drifted pre-existing "ExternalStore" (db-push/partial era): ensure every column.
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "kind" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "name" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "domainNormalised" TEXT;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "providerStoreId" TEXT;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'PENDING';
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "healthState" TEXT NOT NULL DEFAULT 'DISCONNECTED';
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "autoSyncEnabled" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "logoUrl" TEXT;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "settings" JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "pluginVersion" TEXT;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "capabilities" JSONB;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "lastSyncAt" TIMESTAMP(3);
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "lastHealthCheckAt" TIMESTAMP(3);
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "lastError" TEXT;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "ExternalStore" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 CREATE UNIQUE INDEX IF NOT EXISTS "ExternalStore_kind_domainNormalised_key" ON "ExternalStore"("kind", "domainNormalised");
 CREATE INDEX IF NOT EXISTS "ExternalStore_kind_status_idx" ON "ExternalStore"("kind", "status");
@@ -43,6 +63,15 @@ CREATE TABLE IF NOT EXISTS "ExternalStoreCredential" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL
 );
+-- Heal drifted pre-existing "ExternalStoreCredential" (db-push/partial era): ensure every column.
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "storeId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "credentialsEnc" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "keyFingerprint" TEXT;
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "rotatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "rotatedById" TEXT;
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "ExternalStoreCredential" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 CREATE INDEX IF NOT EXISTS "ExternalStoreCredential_storeId_rotatedAt_idx" ON "ExternalStoreCredential"("storeId", "rotatedAt");
 
@@ -57,6 +86,16 @@ CREATE TABLE IF NOT EXISTS "ExternalStoreHealthCheck" (
     "detail" JSONB,
     "checkedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- Heal drifted pre-existing "ExternalStoreHealthCheck" (db-push/partial era): ensure every column.
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "storeId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "state" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "reason" TEXT;
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "reachable" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "authenticated" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "permissionsOk" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "detail" JSONB;
+ALTER TABLE "ExternalStoreHealthCheck" ADD COLUMN IF NOT EXISTS "checkedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 CREATE INDEX IF NOT EXISTS "ExternalStoreHealthCheck_storeId_checkedAt_idx" ON "ExternalStoreHealthCheck"("storeId", "checkedAt");
 CREATE INDEX IF NOT EXISTS "ExternalStoreHealthCheck_checkedAt_idx" ON "ExternalStoreHealthCheck"("checkedAt");
@@ -78,6 +117,22 @@ CREATE TABLE IF NOT EXISTS "StoreSyncRun" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL
 );
+-- Heal drifted pre-existing "StoreSyncRun" (db-push/partial era): ensure every column.
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "storeId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "scope" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "trigger" TEXT NOT NULL DEFAULT 'MANUAL';
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'QUEUED';
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "totalCount" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "succeededCount" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "skippedCount" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "failedCount" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "error" TEXT;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "createdById" TEXT;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "startedAt" TIMESTAMP(3);
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "finishedAt" TIMESTAMP(3);
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "StoreSyncRun" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 CREATE INDEX IF NOT EXISTS "StoreSyncRun_storeId_createdAt_idx" ON "StoreSyncRun"("storeId", "createdAt");
 CREATE INDEX IF NOT EXISTS "StoreSyncRun_storeId_scope_createdAt_idx" ON "StoreSyncRun"("storeId", "scope", "createdAt");
@@ -93,6 +148,15 @@ CREATE TABLE IF NOT EXISTS "StoreSyncLog" (
     "detail" JSONB,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- Heal drifted pre-existing "StoreSyncLog" (db-push/partial era): ensure every column.
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "storeId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "runId" TEXT;
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "level" TEXT NOT NULL DEFAULT 'info';
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "scope" TEXT;
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "message" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "detail" JSONB;
+ALTER TABLE "StoreSyncLog" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
 CREATE INDEX IF NOT EXISTS "StoreSyncLog_storeId_createdAt_idx" ON "StoreSyncLog"("storeId", "createdAt");
 CREATE INDEX IF NOT EXISTS "StoreSyncLog_runId_createdAt_idx" ON "StoreSyncLog"("runId", "createdAt");
@@ -147,6 +211,18 @@ CREATE TABLE IF NOT EXISTS "ExternalStoreProduct" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL
 );
+-- Heal drifted pre-existing "ExternalStoreProduct" (db-push/partial era): ensure every column.
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "storeId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "productId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "externalProductId" TEXT;
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "variantRefs" JSONB;
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "assigned" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "syncState" TEXT NOT NULL DEFAULT 'pending';
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "lastError" TEXT;
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "lastSyncedAt" TIMESTAMP(3);
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "ExternalStoreProduct" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 CREATE UNIQUE INDEX IF NOT EXISTS "ExternalStoreProduct_store_product_key" ON "ExternalStoreProduct"("storeId", "productId");
 CREATE UNIQUE INDEX IF NOT EXISTS "ExternalStoreProduct_store_external_key" ON "ExternalStoreProduct"("storeId", "externalProductId");
 CREATE INDEX IF NOT EXISTS "ExternalStoreProduct_store_assigned_idx" ON "ExternalStoreProduct"("storeId", "assigned");
@@ -159,6 +235,12 @@ CREATE TABLE IF NOT EXISTS "StoreWebhookDelivery" (
     "deliveryId" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- Heal drifted pre-existing "StoreWebhookDelivery" (db-push/partial era): ensure every column.
+ALTER TABLE "StoreWebhookDelivery" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "StoreWebhookDelivery" ADD COLUMN IF NOT EXISTS "storeId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreWebhookDelivery" ADD COLUMN IF NOT EXISTS "topic" TEXT;
+ALTER TABLE "StoreWebhookDelivery" ADD COLUMN IF NOT EXISTS "deliveryId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreWebhookDelivery" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 CREATE UNIQUE INDEX IF NOT EXISTS "StoreWebhookDelivery_store_delivery_key" ON "StoreWebhookDelivery"("storeId", "deliveryId");
 CREATE INDEX IF NOT EXISTS "StoreWebhookDelivery_createdAt_idx" ON "StoreWebhookDelivery"("createdAt");
 
@@ -176,6 +258,19 @@ CREATE TABLE IF NOT EXISTS "StoreSyncIssue" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL
 );
+-- Heal drifted pre-existing "StoreSyncIssue" (db-push/partial era): ensure every column.
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "id" TEXT;
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "storeId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "code" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "objectType" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "objectKey" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "message" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "status" TEXT NOT NULL DEFAULT 'OPEN';
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "occurrences" INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "firstSeenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "lastSeenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "StoreSyncIssue" ADD COLUMN IF NOT EXISTS "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 CREATE UNIQUE INDEX IF NOT EXISTS "StoreSyncIssue_store_code_object_key" ON "StoreSyncIssue"("storeId", "code", "objectType", "objectKey");
 CREATE INDEX IF NOT EXISTS "StoreSyncIssue_status_lastSeen_idx" ON "StoreSyncIssue"("status", "lastSeenAt");
 CREATE INDEX IF NOT EXISTS "StoreSyncIssue_store_status_idx" ON "StoreSyncIssue"("storeId", "status");

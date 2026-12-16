@@ -1021,8 +1021,12 @@ probe_ddl() {
 
     20261217000000_sales_channels_external_stores)
       # DDL: 8 ExternalStore*/StoreSync* tables + Order.externalStoreId/
-      # externalOrderId/externalOrderNumber columns (Phase 7). IF NOT EXISTS / DO-guarded,
-      # so a partial state is UNKNOWN (manual), never auto-resolved.
+      # externalOrderId/externalOrderNumber columns (Phase 7). The migration
+      # is fully idempotent fix-forward (CREATE/ADD COLUMN/INDEX IF NOT
+      # EXISTS + DO-guarded FKs), so any partial/drifted state safely
+      # re-applies: NOT_APPLIED (rolled-back -> heal on redeploy), never
+      # UNKNOWN. APPLIED only when complete incl. StoreWebhookDelivery.
+      # deliveryId (demo P3018: drifted table existed without it).
       tables="$(
         psql "$DATABASE_URL" -tAc \
           "SELECT count(*) FROM pg_tables
@@ -1037,12 +1041,16 @@ probe_ddl() {
            WHERE table_schema='public' AND table_name='Order'
              AND column_name IN ('externalStoreId','externalOrderId','externalOrderNumber');"
       )"
-      if [ "$tables" = "8" ] && [ "$cols" = "3" ]; then
+      delivery_col="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.columns
+           WHERE table_schema='public' AND table_name='StoreWebhookDelivery'
+             AND column_name='deliveryId';"
+      )"
+      if [ "$tables" = "8" ] && [ "$cols" = "3" ] && [ "$delivery_col" = "1" ]; then
         echo "APPLIED"
-      elif [ "$tables" = "0" ] && [ "$cols" = "0" ]; then
-        echo "NOT_APPLIED"
       else
-        echo "UNKNOWN"
+        echo "NOT_APPLIED"
       fi
       ;;
 
