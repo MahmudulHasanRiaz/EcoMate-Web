@@ -4,6 +4,7 @@ import {
   FEATURE_KEYS,
   CATALOGUE_VERSION_KEY,
   resolveFeatureAccess,
+  dependenciesMet,
   effectiveFeatures,
   isLegacyLicense,
 } from '../license-types';
@@ -89,5 +90,34 @@ describe('grandfathering (Q-L5)', () => {
     expect(eff).toContain('admin_cms');
     expect(eff).toContain('pos_system');
     expect(eff).not.toContain('admin_unified_inbox');
+  });
+});
+
+describe('dependency enforcement (Phase 6 WS-E)', () => {
+  it('explicit inbox micro without admin_unified_inbox stays closed', () => {
+    expect(resolveFeatureAccess(['catalogue_v2', 'inbox_whatsapp'], 'inbox_whatsapp')).toBe(false);
+    expect(resolveFeatureAccess(['inbox_whatsapp'], 'inbox_whatsapp')).toBe(false);
+    expect(dependenciesMet(['inbox_whatsapp'], 'inbox_whatsapp')).toBe(false);
+  });
+
+  it('micro with its main (and storefront where required) opens', () => {
+    expect(
+      resolveFeatureAccess(['catalogue_v2', 'admin_unified_inbox', 'inbox_whatsapp'], 'inbox_whatsapp'),
+    ).toBe(true);
+    expect(
+      resolveFeatureAccess(['catalogue_v2', 'admin_unified_inbox', 'inbox_website_chat'], 'inbox_website_chat'),
+    ).toBe(false); // storefront dependency missing
+    expect(
+      resolveFeatureAccess(
+        ['catalogue_v2', 'storefront', 'admin_unified_inbox', 'inbox_website_chat', 'storefront_live_chat'],
+        'storefront_live_chat',
+      ),
+    ).toBe(true);
+  });
+
+  it('grandfathered defaultOpen surfaces keep opening without explicit deps', () => {
+    expect(resolveFeatureAccess(LEGACY, 'admin_warehouses')).toBe(true);
+    expect(resolveFeatureAccess(LEGACY, 'admin_landing_custom_code')).toBe(true);
+    expect(resolveFeatureAccess([], 'pos_system')).toBe(true);
   });
 });

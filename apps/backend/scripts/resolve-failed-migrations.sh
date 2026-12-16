@@ -997,6 +997,28 @@ probe_ddl() {
       fi
       ;;
 
+    20261216230000_unified_inbox)
+      # DDL: 11 Inbox* tables (Phase 6 WS-A M1). IF NOT EXISTS /
+      # DO-guarded, so a partial state is UNKNOWN (manual), never
+      # auto-resolved.
+      tables="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_tables
+           WHERE schemaname='public'
+             AND tablename IN ('InboxChannelConnection','InboxContact',
+               'InboxConversation','InboxMessage','InboxMessageReaction',
+               'InboxTag','InboxConversationTag','InboxSavedReply',
+               'InboxAutoReplyRule','InboxWebhookEvent','InboxAuditLog');"
+      )"
+      if [ "$tables" = "11" ]; then
+        echo "APPLIED"
+      elif [ "$tables" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
     *)
       echo "UNKNOWN"
       ;;

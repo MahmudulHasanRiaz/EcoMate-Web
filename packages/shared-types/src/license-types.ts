@@ -283,13 +283,36 @@ export function resolveFeatureAccess(
   featureKey: string,
 ): boolean {
   if (features.includes('*')) return true;
-  if (features.includes(featureKey)) return true;
+  if (features.includes(featureKey)) {
+    // Dependency enforcement (Phase 6 WS-E audit): an explicitly issued
+    // micro without its main must NOT open — e.g. a licence listing
+    // inbox_whatsapp without admin_unified_inbox. Dependencies resolve
+    // by this same rule, recursively.
+    return dependenciesMet(features, featureKey);
+  }
   const aliases = FEATURE_ALIASES[featureKey];
   if (aliases?.some((alias) => features.includes(alias))) return true;
   if (isLegacyLicense(features) && FEATURES[featureKey]?.defaultOpen) {
+    // Grandfathered surfaces stay open exactly as before, even when a
+    // legacy licence never listed the dependency key explicitly
+    // (admin_warehouses/admin_landing_custom_code fixtures).
     return true;
   }
   return false;
+}
+
+/** Every catalogue dependency of featureKey resolves open. */
+export function dependenciesMet(
+  features: readonly string[],
+  featureKey: string,
+  seen: ReadonlySet<string> = new Set(),
+): boolean {
+  const deps = DEPENDENCY_MAP[featureKey] ?? [];
+  return deps.every(
+    (dep) =>
+      !seen.has(dep) &&
+      resolveFeatureAccess(features, dep),
+  );
 }
 
 /**

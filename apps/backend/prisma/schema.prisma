@@ -219,6 +219,8 @@ model UserProfile {
   shiftAssignmentsCreated ShiftAssignment[]   @relation("ShiftAssignmentCreatedBy")
   packingLocks            PackingLock[]
   orderEditLocks          OrderEditLock[]
+  inboxAssignedConversations InboxConversation[] @relation("InboxAssignee")
+  inboxSavedReplies       InboxSavedReply[]
 
   @@index([role])
   @@index([status])
@@ -394,6 +396,8 @@ model CustomerProfile {
   linkedPhones CustomerPhone[]
 
   creditEntries CustomerCreditEntry[]
+  inboxContacts      InboxContact[]
+  inboxConversations InboxConversation[]
 
   @@index([email])
   // Orders-list search matches customer name as a substring.
@@ -5858,4 +5862,250 @@ model AnalyticsRollupCoverageDay {
   date        DateTime @id @db.Date
   rowsWritten Int      @default(0)
   refreshedAt DateTime @default(now())
+}
+
+// ── Unified Inbox (Phase 6 M1, BYO) ───────────────────────────────────
+// MT parity (10 Inbox* models) tenant-free, plus InboxContact. Channel/
+// status/direction are plain strings validated in the service so a
+// future channel needs no enum migration. Provider secrets are never
+// returned by any API view: accessTokenEnc/refreshTokenEnc hold
+// AES-256-GCM ciphertext (EncryptionService, WS-B writes them);
+// credentialRef is a non-secret reference. Licence add-on:
+// admin_unified_inbox + per-channel micros, all defaultOpen:false.
+model InboxChannelConnection {
+  id                String    @id @default(uuid())
+  // WEBSITE | MESSENGER | INSTAGRAM | WHATSAPP | TIKTOK
+  channel           String
+  // NOT_CONFIGURED | CONNECTED | DISCONNECTED | ERROR
+  status            String    @default("NOT_CONFIGURED")
+  externalAccountId String?
+  displayName       String?
+  credentialRef     String?
+  accessTokenEnc    String?   @db.Text
+  refreshTokenEnc   String?   @db.Text
+  tokenExpiresAt    DateTime?
+  scopes            String[]  @default([])
+  metadata          Json?
+  lastError         String?   @db.Text
+  connectedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  contacts      InboxContact[]
+  conversations InboxConversation[]
+
+  // One row per external account; website chat uses externalAccountId
+  // 'website'. NULL externalAccountId rows never collide (Postgres).
+  @@unique([channel, externalAccountId])
+  @@index([channel, status])
+  @@index([status])
+}
+
+model InboxContact {
+  id           String   @id @default(uuid())
+  connectionId String
+  connection   InboxChannelConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  channel      String
+  // Provider sender id (PSID, IG id, wa_id, TikTok id, visitor id).
+  externalId   String
+  name         String?
+  phone        String?
+  email        String?
+  avatarUrl    String?
+  customerId   String?
+  customer     CustomerProfile? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  metadata     Json?
+  lastSeenAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  conversations InboxConversation[]
+
+  @@unique([connectionId, externalId])
+  @@index([channel, phone])
+  @@index([customerId])
+}
+
+model InboxConversation {
+  id                    String    @id @default(uuid())
+  connectionId          String
+  connection            InboxChannelConnection @relation(fields: [connectionId], references: [id])
+  contactId             String?
+  contact               InboxContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  channel               String
+  externalThreadId      String
+  customerId            String?
+  customer              CustomerProfile? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName          String?
+  customerPhone         String?
+  // OPEN | PENDING | RESOLVED
+  status                String    @default("OPEN")
+  assignedToUserId      String?
+  assignedTo            UserProfile? @relation("InboxAssignee", fields: [assignedToUserId], references: [id], onDelete: SetNull)
+  unreadCount           Int       @default(0)
+  lastMessageAt         DateTime?
+  // Last customer inbound; drives Meta/WhatsApp 24h window checks (WS-B).
+  lastInboundAt         DateTime?
+  lastMessagePreview    String?   @db.Text
+  firstResponseAt       DateTime?
+  resolvedAt            DateTime?
+  customerReadThroughAt DateTime?
+  staffReadThroughAt    DateTime?
+  metadata              Json?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  messages InboxMessage[]
+  tags     InboxConversationTag[]
+
+  @@unique([connectionId, externalThreadId])
+  @@index([channel, externalThreadId])
+  @@index([status, lastMessageAt])
+  @@index([channel, status])
+  @@index([assignedToUserId, status])
+  @@index([customerId])
+  @@index([customerPhone])
+  @@index([connectionId, status, lastMessageAt])
+  @@index([status, unreadCount, lastMessageAt])
+  @@index([lastMessageAt])
+  @@index([updatedAt])
+  @@index([status, updatedAt])
+  @@index([createdAt])
+  @@index([customerName(ops: raw("gin_trgm_ops"))], type: Gin, map: "InboxConversation_customerName_trgm_idx")
+  @@index([customerPhone(ops: raw("gin_trgm_ops"))], type: Gin, map: "InboxConversation_customerPhone_trgm_idx")
+  @@index([lastMessagePreview(ops: raw("gin_trgm_ops"))], type: Gin, map: "InboxConversation_lastMessagePreview_trgm_idx")
+}
+
+model InboxMessage {
+  id                String   @id @default(uuid())
+  conversationId    String
+  conversation      InboxConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  // INBOUND | OUTBOUND | INTERNAL_NOTE
+  direction         String
+  body              String   @db.Text
+  senderUserId      String?
+  replyToMessageId  String?
+  replyTo           InboxMessage?  @relation("MessageReply", fields: [replyToMessageId], references: [id], onDelete: SetNull)
+  replies           InboxMessage[] @relation("MessageReply")
+  quotedBody        String?  @db.Text
+  quotedDirection   String?
+  quotedSenderLabel String?
+  externalMessageId String?
+  // RECEIVED | QUEUED | SENT | DELIVERED | READ | RECORDED | FAILED
+  status            String   @default("RECORDED")
+  attempts          Int      @default(0)
+  lastError         String?  @db.Text
+  metadata          Json?
+  mediaStatus       String   @default("ACTIVE")
+  mediaExpiredAt    DateTime?
+  editedAt          DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @default(now()) @updatedAt
+
+  reactions InboxMessageReaction[]
+
+  // Webhook redelivery dedupe within the thread (provider ids are only
+  // unique per account/thread, never globally).
+  @@unique([conversationId, externalMessageId])
+  @@index([conversationId, createdAt])
+  @@index([status, createdAt])
+  @@index([mediaStatus, createdAt])
+  @@index([conversationId, replyToMessageId])
+}
+
+model InboxMessageReaction {
+  id          String   @id @default(uuid())
+  messageId   String
+  message     InboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  // STAFF | CUSTOMER
+  actorType   String
+  actorKey    String
+  actorUserId String?
+  emoji       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@unique([messageId, actorKey])
+  @@index([messageId])
+}
+
+model InboxTag {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  color     String   @default("#6B7280")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  conversations InboxConversationTag[]
+}
+
+model InboxConversationTag {
+  conversationId String
+  conversation   InboxConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  tagId          String
+  tag            InboxTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@id([conversationId, tagId])
+  @@index([conversationId])
+  @@index([tagId])
+}
+
+model InboxSavedReply {
+  id              String   @id @default(uuid())
+  title           String
+  shortcut        String?  @unique
+  body            String   @db.Text
+  // Null = usable on every channel.
+  channel         String?
+  isActive        Boolean  @default(true)
+  createdByUserId String?
+  createdBy       UserProfile? @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([channel])
+}
+
+model InboxAutoReplyRule {
+  id              String   @id @default(uuid())
+  name            String
+  triggerKeywords String[] @default([])
+  replyBody       String   @db.Text
+  // Null = applies to every channel.
+  channel         String?
+  // Tenant-configured only; never enabled by default, never AI-written.
+  isEnabled       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isEnabled])
+  @@index([channel])
+}
+
+model InboxWebhookEvent {
+  id          String    @id @default(uuid())
+  provider    String
+  eventId     String
+  payload     Json
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([provider, eventId])
+  @@index([provider, createdAt])
+}
+
+model InboxAuditLog {
+  id          String   @id @default(uuid())
+  action      String
+  channel     String?
+  entityId    String?
+  actorUserId String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([action, createdAt])
+  @@index([entityId])
 }

@@ -8,6 +8,7 @@ import {
 } from './backup.controller';
 import { BackupJobProcessor } from './backup-job.processor';
 import { StorageService } from '../storage/storage.service';
+import { processorsEnabled } from '../common/worker-mode';
 
 @Module({
   imports: [
@@ -22,7 +23,7 @@ import { StorageService } from '../storage/storage.service';
     ),
   ],
   controllers: [BackupController, BackupDownloadController],
-  providers: [BackupService, BackupJobProcessor, StorageService],
+  providers: [BackupService, ...(processorsEnabled() ? [BackupJobProcessor] : []), StorageService],
   exports: [BackupService],
 })
 export class BackupModule {}

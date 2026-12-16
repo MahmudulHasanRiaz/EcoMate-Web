@@ -115,6 +115,7 @@ import { PermissionsModule } from './permissions/permissions.module';
 import { BackupModule } from './backup/backup.module';
 import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { SecurityDashboardModule } from './security-dashboard/security-dashboard.module';
+import { InboxModule } from './inbox/inbox.module';
 
 @Module({
   imports: [
@@ -223,6 +224,7 @@ import { SecurityDashboardModule } from './security-dashboard/security-dashboard
     BackupModule,
     AuthSettingsModule,
     PermissionsModule,
+    InboxModule,
   ],
 
   providers: [

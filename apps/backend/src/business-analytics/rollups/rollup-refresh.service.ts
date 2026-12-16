@@ -80,6 +80,7 @@ import {
   type DailyRollupRow,
   type RollupOrderInput,
 } from './rollup-derive';
+import { schedulersEnabled } from '../../common/worker-mode';
 
 /** Hourly cadence (single-tenant; MT multi-tenant sweep is 6h). */
 export const ROLLUP_REFRESH_INTERVAL_MS = 60 * 60 * 1000;
@@ -655,6 +656,10 @@ export class AnalyticsDailyRollupRefreshService
   }
 
   async onModuleInit(): Promise<void> {
+
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+
+    if (!schedulersEnabled()) return;
     if (!this.enabled) {
       this.logger.log(
         'Analytics rollup refresh disabled (ANALYTICS_ROLLUP_REFRESH_ENABLED=false)',

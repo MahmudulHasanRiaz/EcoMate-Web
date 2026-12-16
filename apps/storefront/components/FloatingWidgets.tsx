@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { MessageSquare, ShoppingBag, MessageCircle, Phone, X, MessageCircleMore } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useStorefrontConfig } from "@/context/StorefrontConfigContext";
@@ -12,6 +12,37 @@ export default function FloatingWidgets() {
   const { cartCount, cartTotal, setIsCartOpen } = useCart();
   const { config } = useStorefrontConfig();
   const [isChatOpen, setIsChatOpen] = useState(false);
+  // Live chat lives INSIDE this support menu (never a second floating
+  // button): WebsiteChatWidget announces availability + unread count
+  // and listens for the open event; dataset flags cover either mount
+  // order. On checkout this menu hides itself, so it must NOT announce
+  // support presence there — the chat widget then shows its own
+  // launcher instead of leaving live chat unreachable.
+  const [liveChat, setLiveChat] = useState(false);
+  const [liveChatUnread, setLiveChatUnread] = useState(0);
+  const onCheckout = !!pathname && pathname.startsWith('/checkout');
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!onCheckout) {
+      root.dataset.ecomateSupport = "1";
+      window.dispatchEvent(new Event("ecomate:support-widget"));
+    } else {
+      delete root.dataset.ecomateSupport;
+      window.dispatchEvent(new Event("ecomate:support-widget"));
+    }
+    const sync = () => {
+      setLiveChat(root.dataset.ecomateLiveChat === "1");
+      setLiveChatUnread(Number(root.dataset.ecomateLiveChatUnread || 0) || 0);
+    };
+    sync();
+    window.addEventListener("ecomate:live-chat-available", sync);
+    window.addEventListener("ecomate:live-chat-unread", sync);
+    return () => {
+      delete root.dataset.ecomateSupport;
+      window.removeEventListener("ecomate:live-chat-available", sync);
+      window.removeEventListener("ecomate:live-chat-unread", sync);
+    };
+  }, [onCheckout]);
 
   if (pathname && pathname.startsWith('/checkout')) return null;
 
@@ -22,7 +53,15 @@ export default function FloatingWidgets() {
   const wa = config.social.whatsapp.replace(/[^0-9]/g, '');
   const phoneDigits = config.store.phone.replace(/[^0-9]/g, '');
 
-  const chatOptions = [
+  const chatOptions: Array<{ name: string; icon: React.ReactNode; color: string; link?: string; onClick?: () => void; badge?: number; delay: number }> = [
+    ...(liveChat ? [{
+      name: "Live Chat",
+      icon: <MessageCircle size={20} />,
+      color: "bg-brand-blue",
+      onClick: () => { setIsChatOpen(false); window.dispatchEvent(new Event("ecomate:open-live-chat")); },
+      badge: liveChatUnread,
+      delay: 0.05
+    }] : []),
     ...(wa ? [{
       name: "WhatsApp",
       icon: <MessageCircle size={20} />,
@@ -80,25 +119,52 @@ export default function FloatingWidgets() {
               exit={{ opacity: 0, y: 20, scale: 0.9 }}
               className="flex flex-col items-end gap-3 mb-2"
             >
-              {chatOptions.map((option) => (
-                <motion.a
-                  key={option.name}
-                  href={option.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: option.delay }}
-                  className="group flex items-center gap-3"
-                >
-                  <span className="bg-white text-gray-800 text-[12px] font-bold px-3 py-1.5 rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity border border-gray-100">
-                    {option.name}
-                  </span>
-                  <div className={`${option.color} w-12 h-12 rounded-full flex items-center justify-center text-white shadow-xl hover:scale-110 transition-transform active:scale-95`}>
-                    {option.icon}
-                  </div>
-                </motion.a>
-              ))}
+              {chatOptions.map((option) => {
+                const inner = (
+                  <>
+                    <span className="bg-white text-gray-800 text-[12px] font-bold px-3 py-1.5 rounded-lg shadow-lg opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity border border-gray-100">
+                      {option.name}
+                    </span>
+                    <span className={`${option.color} relative w-12 h-12 rounded-full flex items-center justify-center text-white shadow-xl hover:scale-110 transition-transform active:scale-95`}>
+                      {option.icon}
+                      {!!option.badge && option.badge > 0 && (
+                        <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
+                          {option.badge > 99 ? "99+" : option.badge}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                );
+                const className = "group flex items-center gap-3";
+                return option.onClick ? (
+                  <motion.button
+                    key={option.name}
+                    type="button"
+                    onClick={option.onClick}
+                    aria-label={option.badge ? `${option.name}, ${option.badge} unread` : option.name}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: option.delay }}
+                    className={className}
+                  >
+                    {inner}
+                  </motion.button>
+                ) : (
+                  <motion.a
+                    key={option.name}
+                    href={option.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={option.name}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: option.delay }}
+                    className={className}
+                  >
+                    {inner}
+                  </motion.a>
+                );
+              })}
             </motion.div>
           )}
         </AnimatePresence>
@@ -120,10 +186,17 @@ export default function FloatingWidgets() {
           
           <button 
             onClick={() => setIsChatOpen(!isChatOpen)}
-            aria-label={isChatOpen ? "Close chat options" : "Open chat options"}
-            className={`w-14 h-14 ${isChatOpen ? 'bg-gray-800' : 'bg-brand-blue hover:bg-brand-blue-dark'} text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-105 transition-all outline outline-4 ${isChatOpen ? 'outline-gray-800/20' : 'outline-brand-blue/20'} z-50`}
+            aria-label={isChatOpen ? "Close chat options" : liveChatUnread > 0 ? `Open chat options, ${liveChatUnread} unread live chat messages` : "Open chat options"}
+            aria-expanded={isChatOpen}
+            aria-haspopup="true"
+            className={`relative w-14 h-14 ${isChatOpen ? 'bg-gray-800' : 'bg-brand-blue hover:bg-brand-blue-dark'} text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-105 transition-all outline outline-4 ${isChatOpen ? 'outline-gray-800/20' : 'outline-brand-blue/20'} z-50`}
           >
             {isChatOpen ? <X size={26} strokeWidth={2.5} /> : <MessageSquare size={26} fill="currentColor" />}
+            {!isChatOpen && liveChatUnread > 0 && (
+              <span aria-hidden="true" className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center">
+                {liveChatUnread > 99 ? "99+" : liveChatUnread}
+              </span>
+            )}
           </button>
         </div>
       </div>

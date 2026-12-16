@@ -16,7 +16,10 @@ export function isWebhookRawBodyPath(url: string | undefined): boolean {
   // x-hub-signature-256 HMAC is likewise over the exact signed bytes).
   return (
     path.startsWith('/api/webhooks/courier/') ||
-    path.startsWith('/api/marketing/webhooks/')
+    path.startsWith('/api/marketing/webhooks/') ||
+    // Phase 6 WS-B: Meta inbox webhooks (Messenger/Instagram/WhatsApp)
+    // verify X-Hub-Signature-256 over the exact raw bytes too.
+    path.startsWith('/api/inbox/webhooks/')
   );
 }
 

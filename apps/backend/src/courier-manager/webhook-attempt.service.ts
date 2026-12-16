@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { WebhookAttemptOutcome, WebhookAttemptStage } from '@prisma/client';
+import { schedulersEnabled } from '../common/worker-mode';
 
 const RETENTION_DAYS = 30;
 const MAX_RECENT_ATTEMPTS = 50;
@@ -42,6 +43,10 @@ export class WebhookAttemptService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit() {
+
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+
+    if (!schedulersEnabled()) return;
     // First cleanup after 1 hour (gives system time to start)
     setTimeout(() => this.runCleanup(), 3600_000);
     this.cleanupTimer = setInterval(() => this.runCleanup(), this.CLEANUP_INTERVAL_MS);

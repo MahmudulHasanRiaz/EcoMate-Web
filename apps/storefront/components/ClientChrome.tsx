@@ -31,3 +31,10 @@ export const LazyMobileMenu = dynamic(() => import("./MobileMenu"), {
 export const LazyFloatingWidgets = dynamic(() => import("./FloatingWidgets"), {
   ssr: false,
 });
+
+// Website live chat: config-gated (renders nothing unless licensed +
+// enabled server-side); lazy so unlicensed stores pay no bundle cost
+// beyond this stub. Opens from inside FloatingWidgets' support menu.
+export const LazyWebsiteChatWidget = dynamic(() => import("./WebsiteChatWidget"), {
+  ssr: false,
+});

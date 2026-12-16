@@ -6,6 +6,7 @@ import {
   LazyCartDrawer,
   LazyMobileMenu,
   LazyFloatingWidgets,
+  LazyWebsiteChatWidget,
 } from "@/components/ClientChrome";
 import HideOnCheckout from "@/components/HideOnCheckout";
 import FlyCartLayer from "@/components/FlyCartLayer";
@@ -43,6 +44,7 @@ export default async function MainLayout({
       </HideOnCheckout>
       <BottomNav />
       <LazyFloatingWidgets />
+      <LazyWebsiteChatWidget />
       <FlyCartLayer />
     </>
   );

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizePhone } from '../common/utils/phone-utils';
+import { schedulersEnabled } from '../common/worker-mode';
 
 @Injectable()
 export class BlockedEntriesService implements OnModuleInit, OnModuleDestroy {
@@ -17,6 +18,10 @@ export class BlockedEntriesService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit() {
+
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+
+    if (!schedulersEnabled()) return;
     this.expireInterval = setInterval(() => {
       this.lazyExpire().catch((err) => {
         this.logger.error(

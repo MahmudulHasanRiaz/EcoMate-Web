@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { TrackingNormalizer } from './tracking.normalizer';
 import { SCHEMA_VERSION } from './tracking.constants';
 import { TrackingSnapshotPayload } from './tracking-snapshot.types';
+import { schedulersEnabled } from '../common/worker-mode';
 
 /** Rows touched per loop iteration — keeps each write short and lock-scalable. */
 const BATCH_SIZE = 1000;
@@ -424,6 +425,10 @@ export class RetentionCleanupService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit(): Promise<void> {
+
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+
+    if (!schedulersEnabled()) return;
     await this.start();
     if (this.enabled) {
       await this.runCleanup().catch((err) =>

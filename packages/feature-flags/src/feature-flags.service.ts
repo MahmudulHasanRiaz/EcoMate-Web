@@ -1,6 +1,7 @@
 import { Injectable, Optional } from '@nestjs/common';
 import {
   DEPENDENCY_MAP,
+  dependenciesMet,
   effectiveFeatures,
   resolveFeatureAccess,
 } from '@ecomate/shared-types';
@@ -26,6 +27,15 @@ export class FeatureFlagsService {
     if (this.license?.valid) {
       const features: string[] = this.license.features ?? [];
       if (resolveFeatureAccess(features, featureKey)) return true;
+      // Explicit micro without its main: the engine fallback below
+      // checks explicit membership only and would reopen the bypass
+      // resolveFeatureAccess just closed (Phase 6 WS-E).
+      if (
+        features.includes(featureKey) &&
+        !dependenciesMet(features, featureKey)
+      ) {
+        return false;
+      }
       if (this.licenseEngine) {
         return this.licenseEngine.canUseFeature(this.license, featureKey);
       }

@@ -85,6 +85,8 @@ services:
       - revalidation-data:/app/revalidation-data
     environment:
       NODE_ENV: production
+      # Worker split (Phase 6): all (default) | api (needs worker profile)
+      WORKER_MODE: ${WORKER_MODE:-all}
       CLIENT_DOMAIN: ${CLIENT_DOMAIN}
       DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ecomate_web}}
       REDIS_URL: redis://redis:6379
@@ -196,6 +198,129 @@ services:
           memory: 512M
 
   # backend-migrate is removed — migrations run automatically in backend service startup.sh
+
+  # Queue worker (Phase 6 worker split). Profile-gated: only exists
+  # with COMPOSE_PROFILES=worker / --profile worker. Set backend
+  # WORKER_MODE=api when enabling it; never api without this service.
+  # No ports, no startup.sh (backend owns migrations/seeds).
+  # Environment mirrors backend (keep in sync when adding backend env).
+  worker:
+    image: ghcr.io/${DOCKER_REGISTRY_OWNER:-mahmudulhasanriaz}/ecomate-backend:latest
+    pull_policy: always
+    platform: linux/amd64
+    restart: unless-stopped
+    profiles: ["worker"]
+    networks:
+      - ecomate-network
+    volumes:
+      - uploads-data:/app/uploads
+      - backup-data:/app/backup-storage
+      - mobile-builds-data:/app/mobile-builds
+      - license-data:/app/license-data
+      - revalidation-data:/app/revalidation-data
+    environment:
+      NODE_ENV: production
+      # Worker split (Phase 6): all (default) | api (needs worker profile)
+      WORKER_MODE: worker
+      CLIENT_DOMAIN: ${CLIENT_DOMAIN}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ecomate_web}}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      LICENSE_ENCRYPTION_KEY: ${LICENSE_ENCRYPTION_KEY:-}
+      INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:-}
+      # Storefront on-demand revalidation secret (P4). Leave empty for
+      # auto-configuration: the backend generates one per-stack secret
+      # on the shared revalidation-data volume and the storefront
+      # validates with it. Set a value only to override the generated
+      # secret (same value reaches backend + storefront).
+      REVALIDATION_SECRET: ${REVALIDATION_SECRET:-}
+      REVALIDATION_SECRET_FILE: ${REVALIDATION_SECRET_FILE:-/app/revalidation-data/revalidation.secret}
+      # Cloudflare edge-cache purge for the admin "Purge all cache" button
+      # (P0 stale-bundle round, 2026-11-12). Token needs Zone:Cache Purge
+      # on this tenant's zone(s) only; empty = the Cloudflare layer reports
+      # "not configured" and the button purges everything else.
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd}}
+      AUTH_CREDENTIAL_BACKFILL: ${AUTH_CREDENTIAL_BACKFILL:-}
+      PORT: 4000
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd},https://www.${CLIENT_DOMAIN:-mac.riaz.com.bd},https://admin.${CLIENT_DOMAIN:-mac.riaz.com.bd},https://pos.${CLIENT_DOMAIN:-mac.riaz.com.bd}}
+      BETTER_AUTH_TRUSTED_ORIGINS: ${BETTER_AUTH_TRUSTED_ORIGINS:-}
+      APP_URL: ${APP_URL:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd}}
+      STOREFRONT_URL: ${STOREFRONT_URL:-https://${CLIENT_DOMAIN:-mac.riaz.com.bd}}
+      BACKUP_MAX_UPLOAD_BYTES: ${BACKUP_MAX_UPLOAD_BYTES:-107374182400}
+      BACKUP_MAX_RESTORE_BYTES: ${BACKUP_MAX_RESTORE_BYTES:-107374182400}
+      BACKUP_STORAGE_DIR: ${BACKUP_STORAGE_DIR:-/app/backup-storage}
+      BACKUP_WORK_DIR: ${BACKUP_WORK_DIR:-/app/backup-storage/work}
+      BACKUP_R2_ENDPOINT: ${BACKUP_R2_ENDPOINT:-}
+      BACKUP_R2_ACCESS_KEY: ${BACKUP_R2_ACCESS_KEY:-}
+      BACKUP_R2_SECRET_KEY: ${BACKUP_R2_SECRET_KEY:-}
+      BACKUP_R2_BUCKET: ${BACKUP_R2_BUCKET:-}
+      BACKUP_DUMP_TIMEOUT: ${BACKUP_DUMP_TIMEOUT:-1800000}
+      BACKUP_ARCHIVE_TIMEOUT: ${BACKUP_ARCHIVE_TIMEOUT:-7200000}
+      BACKUP_RESTORE_TIMEOUT: ${BACKUP_RESTORE_TIMEOUT:-86400000}
+      BACKUP_WRITE_DRAIN_TIMEOUT: ${BACKUP_WRITE_DRAIN_TIMEOUT:-7200000}
+      BACKUP_QUEUE_DRAIN_TIMEOUT: ${BACKUP_QUEUE_DRAIN_TIMEOUT:-7200000}
+      BACKUP_DOWNLOAD_TTL_MS: ${BACKUP_DOWNLOAD_TTL_MS:-3600000}
+      BACKUP_RESTORE_DATABASE_URL: ${BACKUP_RESTORE_DATABASE_URL:-}
+      CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-}
+      META_PIXEL_ID: ${META_PIXEL_ID:-}
+      META_ACCESS_TOKEN: ${META_ACCESS_TOKEN:-}
+      TIKTOK_PIXEL_CODE: ${TIKTOK_PIXEL_CODE:-}
+      TIKTOK_ACCESS_TOKEN: ${TIKTOK_ACCESS_TOKEN:-}
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
+      GA_API_SECRET: ${GA_API_SECRET:-}
+      GA_ADS_CONVERSION_ID: ${GA_ADS_CONVERSION_ID:-}
+      GA_ADS_CONVERSION_LABEL: ${GA_ADS_CONVERSION_LABEL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_DUMMY_DATA: ${SEED_DUMMY_DATA:-false}
+      RUN_SEED: ${RUN_SEED:-false}
+      # Scale-test seeder opt-in (staging only — never set on a client
+      # stack). Empty default = off. startup.sh + the script itself both
+      # gate on ALLOW_SCALE_SEED=1, and the script also refuses known
+      # client production domains unconditionally.
+      ALLOW_SCALE_SEED: ${ALLOW_SCALE_SEED:-}
+      # NOTE: STOCK_RECONCILE_ON_BOOT was REMOVED 2026-10-30 — boot-time
+      # auto-heal no longer exists; reconciliation is explicit-only
+      # (reconcile-stock.ts / admin Inventory → Reconciliation page).
+      # Node heap ceiling, consumed by startup.sh. Must stay below the container
+      # memory limit set in the deploy block below, or the kernel OOM-kills the
+      # process before Node reaches its own ceiling.
+      NODE_MAX_OLD_SPACE_SIZE: ${NODE_MAX_OLD_SPACE_SIZE:-1280}
+      # Where the generated encryption key is persisted when
+      # LICENSE_ENCRYPTION_KEY is not supplied by the environment.
+      LICENSE_DATA_DIR: /app/license-data
+      # Tracking-store retention sweep (90d PII anonymisation / 30d terminal
+      # outbox purge / 2y archive). Only the literal 'false' disables it.
+      RETENTION_ENABLED: ${RETENTION_ENABLED:-true}
+      # Mobile Build (optional — only if client has mobile license)
+      MOBILE_BUILDER_GITHUB_TOKEN: ${MOBILE_BUILDER_GITHUB_TOKEN:-}
+      MOBILE_BUILDER_CALLBACK_TOKEN: ${MOBILE_BUILDER_CALLBACK_TOKEN:-}
+      MOBILE_BUILDER_REPO: ${MOBILE_BUILDER_REPO:-EcoMate-Mobile-Builder}
+      GITHUB_REPOSITORY_OWNER: ${GITHUB_REPOSITORY_OWNER:-mahmudulhasanriaz}
+      MOBILE_BUILD_DIR: ${MOBILE_BUILD_DIR:-./mobile-builds}
+    entrypoint: ["node", "--max-old-space-size=${NODE_MAX_OLD_SPACE_SIZE:-1280}", "dist/src/worker.main.js"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1536M
+        reservations:
+          memory: 512M
 
   storefront:
     image: ghcr.io/${DOCKER_REGISTRY_OWNER:-mahmudulhasanriaz}/ecomate-storefront:latest

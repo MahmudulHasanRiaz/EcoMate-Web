@@ -187,6 +187,15 @@ export const CATALOGUE_MODULES: CatalogueModule[] = [
       { verb: 'view', label: 'View Marketing Attribution' },
       { verb: 'manage', label: 'Manage Ad Accounts & Campaigns' },
     ] },
+  // Unified Inbox (Phase 6 M1, licence add-on admin_unified_inbox +
+  // per-channel micros). view_inbox reads, reply_inbox sends/patches,
+  // manage_inbox settings + saved replies + channel setup (WS-B/C).
+  { key: 'inbox', label: 'Unified Inbox', group: 'MARKETING', feature: 'admin_unified_inbox', crud: false,
+    extras: [
+      { verb: 'view', label: 'View Unified Inbox' },
+      { verb: 'reply', label: 'Reply & Assign Conversations' },
+      { verb: 'manage', label: 'Manage Inbox Channels & Settings' },
+    ] },
   { key: 'sales_channel', label: 'Sales Channels', group: 'MARKETING', crud: true },
   { key: 'expenses', label: 'Expenses', group: 'MARKETING', crud: true },
   { key: 'expense_categories', label: 'Expense Categories', group: 'MARKETING', crud: true },

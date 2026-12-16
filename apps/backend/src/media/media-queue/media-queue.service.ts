@@ -8,6 +8,7 @@ import {
   manifestHasUsableDerivative,
   manifestMissingAvif,
 } from './derivatives';
+import { schedulersEnabled } from '../../common/worker-mode';
 
 const BACKUP_MAINTENANCE_CACHE_KEY = 'system:backup-maintenance';
 
@@ -80,14 +81,16 @@ export class MediaQueueService implements OnModuleInit {
     }
     // BullMQ 6 removed legacy repeatable jobs; Job Schedulers replace them.
     // Upserting by a stable scheduler id is idempotent across replicas/restarts.
-    await this.mediaQueue.upsertJobScheduler(
-      'media-recover',
-      { every: 300_000 },
-      { name: 'recover', data: {}, opts: { attempts: 1 } },
-    );
-    this.logger.log('Registered periodic recovery job (every 5 minutes)');
-    if (!maintenance && !durableOwner) {
-      this.scheduleBootBackfill();
+    if (schedulersEnabled()) {
+      await this.mediaQueue.upsertJobScheduler(
+        'media-recover',
+        { every: 300_000 },
+        { name: 'recover', data: {}, opts: { attempts: 1 } },
+      );
+      this.logger.log('Registered periodic recovery job (every 5 minutes)');
+      if (!maintenance && !durableOwner) {
+        this.scheduleBootBackfill();
+      }
     }
   }
 

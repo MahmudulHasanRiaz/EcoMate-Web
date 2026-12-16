@@ -105,6 +105,7 @@ import { Route as AuthenticatedOpExpensesIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedOpHelpCenterIndexRouteImport } from './routes/_authenticated/op/help-center/index'
 import { Route as AuthenticatedOpImportOrdersIndexRouteImport } from './routes/_authenticated/op/import-orders/index'
 import { Route as AuthenticatedOpImportProductsIndexRouteImport } from './routes/_authenticated/op/import-products/index'
+import { Route as AuthenticatedOpInboxIndexRouteImport } from './routes/_authenticated/op/inbox/index'
 import { Route as AuthenticatedOpInventoryIndexRouteImport } from './routes/_authenticated/op/inventory/index'
 import { Route as AuthenticatedOpInventoryAdjustmentsRouteImport } from './routes/_authenticated/op/inventory/adjustments'
 import { Route as AuthenticatedOpInventoryBinLocationsRouteImport } from './routes/_authenticated/op/inventory/bin-locations'
@@ -152,6 +153,7 @@ import { Route as AuthenticatedMonSettingsCourierIndexRouteImport } from './rout
 import { Route as AuthenticatedMonSettingsGatewaysIndexRouteImport } from './routes/_authenticated/mon/settings/gateways/index'
 import { Route as AuthenticatedMonSettingsGeneralIndexRouteImport } from './routes/_authenticated/mon/settings/general/index'
 import { Route as AuthenticatedMonSettingsHomepageIndexRouteImport } from './routes/_authenticated/mon/settings/homepage/index'
+import { Route as AuthenticatedMonSettingsInboxIndexRouteImport } from './routes/_authenticated/mon/settings/inbox/index'
 import { Route as AuthenticatedMonSettingsInventoryIndexRouteImport } from './routes/_authenticated/mon/settings/inventory/index'
 import { Route as AuthenticatedMonSettingsLicenseIndexRouteImport } from './routes/_authenticated/mon/settings/license/index'
 import { Route as AuthenticatedMonSettingsMenuIndexRouteImport } from './routes/_authenticated/mon/settings/menu/index'
@@ -741,6 +743,12 @@ const AuthenticatedOpImportProductsIndexRoute =
     path: '/op/import-products/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedOpInboxIndexRoute =
+  AuthenticatedOpInboxIndexRouteImport.update({
+    id: '/op/inbox/',
+    path: '/op/inbox/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedOpInventoryIndexRoute =
   AuthenticatedOpInventoryIndexRouteImport.update({
     id: '/op/inventory/',
@@ -1020,6 +1028,12 @@ const AuthenticatedMonSettingsHomepageIndexRoute =
   AuthenticatedMonSettingsHomepageIndexRouteImport.update({
     id: '/homepage/',
     path: '/homepage/',
+    getParentRoute: () => AuthenticatedMonSettingsRouteRoute,
+  } as any)
+const AuthenticatedMonSettingsInboxIndexRoute =
+  AuthenticatedMonSettingsInboxIndexRouteImport.update({
+    id: '/inbox/',
+    path: '/inbox/',
     getParentRoute: () => AuthenticatedMonSettingsRouteRoute,
   } as any)
 const AuthenticatedMonSettingsInventoryIndexRoute =
@@ -1363,6 +1377,7 @@ export interface FileRoutesByFullPath {
   '/op/help-center/': typeof AuthenticatedOpHelpCenterIndexRoute
   '/op/import-orders/': typeof AuthenticatedOpImportOrdersIndexRoute
   '/op/import-products/': typeof AuthenticatedOpImportProductsIndexRoute
+  '/op/inbox/': typeof AuthenticatedOpInboxIndexRoute
   '/op/inventory/': typeof AuthenticatedOpInventoryIndexRoute
   '/op/landing-pages/': typeof AuthenticatedOpLandingPagesIndexRoute
   '/op/marketing/': typeof AuthenticatedOpMarketingIndexRoute
@@ -1402,6 +1417,7 @@ export interface FileRoutesByFullPath {
   '/mon/settings/gateways/': typeof AuthenticatedMonSettingsGatewaysIndexRoute
   '/mon/settings/general/': typeof AuthenticatedMonSettingsGeneralIndexRoute
   '/mon/settings/homepage/': typeof AuthenticatedMonSettingsHomepageIndexRoute
+  '/mon/settings/inbox/': typeof AuthenticatedMonSettingsInboxIndexRoute
   '/mon/settings/inventory/': typeof AuthenticatedMonSettingsInventoryIndexRoute
   '/mon/settings/license/': typeof AuthenticatedMonSettingsLicenseIndexRoute
   '/mon/settings/menu/': typeof AuthenticatedMonSettingsMenuIndexRoute
@@ -1545,6 +1561,7 @@ export interface FileRoutesByTo {
   '/op/help-center': typeof AuthenticatedOpHelpCenterIndexRoute
   '/op/import-orders': typeof AuthenticatedOpImportOrdersIndexRoute
   '/op/import-products': typeof AuthenticatedOpImportProductsIndexRoute
+  '/op/inbox': typeof AuthenticatedOpInboxIndexRoute
   '/op/inventory': typeof AuthenticatedOpInventoryIndexRoute
   '/op/landing-pages': typeof AuthenticatedOpLandingPagesIndexRoute
   '/op/marketing': typeof AuthenticatedOpMarketingIndexRoute
@@ -1584,6 +1601,7 @@ export interface FileRoutesByTo {
   '/mon/settings/gateways': typeof AuthenticatedMonSettingsGatewaysIndexRoute
   '/mon/settings/general': typeof AuthenticatedMonSettingsGeneralIndexRoute
   '/mon/settings/homepage': typeof AuthenticatedMonSettingsHomepageIndexRoute
+  '/mon/settings/inbox': typeof AuthenticatedMonSettingsInboxIndexRoute
   '/mon/settings/inventory': typeof AuthenticatedMonSettingsInventoryIndexRoute
   '/mon/settings/license': typeof AuthenticatedMonSettingsLicenseIndexRoute
   '/mon/settings/menu': typeof AuthenticatedMonSettingsMenuIndexRoute
@@ -1729,6 +1747,7 @@ export interface FileRoutesById {
   '/_authenticated/op/help-center/': typeof AuthenticatedOpHelpCenterIndexRoute
   '/_authenticated/op/import-orders/': typeof AuthenticatedOpImportOrdersIndexRoute
   '/_authenticated/op/import-products/': typeof AuthenticatedOpImportProductsIndexRoute
+  '/_authenticated/op/inbox/': typeof AuthenticatedOpInboxIndexRoute
   '/_authenticated/op/inventory/': typeof AuthenticatedOpInventoryIndexRoute
   '/_authenticated/op/landing-pages/': typeof AuthenticatedOpLandingPagesIndexRoute
   '/_authenticated/op/marketing/': typeof AuthenticatedOpMarketingIndexRoute
@@ -1768,6 +1787,7 @@ export interface FileRoutesById {
   '/_authenticated/mon/settings/gateways/': typeof AuthenticatedMonSettingsGatewaysIndexRoute
   '/_authenticated/mon/settings/general/': typeof AuthenticatedMonSettingsGeneralIndexRoute
   '/_authenticated/mon/settings/homepage/': typeof AuthenticatedMonSettingsHomepageIndexRoute
+  '/_authenticated/mon/settings/inbox/': typeof AuthenticatedMonSettingsInboxIndexRoute
   '/_authenticated/mon/settings/inventory/': typeof AuthenticatedMonSettingsInventoryIndexRoute
   '/_authenticated/mon/settings/license/': typeof AuthenticatedMonSettingsLicenseIndexRoute
   '/_authenticated/mon/settings/menu/': typeof AuthenticatedMonSettingsMenuIndexRoute
@@ -1913,6 +1933,7 @@ export interface FileRouteTypes {
     | '/op/help-center/'
     | '/op/import-orders/'
     | '/op/import-products/'
+    | '/op/inbox/'
     | '/op/inventory/'
     | '/op/landing-pages/'
     | '/op/marketing/'
@@ -1952,6 +1973,7 @@ export interface FileRouteTypes {
     | '/mon/settings/gateways/'
     | '/mon/settings/general/'
     | '/mon/settings/homepage/'
+    | '/mon/settings/inbox/'
     | '/mon/settings/inventory/'
     | '/mon/settings/license/'
     | '/mon/settings/menu/'
@@ -2095,6 +2117,7 @@ export interface FileRouteTypes {
     | '/op/help-center'
     | '/op/import-orders'
     | '/op/import-products'
+    | '/op/inbox'
     | '/op/inventory'
     | '/op/landing-pages'
     | '/op/marketing'
@@ -2134,6 +2157,7 @@ export interface FileRouteTypes {
     | '/mon/settings/gateways'
     | '/mon/settings/general'
     | '/mon/settings/homepage'
+    | '/mon/settings/inbox'
     | '/mon/settings/inventory'
     | '/mon/settings/license'
     | '/mon/settings/menu'
@@ -2278,6 +2302,7 @@ export interface FileRouteTypes {
     | '/_authenticated/op/help-center/'
     | '/_authenticated/op/import-orders/'
     | '/_authenticated/op/import-products/'
+    | '/_authenticated/op/inbox/'
     | '/_authenticated/op/inventory/'
     | '/_authenticated/op/landing-pages/'
     | '/_authenticated/op/marketing/'
@@ -2317,6 +2342,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mon/settings/gateways/'
     | '/_authenticated/mon/settings/general/'
     | '/_authenticated/mon/settings/homepage/'
+    | '/_authenticated/mon/settings/inbox/'
     | '/_authenticated/mon/settings/inventory/'
     | '/_authenticated/mon/settings/license/'
     | '/_authenticated/mon/settings/menu/'
@@ -3039,6 +3065,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOpImportProductsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/op/inbox/': {
+      id: '/_authenticated/op/inbox/'
+      path: '/op/inbox'
+      fullPath: '/op/inbox/'
+      preLoaderRoute: typeof AuthenticatedOpInboxIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/op/inventory/': {
       id: '/_authenticated/op/inventory/'
       path: '/op/inventory'
@@ -3368,6 +3401,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMonSettingsHomepageIndexRouteImport
       parentRoute: typeof AuthenticatedMonSettingsRouteRoute
     }
+    '/_authenticated/mon/settings/inbox/': {
+      id: '/_authenticated/mon/settings/inbox/'
+      path: '/inbox'
+      fullPath: '/mon/settings/inbox/'
+      preLoaderRoute: typeof AuthenticatedMonSettingsInboxIndexRouteImport
+      parentRoute: typeof AuthenticatedMonSettingsRouteRoute
+    }
     '/_authenticated/mon/settings/inventory/': {
       id: '/_authenticated/mon/settings/inventory/'
       path: '/inventory'
@@ -3645,6 +3685,7 @@ interface AuthenticatedMonSettingsRouteRouteChildren {
   AuthenticatedMonSettingsGatewaysIndexRoute: typeof AuthenticatedMonSettingsGatewaysIndexRoute
   AuthenticatedMonSettingsGeneralIndexRoute: typeof AuthenticatedMonSettingsGeneralIndexRoute
   AuthenticatedMonSettingsHomepageIndexRoute: typeof AuthenticatedMonSettingsHomepageIndexRoute
+  AuthenticatedMonSettingsInboxIndexRoute: typeof AuthenticatedMonSettingsInboxIndexRoute
   AuthenticatedMonSettingsInventoryIndexRoute: typeof AuthenticatedMonSettingsInventoryIndexRoute
   AuthenticatedMonSettingsLicenseIndexRoute: typeof AuthenticatedMonSettingsLicenseIndexRoute
   AuthenticatedMonSettingsMenuIndexRoute: typeof AuthenticatedMonSettingsMenuIndexRoute
@@ -3676,6 +3717,8 @@ const AuthenticatedMonSettingsRouteRouteChildren: AuthenticatedMonSettingsRouteR
       AuthenticatedMonSettingsGeneralIndexRoute,
     AuthenticatedMonSettingsHomepageIndexRoute:
       AuthenticatedMonSettingsHomepageIndexRoute,
+    AuthenticatedMonSettingsInboxIndexRoute:
+      AuthenticatedMonSettingsInboxIndexRoute,
     AuthenticatedMonSettingsInventoryIndexRoute:
       AuthenticatedMonSettingsInventoryIndexRoute,
     AuthenticatedMonSettingsLicenseIndexRoute:
@@ -3860,6 +3903,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOpHelpCenterIndexRoute: typeof AuthenticatedOpHelpCenterIndexRoute
   AuthenticatedOpImportOrdersIndexRoute: typeof AuthenticatedOpImportOrdersIndexRoute
   AuthenticatedOpImportProductsIndexRoute: typeof AuthenticatedOpImportProductsIndexRoute
+  AuthenticatedOpInboxIndexRoute: typeof AuthenticatedOpInboxIndexRoute
   AuthenticatedOpInventoryIndexRoute: typeof AuthenticatedOpInventoryIndexRoute
   AuthenticatedOpLandingPagesIndexRoute: typeof AuthenticatedOpLandingPagesIndexRoute
   AuthenticatedOpMarketingIndexRoute: typeof AuthenticatedOpMarketingIndexRoute
@@ -4035,6 +4079,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOpImportOrdersIndexRoute: AuthenticatedOpImportOrdersIndexRoute,
   AuthenticatedOpImportProductsIndexRoute:
     AuthenticatedOpImportProductsIndexRoute,
+  AuthenticatedOpInboxIndexRoute: AuthenticatedOpInboxIndexRoute,
   AuthenticatedOpInventoryIndexRoute: AuthenticatedOpInventoryIndexRoute,
   AuthenticatedOpLandingPagesIndexRoute: AuthenticatedOpLandingPagesIndexRoute,
   AuthenticatedOpMarketingIndexRoute: AuthenticatedOpMarketingIndexRoute,

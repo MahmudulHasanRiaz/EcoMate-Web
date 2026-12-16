@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { getRetryBackoffMs } from './outbox-relay.service';
+import { schedulersEnabled } from '../common/worker-mode';
 
 /** Interval between reconcile sweeps when started. */
 const RECONCILE_INTERVAL_MS = 60_000;
@@ -209,6 +210,10 @@ export class ReconcilerService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleInit(): Promise<void> {
+
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+
+    if (!schedulersEnabled()) return;
     await this.start();
   }
 

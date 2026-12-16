@@ -57,6 +57,7 @@ import {
   rollbackInterruptedContentRestore,
   validateTarBackup,
 } from './backup-archive';
+import { schedulersEnabled } from '../common/worker-mode';
 
 const execFileAsync = promisify(execFile);
 const GZIP_MAGIC = Buffer.from([0x1f, 0x8b]);
@@ -3699,6 +3700,8 @@ export class BackupService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     await this.reconcileLifecycleJobs();
+    // WORKER_MODE=worker: scheduler registration runs in the API process.
+    if (!schedulersEnabled()) return;
     // BullMQ 6 Job Scheduler (legacy repeatable jobs were removed).
     await this.backupQueue.upsertJobScheduler(
       'backup-lifecycle-recovery',

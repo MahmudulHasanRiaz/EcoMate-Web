@@ -7,6 +7,7 @@ import { DashboardQueryService } from './services/dashboard-query.service';
 import { EventAggregatorService } from './services/event-aggregator.service';
 import { RetentionCleanupService } from './services/retention-cleanup.service';
 import { SecurityEventProcessor } from './processors/security-event.processor';
+import { processorsEnabled } from '../common/worker-mode';
 
 @Module({
   imports: [
@@ -22,7 +23,8 @@ import { SecurityEventProcessor } from './processors/security-event.processor';
     DashboardQueryService,
     EventAggregatorService,
     RetentionCleanupService,
-    SecurityEventProcessor,
+    // WORKER_MODE=api: processors run in the worker process only.
+    ...(processorsEnabled() ? [SecurityEventProcessor] : []),
   ],
   exports: [SecurityEventEmitterService, DashboardQueryService],
 })

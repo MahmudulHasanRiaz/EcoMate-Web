@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Outlet, useLocation } from '@tanstack/react-router'
-import { Monitor, Palette, UserCog, HardDrive, CreditCard, Settings as SettingsIcon, Truck, RefreshCw, Store, Package, FileText, Radio, List, Mail, Key, Shield, Printer, Smartphone } from 'lucide-react'
+import { Monitor, Palette, UserCog, HardDrive, CreditCard, Settings as SettingsIcon, Truck, RefreshCw, Store, Package, FileText, Radio, List, Mail, Key, Shield, Printer, Smartphone, MessageSquareText } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
@@ -49,6 +49,7 @@ export function Settings() {
         { title: 'Tracking & Analytics', href: '/mon/settings/tracking', icon: <Radio size={18} /> },
         { title: 'SMTP / Email', href: '/mon/settings/smtp', icon: <Mail size={18} /> },
         { title: 'Auth & Integrations', href: '/mon/settings/auth', icon: <Shield size={18} /> },
+        { title: 'Unified Inbox', href: '/mon/settings/inbox', icon: <MessageSquareText size={18} />, feature: 'admin_unified_inbox', lockedWhenUnlicensed: true },
       ],
     },
     {

@@ -114,3 +114,14 @@ describe('FeatureFlagsService', () => {
     });
   });
 });
+
+describe('dependency enforcement (Phase 6 WS-E)', () => {
+  it('micro without main is closed, with main is open', () => {
+    const svc = new FeatureFlagsService();
+    svc.setLicense(['catalogue_v2', 'inbox_whatsapp']);
+    expect(svc.canUse('inbox_whatsapp')).toBe(false);
+    svc.setLicense(['catalogue_v2', 'admin_unified_inbox', 'inbox_whatsapp']);
+    expect(svc.canUse('inbox_whatsapp')).toBe(true);
+    expect(svc.canUse('admin_unified_inbox')).toBe(true);
+  });
+});

@@ -6,7 +6,7 @@ import {
   Megaphone, UserPlus, UserCog, DollarSign, BookOpen, Store, ShieldAlert,
   HardDrive, Target, Plug, Wallet, BarChart3, CreditCard, CalendarDays,
   CalendarCheck, LifeBuoy, ScanLine, KeyRound, Clock, TrendingUp, Briefcase,
-  MapPin, MailOpen, History,
+  MapPin, MailOpen, History, MessageSquareText,
 } from 'lucide-react'
 import { type SidebarData, type HueName, type NavItem } from '../types'
 import { getPosUrl } from '@/lib/utils'
@@ -47,6 +47,8 @@ export const sidebarData: SidebarData = {
         // licence feature key exists for this inbox, so none is set — same
         // reason the backend endpoints carry no @RequiresFeature.
         inSection({ title: 'Support Enquiries', url: '/op/support-enquiries', icon: MailOpen }, 'Sales', 'info'),
+        // Unified Inbox (Phase 6 BYO): licence add-on, locked+upgrade when unlicensed (Q-L7).
+        inSection({ title: 'Unified Inbox', url: '/op/inbox', icon: MessageSquareText, feature: 'admin_unified_inbox', lockedWhenUnlicensed: true }, 'Sales', 'info'),
         inSection({
           title: 'Dispatch', icon: Truck, feature: 'admin_dispatch',
           items: [

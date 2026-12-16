@@ -15,7 +15,7 @@ COPY apps/backend/package.json apps/backend/package.json
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 # Fail the BUILD (not the deployed container) if a runtime-critical module
 # is missing from the installed tree.
-RUN node -e "require.resolve('better-auth/crypto'); require.resolve('better-auth'); require.resolve('@prisma/client'); console.log('[dockerfile] runtime deps resolve OK')"
+RUN node -e "require.resolve('better-auth/crypto'); require.resolve('better-auth'); require.resolve('@prisma/client'); require.resolve('socket.io'); require.resolve('@nestjs/websockets'); require.resolve('@nestjs/platform-socket.io'); console.log('[dockerfile] runtime deps resolve OK')"
 RUN npx tsc -p packages/shared-types/tsconfig.json && \
     npx tsc -p packages/license-engine/tsconfig.json && \
     npx tsc -p packages/feature-flags/tsconfig.json
@@ -74,7 +74,7 @@ RUN chown -R nestjs:nodejs /app/mobile-builds
 # Verify the packaged runtime layout resolves the modules boot needs, from
 # the same directory startup.sh runs node in. A missing module must fail
 # this build, never crash-loop a deployed stack again.
-RUN node -e "const m=require('better-auth/crypto'); if(typeof m.hashPassword!=='function') process.exit(1); require.resolve('better-auth'); require.resolve('@prisma/client'); console.log('[dockerfile] runner layout OK')"
+RUN node -e "const m=require('better-auth/crypto'); if(typeof m.hashPassword!=='function') process.exit(1); require.resolve('better-auth'); require.resolve('@prisma/client'); require.resolve('socket.io'); require.resolve('@nestjs/websockets'); console.log('[dockerfile] runner layout OK')"
 USER root
 EXPOSE 4000
 ENV NODE_ENV=production

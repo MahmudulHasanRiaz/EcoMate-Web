@@ -9,6 +9,7 @@ import { Queue } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { TrackingSettingsService } from './tracking-settings.service';
+import { schedulersEnabled } from '../common/worker-mode';
 
 /** A row claimed by the raw SQL UPDATE ... RETURNING. */
 export interface ClaimedOutboxRow {
@@ -157,6 +158,8 @@ export class OutboxRelayService implements OnModuleInit, OnModuleDestroy {
    * means exactly one relay timer per app.
    */
   async onModuleInit(): Promise<void> {
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+    if (!schedulersEnabled()) return;
     await this.start();
   }
 

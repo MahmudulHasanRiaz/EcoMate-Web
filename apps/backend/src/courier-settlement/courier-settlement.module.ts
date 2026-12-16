@@ -27,6 +27,7 @@ import { StorageService } from '../storage/storage.service';
 import { AccountingModule } from '../accounting/accounting.module';
 import { CacheModule } from '../cache/cache.module';
 import { CustomerCreditModule } from '../customer-credit/customer-credit.module';
+import { processorsEnabled } from '../common/worker-mode';
 
 @Module({
   imports: [
@@ -40,7 +41,8 @@ import { CustomerCreditModule } from '../customer-credit/customer-credit.module'
     PrismaService,
     StorageService,
     CourierSettlementImportService,
-    CourierSettlementImportProcessor,
+    // WORKER_MODE=api: processors run in the worker process only.
+    ...(processorsEnabled() ? [CourierSettlementImportProcessor] : []),
     CourierSettlementMappingService,
     CourierSettlementFinalizeService,
     CourierSettlementAccountingService,

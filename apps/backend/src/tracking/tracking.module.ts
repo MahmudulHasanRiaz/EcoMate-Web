@@ -22,6 +22,7 @@ import { OrderSourcePolicyService } from './order-source-policy';
 import { OrderSourcePolicyController } from './order-source-policy.controller';
 import { TrackingEligibilityGate } from './tracking-eligibility-gate';
 import { PrismaModule } from '../prisma/prisma.module';
+import { processorsEnabled } from '../common/worker-mode';
 
 @Module({
   imports: [
@@ -48,7 +49,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     TrackingSettingsService,
     TrackingCaptureService,
     TrackingDispatcherService,
-    TrackingDispatcherProcessor,
+    // WORKER_MODE=api: processors run in the worker process only.
+    ...(processorsEnabled() ? [TrackingDispatcherProcessor] : []),
     OutboxRelayService,
     ReconcilerService,
     DlqService,

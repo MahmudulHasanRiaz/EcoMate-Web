@@ -41,6 +41,8 @@ import { EncryptionService } from '../common/utils/encryption';
 import { Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { processorsEnabled } from '../common/worker-mode';
+import { schedulersEnabled } from '../common/worker-mode';
 
 @Module({
   imports: [
@@ -82,7 +84,8 @@ import { Queue } from 'bullmq';
     { provide: AD_PROVIDER_ADAPTER, useClass: MetaProviderAdapter },
     ProviderAdapterFactory,
     EncryptionService,
-    MarketingSyncProcessor,
+    // WORKER_MODE=api: processors run in the worker process only.
+    ...(processorsEnabled() ? [MarketingSyncProcessor] : []),
   ],
   exports: [
     MarketingAttributionService,
@@ -102,6 +105,10 @@ export class MarketingModule implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap() {
+
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+
+    if (!schedulersEnabled()) return;
     try {
       await this.platforms.ensureDefaults();
 

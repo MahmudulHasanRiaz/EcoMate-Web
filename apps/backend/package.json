@@ -22,7 +22,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "migrate:customers": "npx tsx prisma/scripts/migrate-customers.ts",
     "reconcile:stock": "npx tsx prisma/scripts/reconcile-stock.ts",
-    "test:e2e": "NODE_OPTIONS=\"--experimental-vm-modules --max-old-space-size=4096\" jest --config ./test/jest-e2e.json"
+    "test:e2e": "NODE_OPTIONS=\"--experimental-vm-modules --max-old-space-size=4096\" jest --config ./test/jest-e2e.json",
+    "start:worker": "node dist/src/worker.main"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1047.0",
@@ -46,11 +47,15 @@
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/platform-fastify": "^12.6.3",
+    "@nestjs/platform-socket.io": "^12.6.3",
     "@nestjs/serve-static": "^12.1.1",
     "@nestjs/throttler": "^6.8.0",
+    "@nestjs/websockets": "^12.6.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@sentry/node": "^11.23.0",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "@socket.io/redis-emitter": "^5.1.0",
     "bcryptjs": "^3.0.3",
     "better-auth": "1.7.30",
     "bullmq": "^6.7.13",
@@ -73,6 +78,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "sharp": "^0.35.4",
+    "socket.io": "^4.8.4",
     "tar": "^8.0.5",
     "uuid": "^14.0.0"
   },

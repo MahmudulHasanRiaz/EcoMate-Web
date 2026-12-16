@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EventAggregatorService } from './event-aggregator.service';
+import { schedulersEnabled } from '../../common/worker-mode';
 
 /**
  * Periodic retention cleanup job.
@@ -19,6 +20,10 @@ export class RetentionCleanupService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
+
+    // WORKER_MODE=worker: schedulers/poll loops run in the API process.
+
+    if (!schedulersEnabled()) return;
     // Run first cleanup after 1 hour (gives system time to start)
     setTimeout(() => this.runCleanup(), 3600_000);
     // Then repeat every 6 hours

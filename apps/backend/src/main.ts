@@ -42,6 +42,8 @@ import { PrismaService } from './prisma/prisma.service';
 import { randomUUID } from 'crypto';
 import { Logger as PinoLoggerService } from 'nestjs-pino';
 import { initSentry } from './observability/sentry';
+import { parseWorkerMode } from './common/worker-mode';
+import { InboxRedisIoAdapter } from './inbox/inbox-redis-io.adapter';
 
 // BA brute-force attempt log (F5): key `${ip}:${endpoint}` → attempt
 // timestamps (60s window); lockouts key → locked-until ms.
@@ -57,6 +59,14 @@ async function bootstrap() {
 
   // Sentry is config-gated: inert without a real SENTRY_DSN, never blocks boot.
   initSentry();
+
+  // Worker split (Phase 6): main.ts always serves HTTP.
+  const workerMode = parseWorkerMode();
+  if (workerMode === 'worker') {
+    throw new Error(
+      'WORKER_MODE=worker must be started via worker.main.ts (node dist/src/worker.main) — main.ts serves HTTP.',
+    );
+  }
 
   if (!process.env['JWT_SECRET'] || !process.env['JWT_REFRESH_SECRET']) {
     if (process.env.NODE_ENV === 'production') {
@@ -687,8 +697,28 @@ async function bootstrap() {
     }
   });
 
+  // Unified Inbox realtime: Socket.IO Redis adapter so rooms/broadcasts
+  // work across API replicas and the worker emitter reaches clients.
+  // 5s timeout race: a Redis outage must degrade realtime to in-memory,
+  // never block HTTP boot (WS-E recommendation).
+  const redisIoAdapter = new InboxRedisIoAdapter(app);
+  try {
+    await Promise.race([
+      redisIoAdapter.connectToRedis(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('redis adapter connect timeout')), 5000),
+      ),
+    ]);
+  } catch (err) {
+    console.warn(
+      `[inbox] Redis Socket.IO adapter unavailable, realtime is single-instance: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  app.useWebSocketAdapter(redisIoAdapter);
+
   const port = process.env['PORT'] || 4000;
   await app.listen(port, '0.0.0.0');
+  console.log(`[worker-mode] WORKER_MODE=${workerMode}`);
 
   console.log(`Server running on http://localhost:${port}`);
 }
