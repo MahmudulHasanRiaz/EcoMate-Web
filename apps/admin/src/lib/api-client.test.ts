@@ -203,9 +203,13 @@ describe('apiClient session expiry (G-21)', () => {
     const resetSpy = vi.spyOn(useAuthStore.getState().auth, 'reset')
 
     const request = apiClient.get('/hr/anything')
+    // Attach the rejection handler BEFORE advancing timers: the request
+    // rejects during the backoff advance, and a handler attached only
+    // afterwards leaves an unhandled AxiosError (CI #946).
+    const assertion = expect(request).rejects.toBeTruthy()
     await vi.advanceTimersByTimeAsync(31000)
 
-    await expect(request).rejects.toBeTruthy()
+    await assertion
     expect(resetSpy).toHaveBeenCalled()
     expect(assignSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\/admin\/sign-in\?/),

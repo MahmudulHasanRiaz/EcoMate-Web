@@ -120,8 +120,7 @@ describe('Login methods panel (Phase 3 endpoints mocked)', () => {
       .element(screen.getByText(/Login methods could not be loaded/))
       .toBeVisible()
     await expect
-      .element(screen.getByText(/Provider settings could not be loaded/))
-      .first()
+      .element(screen.getByText(/Provider settings could not be loaded/).first())
       .toBeVisible()
     await expect
       .element(screen.getByRole('button', { name: 'Retry' }).first())
