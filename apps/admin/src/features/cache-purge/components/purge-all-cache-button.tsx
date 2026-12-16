@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -27,7 +28,9 @@ import {
  * "Purge all cache" — the manual escape hatch for stale devices
  * (P0 stale-bundle round, 2026-11-12; owner-approved design).
  *
- * Desktop corner, small sticky button; superadmin-only; confirmation
+ * Header-cluster icon button (portals into the Header slot, like the
+ * attendance clock, so it never floats over page content/pagination);
+ * superadmin-only; confirmation
  * before purging (it is heavy — the site is slower for a bit while
  * caches rebuild — and it affects the live storefront). Mobile
  * visibility is not important: hidden below the md breakpoint.
@@ -64,6 +67,24 @@ const LAYER_STATUS_META: Record<
   },
 }
 
+function useHeaderSlot(): HTMLElement | null {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useLayoutEffect(() => {
+    // The <Header> owning the slot remounts per route — re-check until the
+    // current slot is connected (same pattern as the attendance clock).
+    const find = () =>
+      setSlot((prev) =>
+        prev?.isConnected
+          ? prev
+          : document.querySelector<HTMLElement>('[data-purge-cache-slot]'),
+      )
+    find()
+    const id = setInterval(find, 250)
+    return () => clearInterval(id)
+  }, [])
+  return slot
+}
+
 export function PurgeAllCacheButton() {
   const role = useAuthStore((s) => s.auth.user?.role)
   // The role gate lives outside the mutation: non-superadmin users never
@@ -74,6 +95,7 @@ export function PurgeAllCacheButton() {
 }
 
 function PurgeAllCacheButtonInner() {
+  const headerSlot = useHeaderSlot()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [result, setResult] = useState<PurgeAllResult | null>(null)
 
@@ -101,20 +123,39 @@ function PurgeAllCacheButtonInner() {
 
   return (
     <>
-      <div className='fixed bottom-4 right-4 z-50 hidden md:block'>
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          aria-label='Purge all cache'
-          title='Purge all cache'
-          onClick={() => setConfirmOpen(true)}
-          className='shadow-md'
-        >
-          <RefreshCw className='h-4 w-4' />
-          Purge all cache
-        </Button>
-      </div>
+      {headerSlot ? (
+        createPortal(
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon'
+            aria-label='Purge all cache'
+            title='Purge all cache'
+            onClick={() => setConfirmOpen(true)}
+            className='size-8 shrink-0'
+          >
+            <RefreshCw className='h-4 w-4' />
+          </Button>,
+          headerSlot,
+        )
+      ) : (
+        // No Header on this surface — keep the escape hatch reachable
+        // instead of dropping it (desktop only, as before).
+        <div className='fixed bottom-4 right-4 z-50 hidden md:block'>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            aria-label='Purge all cache'
+            title='Purge all cache'
+            onClick={() => setConfirmOpen(true)}
+            className='shadow-md'
+          >
+            <RefreshCw className='h-4 w-4' />
+            Purge all cache
+          </Button>
+        </div>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

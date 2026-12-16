@@ -267,7 +267,7 @@ export function Products() {
               )}
             </div>
             <p className='text-muted-foreground text-xs mt-0.5'>
-              <span className='font-semibold text-foreground'>{data?.meta?.total ?? 0}</span> products found
+              <span className='font-semibold text-foreground'>{data?.meta?.total ?? 0}</span>{' '}products found
               {selectedIds.length > 0 && <span className='text-primary font-semibold ml-2'>({selectedIds.length} selected)</span>}
             </p>
           </div>

@@ -289,4 +289,23 @@ describe('StockService.listPhysical — product-based listing', () => {
       }),
     );
   });
+
+  it('relation payloads are slim selects, not full-row includes (unbounded list)', async () => {
+    await service.listPhysical();
+
+    const rowsArg = prisma.physicalInventory.findMany.mock.calls[0][0];
+    // No `warehouse: true` / `binLocation: true` / variant full include:
+    // every extra column is shipped on every row of an unpaginated list.
+    expect(rowsArg.include.warehouse).toEqual({ select: { id: true, name: true } });
+    expect(rowsArg.include.binLocation).toEqual({
+      select: { id: true, code: true, warehouseId: true },
+    });
+    expect(rowsArg.include.variant.select).toMatchObject({ id: true, sku: true, image: true });
+    expect(rowsArg.include.variant.select.price).toBeUndefined();
+    expect(rowsArg.include.variant.select.images).toBeUndefined();
+
+    // Virtual-row variants carry the identical slim shape as real rows.
+    const productsArg = prisma.product.findMany.mock.calls[0][0];
+    expect(productsArg.select.variants.select).toEqual(rowsArg.include.variant.select);
+  });
 });

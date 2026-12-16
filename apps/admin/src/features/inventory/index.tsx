@@ -134,13 +134,17 @@ export function Inventory() {
   // request is scoped with view=managed (§8.4: Managed tab lists only
   // MANAGED_STOCK products). Other stock-overview consumers (Overview KPI,
   // detail lookup, Reports) stay unscoped on purpose.
+  // Enabled only in MANAGED view: this used to fire on every Physical-view
+  // load (the default) and on every search keystroke there, even though
+  // stockData is never read in that view — a wasted paginated query +
+  // count + physical groupBy competing with the physical list request.
   const { data: stockData, isLoading: isStockLoading, isError: isStockError, refetch: refetchStock } = useQuery<StockOverviewResponse>({
     queryKey: ['inventory-stock-overview', 'managed', search, page, stockSort],
     queryFn: () =>
       apiClient.get('/inventory/stock-overview', {
         params: managedStockOverviewParams({ search, page, perPage, stockSort }),
       }).then((r) => r.data),
-    enabled: true,
+    enabled: viewMode === 'MANAGED',
   })
 
   const [selectedWarehouse, setSelectedWarehouse] = useState(() => routeSearch?.warehouse ?? 'all_wh')

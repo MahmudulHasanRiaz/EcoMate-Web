@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Link } from '@tanstack/react-router'
+import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { MarketingAccessGate, useMarketingAccess } from './access'
 
 export function MarketingReports() {
@@ -103,7 +104,11 @@ function MarketingReportsPage() {
         <div className="mb-3">
           <DateRangeFilter value={range} onChange={setRange} />
         </div>
-        {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+        {isLoading && (
+          <div className="flex justify-center py-8" role="status" aria-label="Loading reports">
+            <EcoMateLoader size="md" />
+          </div>
+        )}
         {!isLoading && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {stat('Campaign spend', money(Number(kpis?.platform?.spend ?? 0)), `${Number(kpis?.platform?.impressions ?? 0).toLocaleString()} impressions`)}

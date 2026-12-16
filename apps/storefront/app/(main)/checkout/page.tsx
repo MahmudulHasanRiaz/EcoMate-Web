@@ -966,19 +966,14 @@ export default function CheckoutPage() {
         <div className="flex justify-between items-center text-gray-500">
           <span>Shipping</span>
           <span className="font-bold text-gray-800">
-            {config.shippingMode === 'options' ? (
-              selectedShippingOptionId ? (
-                deliveryCharge === 0 ? 'Free' : `${s}${deliveryCharge.toLocaleString('en-US', {minimumFractionDigits: 2})}`
-              ) : (
-                <span className="text-gray-400 italic font-normal">Select shipping option</span>
-              )
-            ) : (
-              district ? (
-                deliveryCharge === 0 ? 'Free' : `${s}${deliveryCharge.toLocaleString('en-US', {minimumFractionDigits: 2})}`
-              ) : (
-                <span className="text-gray-400 italic font-normal">Calculated in next step</span>
-              )
-            )}
+            {/* Always show the charge that is already inside
+                totalWithDelivery: resolveDeliveryCharge falls back to the
+                maximum configured charge before a district/option is
+                chosen, so a "Calculated in next step" placeholder here
+                hid an amount the Total already included. */}
+            {noDeliveryError ? (
+              <span className="text-gray-400 italic font-normal">Not available</span>
+            ) : deliveryCharge === 0 ? 'Free' : `${s}${deliveryCharge.toLocaleString('en-US', {minimumFractionDigits: 2})}`}
           </span>
         </div>
         {discountsSettled && effAutoDiscount > 0 && byDiscount.map((d) => (

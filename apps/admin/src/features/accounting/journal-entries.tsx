@@ -172,9 +172,9 @@ export function JournalEntries() {
           </Select>
         </div>
 
-        <Card>
-          <CardContent className='p-0'>
-            <Table>
+        <Card className='min-w-0'>
+          <CardContent className='min-w-0 p-0'>
+            <Table className='min-w-[960px]'>
               <TableHeader>
                 <TableRow>
                   <TableHead>Entry No.</TableHead>
@@ -183,7 +183,7 @@ export function JournalEntries() {
                   <TableHead className='text-right'>Debit Total</TableHead>
                   <TableHead className='text-right'>Credit Total</TableHead>
                   <TableHead>Reference</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead className='w-[110px] whitespace-nowrap'>Status</TableHead>
                   <TableHead className='w-[80px]'></TableHead>
                 </TableRow>
               </TableHeader>
@@ -216,11 +216,11 @@ export function JournalEntries() {
                     <TableRow key={entry.id}>
                       <TableCell className='font-mono text-xs'>{entry.entryNo}</TableCell>
                       <TableCell className='whitespace-nowrap'>{formatDate(entry.entryDate)}</TableCell>
-                      <TableCell className='font-medium'>{entry.description}</TableCell>
+                      <TableCell className='max-w-[320px] font-medium whitespace-normal break-words'>{entry.description}</TableCell>
                       <TableCell className='text-right font-mono'>{formatCurrency(entry.totalDebit)}</TableCell>
                       <TableCell className='text-right font-mono'>{formatCurrency(entry.totalCredit)}</TableCell>
                       <TableCell className='text-muted-foreground'>{entry.referenceNo || '—'}</TableCell>
-                      <TableCell>
+                      <TableCell className='whitespace-nowrap'>
                         {entry.isOpening ? <Badge variant='outline'>Opening</Badge> : <Badge variant='secondary'>Standard</Badge>}
                       </TableCell>
                       <TableCell>

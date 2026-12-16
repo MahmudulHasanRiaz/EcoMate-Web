@@ -1920,76 +1920,84 @@ export class StockService {
     } else if (binLocationId === '') {
       where.binLocationId = null;
     }
-    const rows = await this.prisma.physicalInventory.findMany({
-      where,
-      include: {
-        product: {
-          select: {
-            id: true,
-            name: true,
-            sku: true,
-            images: true,
-            lowStockQty: true,
-            type: true,
-            availabilityMode: true,
-            warehouseId: true,
+    // Slim relation selects: this list is unbounded (every physical row +
+    // a virtual row per row-less stockable unit), so per-row payload is
+    // the load cost. Consumers (Stock tab, detail, drawer, warehouse
+    // stock hook) read only variant id/sku/image + attribute values,
+    // warehouse id/name and bin id/code/warehouseId — the previous
+    // `variant: { include }` / `warehouse: true` / `binLocation: true`
+    // shipped every column (incl. variant price/cost/images JSON and
+    // warehouse address/phone/email) on every row.
+    const variantSelect = {
+      id: true,
+      sku: true,
+      image: true,
+      attributeValues: {
+        select: {
+          attributeValue: {
+            select: { id: true, value: true, attribute: { select: { name: true } } },
           },
         },
-        variant: {
-          include: {
-            attributeValues: {
-              include: {
-                attributeValue: {
-                  select: { id: true, value: true, attribute: { select: { name: true } } },
-                },
-              },
+      },
+    } satisfies Prisma.ProductVariantSelect;
+    // The two scans are independent (virtual synthesis only needs both
+    // result sets), so run them concurrently instead of back-to-back.
+    const [rows, products] = await Promise.all([
+      this.prisma.physicalInventory.findMany({
+        where,
+        include: {
+          product: {
+            select: {
+              id: true,
+              name: true,
+              sku: true,
+              images: true,
+              lowStockQty: true,
+              type: true,
+              availabilityMode: true,
+              warehouseId: true,
             },
           },
+          variant: { select: variantSelect },
+          warehouse: { select: { id: true, name: true } },
+          binLocation: { select: { id: true, code: true, warehouseId: true } },
         },
-        warehouse: true,
-        binLocation: true,
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
+        orderBy: { updatedAt: 'desc' },
+      }),
+      this.prisma.product.findMany({
+        where: {
+          status: { not: 'draft' },
+          isActive: true,
+          availabilityMode: { in: ['MANAGED_STOCK', 'INVENTORY_CONTROLLED'] },
+          ...(productId ? { id: productId } : {}),
+        },
+        select: {
+          id: true,
+          name: true,
+          sku: true,
+          images: true,
+          lowStockQty: true,
+          type: true,
+          availabilityMode: true,
+          warehouseId: true,
+          isActive: true,
+          status: true,
+          variants: {
+            where: { isActive: true },
+            // Same slim shape as real rows, so a virtual row's variant
+            // payload matches a real row's exactly.
+            select: variantSelect,
+            orderBy: { sortOrder: 'asc' },
+          },
+        },
+        orderBy: { updatedAt: 'desc' },
+      }),
+    ]);
 
     // One virtual 0/0 row per stockable unit with no matching real row.
     // The query's where-clause is the primary filter; the in-JS guards keep
     // the synthesis correct (and unit-testable) even if the query widens.
     const covered = new Set(rows.map((r) => `${r.productId}|${r.variantId ?? ''}`));
-    const products = await this.prisma.product.findMany({
-      where: {
-        status: { not: 'draft' },
-        isActive: true,
-        availabilityMode: { in: ['MANAGED_STOCK', 'INVENTORY_CONTROLLED'] },
-        ...(productId ? { id: productId } : {}),
-      },
-      select: {
-        id: true,
-        name: true,
-        sku: true,
-        images: true,
-        lowStockQty: true,
-        type: true,
-        availabilityMode: true,
-        warehouseId: true,
-        isActive: true,
-        status: true,
-        variants: {
-          where: { isActive: true },
-          include: {
-            attributeValues: {
-              include: {
-                attributeValue: {
-                  select: { id: true, value: true, attribute: { select: { name: true } } },
-                },
-              },
-            },
-          },
-          orderBy: { sortOrder: 'asc' },
-        },
-      },
-      orderBy: { updatedAt: 'desc' },
-    });
 
     const virtualRows: any[] = [];
     for (const p of products) {

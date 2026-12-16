@@ -8,7 +8,7 @@ export default function EcoMateAttribution({ storeName }: Props) {
   return (
     <div className="flex flex-col items-center pb-[104px] md:pb-6 px-4 max-w-[360px] mx-auto">
       <p className="text-[12px] font-normal text-gray-500 text-center leading-relaxed">
-        &copy; {new Date().getFullYear()} {storeName}. All rights reserved.
+        {`© ${new Date().getFullYear()} ${storeName}. All rights reserved.`}
       </p>
 
       <a

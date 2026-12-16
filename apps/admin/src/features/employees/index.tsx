@@ -263,7 +263,7 @@ export function Employees() {
                         <button
                           type='button'
                           onClick={() => navigate({ to: '/hr/employees/$id', params: { id: employee.id } })}
-                          className='font-mono text-xs font-semibold text-primary hover:underline'
+                          className='font-mono text-xs font-semibold text-primary-ink hover:underline'
                         >
                           {employee.employeeId}
                         </button>

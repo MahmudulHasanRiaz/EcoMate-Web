@@ -56,6 +56,9 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
             and gave two competing account entry points. The clock portals into
             this slot so it can never float over anything. */}
         <div className='ms-auto flex shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-surface-raised/60 p-0.5'>
+          {/* Purge-cache portals here (superadmin only) so it sits in the
+              header cluster instead of floating over page content. */}
+          <div data-purge-cache-slot className='hidden shrink-0 items-center md:flex' />
           <ThemeSwitch />
           <div data-attendance-clock-slot className='flex shrink-0 items-center' />
         </div>

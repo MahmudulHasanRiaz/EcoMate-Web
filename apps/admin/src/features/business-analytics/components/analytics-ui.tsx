@@ -223,7 +223,7 @@ export function MetricMetaFooter({
 }) {
   return (
     <p className="text-[11px] text-muted-foreground">
-      Worked out as {formulaVersion} · Data up to {dataAsOf} · {plainLine(dateBasis)} · Costs:{' '}
+      {`Worked out as ${formulaVersion} · Data up to ${dataAsOf} · ${plainLine(dateBasis)} · Costs: `}
       {plainLadderState(ladderState)} · Last {periodDays} day(s)
     </p>
   )
