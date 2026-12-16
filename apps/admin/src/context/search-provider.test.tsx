@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { SearchProvider } from '@/context/search-provider'
+import { useLicenseStore } from '@/stores/license-store'
+import { useAuthStore } from '@/stores/auth-store'
 
 const COMMAND_PALETTE_PLACEHOLDER = 'Type a command or search...'
 
@@ -60,6 +62,10 @@ describe('SearchProvider and CommandPalette', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    useLicenseStore.setState({ features: [], loaded: false })
+    useAuthStore.setState((state) => ({
+      auth: { ...state.auth, user: null },
+    }))
   })
 
   it('renders the command palette when opened via shortcut', async () => {
@@ -194,5 +200,79 @@ describe('SearchProvider and CommandPalette', () => {
     await vi.waitFor(() => {
       expect(mocks.apiGet).not.toHaveBeenCalled()
     })
+  })
+
+  it('keeps typed spaces and finds the Sales Channels page', async () => {
+    // Regression: the controlled input was fed the trimmed query, so the
+    // space in "Sales Channels" was eaten mid-typing ("SalesChannels")
+    // and no page result ever matched.
+    useLicenseStore.setState({ features: ['*'], loaded: true })
+    useAuthStore.setState((state) => ({
+      auth: {
+        ...state.auth,
+        user: {
+          id: '1',
+          email: 'admin@test.com',
+          role: 'admin',
+          permissions: ['view_stores', 'view_users'],
+        },
+      },
+    }))
+    mocks.apiGet.mockResolvedValue({
+      data: { orders: [], products: [], customers: [] },
+    })
+    const screen = await renderWithSearchProvider()
+    await openCommandPalette(screen)
+    const input = screen.getByPlaceholder(COMMAND_PALETTE_PLACEHOLDER)
+    await userEvent.type(input, 'Sales Channels')
+    await expect.element(input).toHaveValue('Sales Channels')
+    await expect.element(screen.getByText('Pages')).toBeInTheDocument()
+    await expect
+      .element(screen.getByText('Sales Channels', { exact: true }))
+      .toBeInTheDocument()
+    await vi.waitFor(() => {
+      expect(mocks.apiGet).toHaveBeenCalledWith(
+        '/admin/search',
+        expect.objectContaining({
+          params: { q: 'Sales Channels', limit: 5 },
+        }),
+      )
+    })
+    await userEvent.click(
+      screen.getByText('Sales Channels', { exact: true }),
+    )
+    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/op/sales-channels' })
+  })
+
+  it.each([
+    ['inbox', 'Unified Inbox'],
+    ['activity logs', 'Activity Logs'],
+    ['help', 'Help Center'],
+  ])('finds the %s page while typing', async (query, title) => {
+    useLicenseStore.setState({ features: ['*'], loaded: true })
+    useAuthStore.setState((state) => ({
+      auth: {
+        ...state.auth,
+        user: {
+          id: '1',
+          email: 'admin@test.com',
+          role: 'admin',
+          permissions: ['view_stores', 'view_users'],
+        },
+      },
+    }))
+    mocks.apiGet.mockResolvedValue({
+      data: { orders: [], products: [], customers: [] },
+    })
+    const screen = await renderWithSearchProvider()
+    await openCommandPalette(screen)
+    await userEvent.type(
+      screen.getByPlaceholder(COMMAND_PALETTE_PLACEHOLDER),
+      query,
+    )
+    await expect.element(screen.getByText('Pages')).toBeInTheDocument()
+    await expect
+      .element(screen.getByText(title, { exact: true }).first())
+      .toBeInTheDocument()
   })
 })

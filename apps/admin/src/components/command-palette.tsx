@@ -26,7 +26,11 @@ import {
 import { sidebarData } from './layout/data/sidebar-data'
 import { filterNavItems } from './layout/data/sidebar-filter'
 import { useLicenseStore } from '@/stores/license-store'
+import { useAuthStore } from '@/stores/auth-store'
+import { buildPalettePages, filterPalettePages } from './palette-pages'
 import { ScrollArea } from './ui/scroll-area'
+
+const EMPTY_PERMISSIONS: string[] = []
 
 function formatCurrency(n: number) {
   return new Intl.NumberFormat('en-US', {
@@ -42,6 +46,7 @@ export function CommandPalette() {
   const navigate = useNavigate()
   const { setTheme } = useTheme()
   const features = useLicenseStore((s) => s.features)
+  const permissions = useAuthStore((s) => s.auth.user?.permissions) ?? EMPTY_PERMISSIONS
   const {
     open,
     setOpen,
@@ -64,11 +69,40 @@ export function CommandPalette() {
     [setOpen],
   )
 
+  // Same licence + permission gating as the sidebar: without the user's
+  // permissions, permission-gated pages (Sales Channels, Activity Logs)
+  // could never appear in the palette at all.
   const filteredNavGroups = React.useMemo(
     () => sidebarData.navGroups
-      .map((g) => ({ ...g, items: filterNavItems(g.items, features) }))
+      .map((g) => ({ ...g, items: filterNavItems(g.items, features, permissions) }))
       .filter((g) => g.items.length > 0),
-    [features],
+    [features, permissions],
+  )
+
+  const trimmedQuery = query.trim()
+
+  // Page results while typing (space-insensitive), in both modes. Before
+  // this, nav pages only rendered with an empty query, so typing a page
+  // name hid every page and only API entity results could match.
+  const pageResults = React.useMemo(
+    () => filterPalettePages(buildPalettePages(filteredNavGroups), trimmedQuery),
+    [filteredNavGroups, trimmedQuery],
+  )
+
+  const goToPage = React.useCallback(
+    (url: string | undefined, search?: Record<string, string>) => {
+      if (!url) return
+      runCommand(() => {
+        if (/^https?:\/\//i.test(url)) {
+          window.open(url, '_blank', 'noopener,noreferrer')
+        } else if (search) {
+          navigate({ to: url, search: search as never })
+        } else {
+          navigate({ to: url })
+        }
+      })
+    },
+    [navigate, runCommand],
   )
 
   const handleSelect = (
@@ -92,7 +126,7 @@ export function CommandPalette() {
     results.products.length > 0 ||
     results.customers.length > 0
 
-  const showApiSection = query.length >= 2 && !isLoading && !error
+  const showApiSection = trimmedQuery.length >= 2 && !isLoading && !error
 
   return (
     <CommandDialog modal shouldFilter={false} open={open} onOpenChange={setOpen}>
@@ -127,7 +161,7 @@ export function CommandPalette() {
           )}
 
           {/* No results */}
-          {!isLoading && !error && query.length >= 2 && !hasApiResults && (
+          {!isLoading && !error && trimmedQuery.length >= 2 && !hasApiResults && pageResults.length === 0 && (
             <div className='flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground'>
               <SearchX className='h-8 w-8' />
               <span>
@@ -255,8 +289,38 @@ export function CommandPalette() {
             </>
           )}
 
+          {/* Page results (space-insensitive nav index) */}
+          {trimmedQuery.length > 0 && pageResults.length > 0 && (
+            <CommandGroup heading='Pages'>
+              {pageResults.map((page) => (
+                <CommandItem
+                  key={`page-${page.parentTitle ?? ''}-${page.title}-${page.url}`}
+                  value={`page-${page.parentTitle ?? ''} ${page.title} ${page.url}`}
+                  onSelect={() => goToPage(page.url, page.search)}
+                >
+                  <div className='flex size-4 items-center justify-center'>
+                    <ArrowRight className='size-2 text-muted-foreground/80' />
+                  </div>
+                  <span className={page.locked ? 'opacity-60' : undefined}>
+                    {page.parentTitle ? (
+                      <>
+                        {page.parentTitle}{' '}
+                        <ChevronRight className='size-3 inline' /> {page.title}
+                      </>
+                    ) : (
+                      page.title
+                    )}
+                  </span>
+                  <span className='ms-auto text-[10px] text-muted-foreground'>
+                    {page.locked ? 'Locked' : page.url}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+
           {/* Recent Searches (only when input is empty) */}
-          {query.length === 0 && recentSearches.length > 0 && (
+          {trimmedQuery.length === 0 && recentSearches.length > 0 && (
             <CommandGroup heading='Recent Searches'>
               {recentSearches.map((s, i) => (
                 <CommandItem
@@ -277,7 +341,7 @@ export function CommandPalette() {
           )}
 
           {/* Navigation + Theme (only in command mode with no query) */}
-          {mode === 'command' && query.length === 0 && !isLoading && !error && (
+          {mode === 'command' && trimmedQuery.length === 0 && !isLoading && !error && (
             <>
               {filteredNavGroups.map((group) => (
                 <CommandGroup
@@ -290,11 +354,7 @@ export function CommandPalette() {
                         <CommandItem
                           key={`nav-${navItem.url}-${i}`}
                           value={navItem.title}
-                          onSelect={() =>
-                            runCommand(() =>
-                              navigate({ to: navItem.url }),
-                            )
-                          }
+                          onSelect={() => goToPage(navItem.url, navItem.search)}
                         >
                           <div className='flex size-4 items-center justify-center'>
                             <ArrowRight className='size-2 text-muted-foreground/80' />
@@ -307,11 +367,7 @@ export function CommandPalette() {
                       <CommandItem
                         key={`nav-${navItem.title}-${subItem.url}-${si}`}
                         value={`${navItem.title}-${subItem.url}`}
-                        onSelect={() =>
-                          runCommand(() =>
-                            navigate({ to: subItem.url }),
-                          )
-                        }
+                        onSelect={() => goToPage(subItem.url, subItem.search)}
                       >
                         <div className='flex size-4 items-center justify-center'>
                           <ArrowRight className='size-2 text-muted-foreground/80' />

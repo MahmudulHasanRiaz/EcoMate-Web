@@ -119,7 +119,12 @@ export function SearchProvider({ children }: SearchProviderProps) {
 
   const search = (q: string) => {
     const cleanQ = extractOrderScanCode(q)
-    setQuery(cleanQ)
+    // Keep the input exactly as typed: extractOrderScanCode trims, and
+    // feeding that back into the controlled input ate every trailing space
+    // mid-typing ("Sales Channels" collapsed to "SalesChannels"). Only a
+    // pasted/scanned tracking URL is replaced by its extracted code; the
+    // trimmed cleanQ still drives the API search below.
+    setQuery(/^https?:\/\//i.test(q.trim()) ? cleanQ : q)
     if (debounceRef.current) clearTimeout(debounceRef.current)
     abortRef.current?.abort()
 

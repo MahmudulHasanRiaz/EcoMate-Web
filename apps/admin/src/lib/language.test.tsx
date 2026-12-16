@@ -61,6 +61,50 @@ describe('admin Bangla layer', () => {
     ).toBe('Enable the new feature for all of your customers today.')
   })
 
+  it('residual sweep: sales-channels, connect wizard, inbox', () => {
+    // Header counts are JSX fragments, one text node each.
+    expect(translateText('connected')).toBe('কানেক্ট করা আছে')
+    expect(translateText('need attention')).toBe('নজর দেওয়া দরকার')
+    expect(translateText('stores total')).toBe('মোট স্টোর')
+    expect(translateText('Could not update sync setting')).toBe(
+      'সিঙ্ক সেটিং আপডেট করা যায়নি',
+    )
+    expect(translateText('is not in your licence')).toBe('আপনার লাইসেন্সে নেই')
+    expect(translateText('Enter a valid shop domain')).toBe('সঠিক shop ডোমেইন দিন')
+    expect(translateText('Enter a valid store URL')).toBe('সঠিক স্টোর URL দিন')
+    expect(translateText('Connect with Shopify')).toBe('Shopify দিয়ে কানেক্ট করুন')
+    expect(
+      translateText('Or connect manually with your own credentials below.'),
+    ).toBe('অথবা নিচে আপনার নিজের ক্রেডেনশিয়াল দিয়ে ম্যানুয়ালি কানেক্ট করুন।')
+    expect(translateText('Already registered as “')).toBe('আগেই রেজিস্টার করা আছে “')
+    expect(
+      translateText('” — reconnect to the existing store instead.'),
+    ).toBe('” — তার বদলে আগের স্টোরেই আবার কানেক্ট করুন।')
+    expect(
+      translateText(
+        'Webhooks could not be registered — order pull sync still works; re-run from store settings',
+      ),
+    ).toBe(
+      'Webhook রেজিস্টার করা যায়নি — অর্ডার pull সিঙ্ক এখনো চলবে; স্টোর সেটিংস থেকে আবার চালান',
+    )
+    expect(translateText('Open:')).toBe('খোলা:')
+    expect(translateText('Unassigned:')).toBe('অ্যাসাইন হয়নি:')
+    expect(translateText('Conversation thread')).toBe('কনভারসেশনের থ্রেড')
+    expect(translateText('Add a tag')).toBe('ট্যাগ যোগ করুন')
+    expect(translateText('Message. Long press to react.')).toBe(
+      'মেসেজ। রিয়্যাক্ট করতে লম্বা চাপ দিন।',
+    )
+    expect(translateText('Close reactions')).toBe('রিয়্যাকশন বন্ধ করুন')
+    expect(translateText('Shortcut')).toBe('শর্টকাট')
+    expect(translateText('Cancel edit')).toBe('এডিট ক্যানসেল করুন')
+    expect(translateText('Save changes')).toBe('বদল সেভ করুন')
+    expect(translateText('About Unified Inbox')).toBe('ইউনিফাইড ইনবক্স সম্পর্কে')
+    expect(translateText('inbox is not included in your current plan.')).toBe(
+      'ইনবক্স আপনার বর্তমান প্ল্যানে নেই।',
+    )
+    expect(translateText('Enable Messenger')).toBe('চালু করুন Messenger')
+  })
+
   it('never touches user data', () => {
     expect(translateText('sales@ecomate.bd')).toBe('sales@ecomate.bd')
     expect(translateText('https://example.com/orders')).toBe(

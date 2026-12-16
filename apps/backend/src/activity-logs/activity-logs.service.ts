@@ -196,9 +196,23 @@ export class ActivityLogsService implements OnModuleDestroy {
       await this.prisma.adminActivityLog.createMany({ data: rows as any });
       this.writesSincePrune += rows.length;
     } catch (err) {
-      this.logger.warn(
-        `activity log flush failed rows=${rows.length}: ${(err as Error).message}`,
+      // One bad row must not silently drop the whole batch: retry
+      // row-by-row and surface failures at error level.
+      this.logger.error(
+        `activity log flush failed rows=${rows.length}: ${(err as Error).message} — retrying row-by-row`,
       );
+      let saved = 0;
+      for (const row of rows) {
+        try {
+          await this.prisma.adminActivityLog.create({ data: row as any });
+          saved++;
+        } catch (rowErr) {
+          this.logger.error(
+            `activity log row dropped action=${String(row.action)}: ${(rowErr as Error).message}`,
+          );
+        }
+      }
+      this.writesSincePrune += saved;
     } finally {
       this.flushing = false;
     }

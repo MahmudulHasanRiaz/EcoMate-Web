@@ -30,12 +30,13 @@ import {
 const STEPS = ['Details', 'Verify', 'Sync'] as const
 
 const COPY: Record<ExternalKind, {
-  domainLabel: string; domainPlaceholder: string
+  domainLabel: string; domainPlaceholder: string; domainInvalid: string
   keyLabel: string; keyPlaceholder: string; keyHelp: string
   secretLabel: string; secretPlaceholder: string; secretHelp: string
 }> = {
   SHOPIFY: {
     domainLabel: 'Shop domain',
+    domainInvalid: 'Enter a valid shop domain',
     domainPlaceholder: 'my-shop.myshopify.com',
     keyLabel: 'Client ID',
     keyPlaceholder: 'Paste client ID',
@@ -46,6 +47,7 @@ const COPY: Record<ExternalKind, {
   },
   WOOCOMMERCE: {
     domainLabel: 'Store URL',
+    domainInvalid: 'Enter a valid store URL',
     domainPlaceholder: 'https://shop.example.com',
     keyLabel: 'Consumer key',
     keyPlaceholder: 'ck_…',
@@ -56,6 +58,7 @@ const COPY: Record<ExternalKind, {
   },
   CUSTOM: {
     domainLabel: 'Bridge endpoint URL',
+    domainInvalid: 'Enter a valid bridge endpoint URL',
     domainPlaceholder: 'https://store.example.com',
     keyLabel: 'Bridge key',
     keyPlaceholder: 'Paste bridge key',
@@ -130,7 +133,9 @@ export function ConnectStoreDialog({
     onError: (e: unknown) => {
       const data = (e as { response?: { status?: number; data?: { storeId?: string; storeName?: string } } })?.response
       if (data?.status === 409 && data.data?.storeId) {
-        toast.error(`Already registered as "${data.data.storeName}" — reconnect to the existing store instead.`)
+        toast.error('Already registered — reconnect to the existing store instead', {
+          description: data.data.storeName,
+        })
       } else {
         toast.error(apiErrorMessage(e, 'Connect failed'))
       }
@@ -245,7 +250,7 @@ export function ConnectStoreDialog({
               value={domain} onChange={(e) => setDomain(e.target.value)}
               placeholder={copy.domainPlaceholder} />
             {!!domain && !domainValid && (
-              <p className="text-xs text-destructive">Enter a valid {copy.domainLabel.toLowerCase()}</p>
+              <p className="text-xs text-destructive">{copy.domainInvalid}</p>
             )}
           </div>
 
@@ -254,11 +259,13 @@ export function ConnectStoreDialog({
               <Button type="button" className="w-full"
                 disabled={!name.trim() || !domainValid || startOneClick.isPending}
                 onClick={() => startOneClick.mutate()}>
-                Connect with {kind === 'SHOPIFY' ? 'Shopify' : 'WooCommerce'}
+                {kind === 'SHOPIFY' ? 'Connect with Shopify' : 'Connect with WooCommerce'}
               </Button>
               <p className="text-xs text-muted-foreground">
-                Approve on {kind === 'SHOPIFY' ? 'Shopify' : 'WooCommerce'} — no keys to copy.
-                Or connect manually with your own credentials below.
+                {kind === 'SHOPIFY'
+                  ? 'Approve on Shopify — no keys to copy.'
+                  : 'Approve on WooCommerce — no keys to copy.'}{' '}
+                <span>Or connect manually with your own credentials below.</span>
               </p>
             </div>
           )}

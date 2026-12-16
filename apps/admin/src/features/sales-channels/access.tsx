@@ -45,7 +45,9 @@ export function LockedUpgradeCard({ feature, kind }: { feature: string; kind?: s
         <Lock className="h-5 w-5 text-muted-foreground" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">
-            {kind ? `${providerLabel(kind)} is not in your licence` : 'Sales Channels is not in your licence'}
+            {kind
+              ? <>{providerLabel(kind)} is not in your licence</>
+              : 'Sales Channels is not in your licence'}
           </p>
           <p className="text-sm text-muted-foreground">
             Upgrade your licence to connect and sync this store.

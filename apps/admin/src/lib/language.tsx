@@ -2246,6 +2246,42 @@ const PHRASES: Record<string, string> = {
   'Import started — track it in Sync Center': 'ইমপোর্ট শুরু হয়েছে — Sync Center-এ দেখুন',
   'Import failed': 'ইমপোর্ট ব্যর্থ হয়েছে',
   'Starting…': 'শুরু হচ্ছে…',
+  // ── Residual sweep: sales-channels header/gate, connect wizard, inbox ──
+  // Header counts render as JSX fragments ({n} connected · {n} need
+  // attention · {n} stores total) — each fragment is one text node.
+  'need attention': 'নজর দেওয়া দরকার',
+  'stores total': 'মোট স্টোর',
+  'Could not update sync setting': 'সিঙ্ক সেটিং আপডেট করা যায়নি',
+  // Fragment after the provider name ({provider} is not in your licence).
+  'is not in your licence': 'আপনার লাইসেন্সে নেই',
+  'Enter a valid shop domain': 'সঠিক shop ডোমেইন দিন',
+  'Enter a valid store URL': 'সঠিক স্টোর URL দিন',
+  'Enter a valid bridge endpoint URL': 'সঠিক bridge এন্ডপয়েন্ট URL দিন',
+  'Connect with Shopify': 'Shopify দিয়ে কানেক্ট করুন',
+  'Connect with WooCommerce': 'WooCommerce দিয়ে কানেক্ট করুন',
+  'Approve on Shopify — no keys to copy.': 'Shopify-তে অ্যাপ্রুভ করুন — কোনো key কপি করতে হবে না।',
+  'Approve on WooCommerce — no keys to copy.': 'WooCommerce-এ অ্যাপ্রুভ করুন — কোনো key কপি করতে হবে না।',
+  'Or connect manually with your own credentials below.': 'অথবা নিচে আপনার নিজের ক্রেডেনশিয়াল দিয়ে ম্যানুয়ালি কানেক্ট করুন।',
+  // Fragments around the existing store name in the connect wizard.
+  'Already registered as “': 'আগেই রেজিস্টার করা আছে “',
+  '” — reconnect to the existing store instead.': '” — তার বদলে আগের স্টোরেই আবার কানেক্ট করুন।',
+  'Already registered — reconnect to the existing store instead': 'আগেই রেজিস্টার করা আছে — তার বদলে আগের স্টোরেই আবার কানেক্ট করুন',
+  'Webhooks could not be registered — order pull sync still works; re-run from store settings': 'Webhook রেজিস্টার করা যায়নি — অর্ডার pull সিঙ্ক এখনো চলবে; স্টোর সেটিংস থেকে আবার চালান',
+  'Open:': 'খোলা:',
+  'Unassigned:': 'অ্যাসাইন হয়নি:',
+  'Conversation thread': 'কনভারসেশনের থ্রেড',
+  'Add a tag': 'ট্যাগ যোগ করুন',
+  'Message. Long press to react.': 'মেসেজ। রিয়্যাক্ট করতে লম্বা চাপ দিন।',
+  'Close reactions': 'রিয়্যাকশন বন্ধ করুন',
+  'Shortcut': 'শর্টকাট',
+  'Cancel edit': 'এডিট ক্যানসেল করুন',
+  'Save changes': 'বদল সেভ করুন',
+  'About Unified Inbox': 'ইউনিফাইড ইনবক্স সম্পর্কে',
+  'About Unified Inbox settings': 'ইউনিফাইড ইনবক্স সেটিংস সম্পর্কে',
+  'Unified Inbox settings': 'ইউনিফাইড ইনবক্স সেটিংস',
+  // Fragment after the channel name ({channel} inbox is not included…).
+  'inbox is not included in your current plan.': 'ইনবক্স আপনার বর্তমান প্ল্যানে নেই।',
+  '•••••••• (saved — leave blank to keep)': '•••••••• (সেভ করা আছে — রাখতে চাইলে খালি রাখুন)',
 }
 
 /** Word-level fallback for compound labels: everyday transliteration. */
@@ -2487,6 +2523,7 @@ const WORDS: Record<string, string> = {
   current: 'বর্তমান',
   currently: 'এখন',
   included: 'আছে',
+  enable: 'চালু করুন',
 }
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'INPUT', 'SELECT'])

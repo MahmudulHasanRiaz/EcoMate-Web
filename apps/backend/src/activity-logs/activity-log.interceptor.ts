@@ -17,6 +17,7 @@ const STAFF_ROLES = new Set([
   'admin',
   'employee',
   'packing_assistant',
+  'cashier',
 ]);
 const SKIP_PATH =
   /^\/(api\/)?(activity-logs|health|auth\/refresh|better-auth|webhooks?|public|payments\/(bkash|piprapay)\/(webhook|return|callback))\b/;
@@ -45,14 +46,15 @@ export class ActivityLogInterceptor implements NestInterceptor {
       !SKIP_PATH.test(path);
 
     // Sign-in event: first /auth/me of a session (deduped server-side
-    // per session id, 12h window) — only when the auth layer exposes a
-    // Better Auth session id on req.user.
+    // per session id, 12h window). Legacy-JWT sessions expose no Better
+    // Auth session id — fall back to a per-user per-day key so those
+    // sign-ins are recorded too (admin calls /auth/me on load + every
+    // 5 min keepalive; without this, legacy sessions logged nothing).
     if (
       method === 'GET' &&
       /\/(api\/)?auth\/me$/.test(path.split('?')[0]) &&
       user &&
-      STAFF_ROLES.has(user.role) &&
-      user.betterAuthSession?.session?.id
+      STAFF_ROLES.has(user.role)
     ) {
       void this.logs.recordSession({
         userId: user.userId ?? user.id,
@@ -64,7 +66,9 @@ export class ActivityLogInterceptor implements NestInterceptor {
           'Unknown',
         email: user.email ?? null,
         role: user.role ?? null,
-        sessionId: String(user.betterAuthSession.session.id),
+        sessionId: user.betterAuthSession?.session?.id
+          ? String(user.betterAuthSession.session.id)
+          : `legacy:${user.userId ?? user.id}:${new Date().toISOString().slice(0, 10)}`,
         ipAddress: req.ip ?? null,
         userAgent: req.headers?.['user-agent'] ?? null,
       }).catch(() => undefined);

@@ -103,8 +103,13 @@ function SalesChannelsList() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm text-muted-foreground">
-              {isLoading ? 'Loading stores…'
-                : `${stores.filter((s) => s.status === 'CONNECTED').length} connected · ${stores.filter(isProblemStore).length} need attention · ${stores.length} stores total`}
+              {isLoading ? 'Loading stores…' : (
+                <>
+                  {stores.filter((s) => s.status === 'CONNECTED').length} connected
+                  {' · '}{stores.filter(isProblemStore).length} need attention
+                  {' · '}{stores.length} stores total
+                </>
+              )}
             </p>
             <div className="ml-auto flex flex-wrap gap-2">
               <Button asChild variant="outline">
