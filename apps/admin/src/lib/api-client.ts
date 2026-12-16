@@ -62,8 +62,15 @@ export const sessionRedirect = {
  *     `authClient.getSession()` revalidates against the server; if a
  *     session exists the original request is replayed once (cookie auth).
  *  2. Dual-acceptance fallback: a pre-cutover legacy refresh cookie may
- *     still mint a legacy access token during the window. Only attempted
- *     when a legacy token was present, so BA-only users never hit it.
+ *     still mint a legacy access token during the window. Attempted
+ *     unconditionally (as pre-Phase-3): the refresh cookie is httpOnly,
+ *     so JS cannot see whether one exists, and the access-token cookie
+ *     being gone (expired/cleared) while the 7-day refresh cookie is
+ *     still valid is exactly the case refresh exists for. Gating on a
+ *     visible access token silently disables recovery in that case.
+ *     A definitive 401/403 from /auth/refresh stops further legacy
+ *     attempts in this recovery, so BA-only/anonymous users pay one
+ *     extra POST, not one per backoff round.
  *  3. Both fail → clear auth and redirect to sign-in with `expired=1`
  *     (unchanged UX).
  *
@@ -93,10 +100,17 @@ async function tryBetterAuthSession(): Promise<boolean> {
   }
 }
 
-async function tryLegacyRefresh(): Promise<boolean> {
-  // Only legacy-token holders can have a legacy refresh cookie.
-  if (!getCookie(ACCESS_TOKEN_KEY) && !useAuthStore.getState().auth.accessToken) {
-    return false
+type LegacyRefreshResult = 'ok' | 'definitive' | 'transient'
+
+async function tryLegacyRefresh(allowAdopt: boolean): Promise<LegacyRefreshResult> {
+  // Another tab may have refreshed while we backed off: adopt its token
+  // instead of spending a refresh (rotation makes ours stale anyway).
+  // Only after the first round — on round one a differing cookie token
+  // is the expired one that just 401'd, not a fresh one.
+  const cookieToken = getCookie(ACCESS_TOKEN_KEY)
+  if (allowAdopt && cookieToken && cookieToken !== useAuthStore.getState().auth.accessToken) {
+    useAuthStore.getState().auth.setAccessToken(cookieToken)
+    return 'ok'
   }
   try {
     const res = await axios.post<{ accessToken: string }>(
@@ -106,21 +120,29 @@ async function tryLegacyRefresh(): Promise<boolean> {
     )
     if (res.data?.accessToken) {
       useAuthStore.getState().auth.setAccessToken(res.data.accessToken)
-      return true
+      return 'ok'
     }
-    return false
-  } catch {
-    return false
+    return 'definitive'
+  } catch (err) {
+    // 401/403 = no/invalid refresh cookie: retrying cannot help.
+    // Network errors and 5xx (backend restart/deploy) may recover.
+    const status = (err as { response?: { status?: number } })?.response?.status
+    return status === 401 || status === 403 ? 'definitive' : 'transient'
   }
 }
 
 export function recoverSession(): Promise<boolean> {
   if (!recoveryPromise) {
     recoveryPromise = (async () => {
+      let legacyExhausted = false
       for (const delay of RECOVERY_RETRY_DELAYS) {
         if (delay > 0) await new Promise((r) => setTimeout(r, delay))
         if (await tryBetterAuthSession()) return true
-        if (await tryLegacyRefresh()) return true
+        if (!legacyExhausted) {
+          const legacy = await tryLegacyRefresh(delay > 0)
+          if (legacy === 'ok') return true
+          if (legacy === 'definitive') legacyExhausted = true
+        }
       }
       return false
     })().finally(() => {
