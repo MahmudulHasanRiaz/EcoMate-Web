@@ -199,6 +199,8 @@ describe('DispatchService', () => {
       productMapping: null,
     });
     prisma.order = {
+      // P12: DELIVERED/RETURNED refresh re-derives recognition in-tx.
+      findFirst: jest.fn().mockResolvedValue(null),
       findUnique: jest.fn().mockResolvedValue({
         id: 'order-1',
         trashedAt: null,
@@ -248,6 +250,8 @@ describe('DispatchService', () => {
       customer: null,
     };
     prisma.order = {
+      // P12: DELIVERED/RETURNED refresh re-derives recognition in-tx.
+      findFirst: jest.fn().mockResolvedValue(null),
       findUnique: jest
         .fn()
         .mockResolvedValueOnce({
@@ -308,6 +312,8 @@ describe('DispatchService', () => {
       prisma.dispatch.updateMany = jest.fn().mockResolvedValue({ count: 1 });
       prisma.$transaction = jest.fn(async (cb: any) => cb(prisma));
       prisma.order = {
+        // P12: DELIVERED/RETURNED refresh re-derives recognition in-tx.
+        findFirst: jest.fn().mockResolvedValue(null),
         findUnique: jest.fn().mockResolvedValue({
           id: 'order-1',
           trashedAt: null,
@@ -440,6 +446,8 @@ describe('DispatchService', () => {
       prisma.dispatch.updateMany = jest.fn().mockResolvedValue({ count: 1 });
       prisma.$transaction = jest.fn(async (cb: any) => cb(prisma));
       prisma.order = {
+        // P12: DELIVERED/RETURNED refresh re-derives recognition in-tx.
+        findFirst: jest.fn().mockResolvedValue(null),
         findUnique: jest.fn().mockResolvedValue({
           id: 'order-1',
           trashedAt: null,
@@ -479,6 +487,8 @@ describe('DispatchService', () => {
       });
     prisma.dispatch.updateMany = jest.fn().mockResolvedValue({ count: 1 });
     prisma.order = {
+      // P12: DELIVERED/RETURNED refresh re-derives recognition in-tx.
+      findFirst: jest.fn().mockResolvedValue(null),
       findUnique: jest.fn().mockResolvedValue({
         id: 'order-1',
         trashedAt: null,
@@ -518,6 +528,8 @@ describe('DispatchService', () => {
       });
     prisma.dispatch.updateMany = jest.fn().mockResolvedValue({ count: 1 });
     prisma.order = {
+      // P12: DELIVERED/RETURNED refresh re-derives recognition in-tx.
+      findFirst: jest.fn().mockResolvedValue(null),
       findUnique: jest.fn().mockResolvedValue({
         id: 'order-1',
         trashedAt: null,

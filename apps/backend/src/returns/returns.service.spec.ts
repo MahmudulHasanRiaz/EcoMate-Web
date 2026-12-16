@@ -57,6 +57,8 @@ describe('ReturnsService — unified Return entity (Task 6)', () => {
         // Signed adjustment path: original-order write + atomic timeline append.
         order: {
           update: jest.fn().mockResolvedValue({}),
+          // P12: recognition refresh reads the live order in-tx.
+          findFirst: jest.fn().mockResolvedValue(null),
           findUnique: jest.fn((...args: any[]) =>
             (prisma.order.findUnique as jest.Mock)(...args),
           ),
@@ -64,6 +66,9 @@ describe('ReturnsService — unified Return entity (Task 6)', () => {
         // Mark-original-delivered path: the existing Delivered status row.
         orderStatus: {
           findUnique: jest.fn().mockResolvedValue({ id: 'st-delivered', name: 'Delivered' }),
+        },
+        dispatch: {
+          aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
         },
         $executeRaw: jest.fn().mockResolvedValue(1),
         ...over,

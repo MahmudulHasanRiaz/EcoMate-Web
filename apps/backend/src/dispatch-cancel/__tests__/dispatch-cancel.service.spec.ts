@@ -35,7 +35,16 @@ describe('DispatchCancelService', () => {
   });
 
   const makeTx = () => ({
-    dispatch: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    // P12: recognition refresh reads the live order in-tx if a timeline
+    // append ever carries a Delivered entry.
+    order: {
+      findFirst: jest.fn().mockResolvedValue(null),
+      update: jest.fn().mockResolvedValue({}),
+    },
+    dispatch: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
+    },
     $executeRaw: jest.fn().mockResolvedValue(1),
   });
 

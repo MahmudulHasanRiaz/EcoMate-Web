@@ -70,6 +70,8 @@ describe('ReturnsService — shared eligibility guard (hardening 1)', () => {
       // §5 mark-original-delivered (partial returns): status write + timeline.
       order: {
         update: jest.fn().mockResolvedValue({}),
+        // P12: recognition refresh reads the live order in-tx.
+        findFirst: jest.fn().mockResolvedValue(null),
         findUnique: jest.fn((...args: any[]) => prisma.order.findUnique(...args)),
       },
       product: {

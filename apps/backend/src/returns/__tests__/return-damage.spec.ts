@@ -40,6 +40,13 @@ describe('ReturnsService — damaged after receive', () => {
       },
       order: {
         findUnique: jest.fn().mockResolvedValue({ status: { name: 'Delivered' } }),
+        // P12: the damage note carries status 'Delivered', so the timeline
+        // append re-derives recognition in-tx.
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn().mockResolvedValue({}),
+      },
+      dispatch: {
+        aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
       },
       $executeRaw: jest.fn().mockResolvedValue(1),
     };
