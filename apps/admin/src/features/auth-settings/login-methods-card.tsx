@@ -79,7 +79,7 @@ export function LoginMethodsCard() {
   const features = useLicenseStore((s) => s.features)
   const licenceLoaded = useLicenseStore((s) => s.loaded)
 
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, isError, refetch } = useQuery({
     queryKey: ['login-methods-settings'],
     queryFn: () => loginMethodsApi.get().then((r) => r.data),
   })
@@ -106,7 +106,17 @@ export function LoginMethodsCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className='space-y-4'>
-        {isLoading || !settings ? (
+        {isError ? (
+          <div className='space-y-3 py-2'>
+            <p className='text-sm text-muted-foreground'>
+              Login methods could not be loaded. The server may still be
+              updating — sign-in keeps working with the current settings.
+            </p>
+            <Button variant='outline' size='sm' onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
+        ) : isLoading || !settings ? (
           <div className='flex justify-center py-6'>
             <EcoMateLoader size='sm' className='text-muted-foreground' />
           </div>

@@ -99,6 +99,22 @@ export function ByoProvidersCard() {
   })
 
   const loading = smtpQuery.isLoading || smsQuery.isLoading
+  const loadError = smtpQuery.isError || smsQuery.isError
+  const retryLoad = () => {
+    smtpQuery.refetch()
+    smsQuery.refetch()
+  }
+  const errorBlock = (
+    <div className='space-y-3 py-2'>
+      <p className='text-sm text-muted-foreground'>
+        Provider settings could not be loaded. The server may still be
+        updating — existing configuration is unchanged.
+      </p>
+      <Button variant='outline' size='sm' onClick={retryLoad}>
+        Retry
+      </Button>
+    </div>
+  )
 
   return (
     <>
@@ -110,7 +126,9 @@ export function ByoProvidersCard() {
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>
-          {loading ? (
+          {loadError ? (
+            errorBlock
+          ) : loading ? (
             <div className='flex justify-center py-6'><EcoMateLoader size='sm' className='text-muted-foreground' /></div>
           ) : (
             <>
@@ -177,7 +195,9 @@ export function ByoProvidersCard() {
           </CardDescription>
         </CardHeader>
         <CardContent className='space-y-4'>
-          {loading ? (
+          {loadError ? (
+            errorBlock
+          ) : loading ? (
             <div className='flex justify-center py-6'><EcoMateLoader size='sm' className='text-muted-foreground' /></div>
           ) : (
             <>

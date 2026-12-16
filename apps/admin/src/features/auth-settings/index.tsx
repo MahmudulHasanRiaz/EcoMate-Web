@@ -43,7 +43,7 @@ export default function AuthSettingsPage() {
   // another provider's field whenever a save invalidated the query.
   const hydratedRef = useRef(false)
 
-  const { data: settings, isLoading } = useQuery({
+  const { data: settings, isLoading, isError, refetch } = useQuery({
     queryKey: ['auth-settings'],
     queryFn: () => authSettingsApi.list().then((r) => r.data),
   })
@@ -129,6 +129,18 @@ export default function AuthSettingsPage() {
             <h2 className='text-2xl font-bold tracking-tight'>Auth & Integrations</h2>
             </div>
         </div>
+
+        {isError && (
+          <div className='flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/40 px-4 py-3'>
+            <p className='text-sm text-muted-foreground'>
+              Social provider settings could not be loaded. The server may
+              still be updating — existing configuration is unchanged.
+            </p>
+            <Button variant='outline' size='sm' onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
+        )}
 
         {isLoading ? (
           <div className='flex justify-center py-16'>
