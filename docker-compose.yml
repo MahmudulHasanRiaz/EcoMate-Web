@@ -101,6 +101,8 @@ services:
       STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ecomate}
       LICENSE_TRIAL_ENABLED: ${LICENSE_TRIAL_ENABLED:-true}
       LICENSE_DEMO_MODE: ${LICENSE_DEMO_MODE:-false}
+      # Legacy licence bypass (demo/dev only; never on client stacks).
+      SKIP_LICENSE_CHECK: ${SKIP_LICENSE_CHECK:-false}
       INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:-}
       # Storefront on-demand revalidation secret (P4). Leave empty for
       # auto-configuration: the backend generates one per-stack secret
@@ -242,6 +244,8 @@ services:
       STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ecomate}
       LICENSE_TRIAL_ENABLED: ${LICENSE_TRIAL_ENABLED:-true}
       LICENSE_DEMO_MODE: ${LICENSE_DEMO_MODE:-false}
+      # Legacy licence bypass (demo/dev only; never on client stacks).
+      SKIP_LICENSE_CHECK: ${SKIP_LICENSE_CHECK:-false}
       INTERNAL_SHARED_SECRET: ${INTERNAL_SHARED_SECRET:-}
       # Storefront on-demand revalidation secret (P4). Leave empty for
       # auto-configuration: the backend generates one per-stack secret
