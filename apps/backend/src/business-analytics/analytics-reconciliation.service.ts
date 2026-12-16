@@ -8,7 +8,7 @@
  * never a silent pass.
  */
 import { Injectable } from '@nestjs/common';
-import { PaymentStatus, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import {
@@ -24,6 +24,7 @@ import {
 import {
   AnalyticsFilterService,
   type ResolvedAnalyticsContext,
+  revenueWhere,
 } from './analytics-filter.service';
 import type { AnalyticsFilterDto } from './analytics-filter.dto';
 import { AnalyticsPnlService } from './analytics-pnl.service';
@@ -729,8 +730,7 @@ export class AnalyticsReconciliationService {
         this.prisma.payment.aggregate({
           _sum: { amount: true },
           where: {
-            status: PaymentStatus.PAID,
-            createdAt: { gte: range.start, lte: range.end },
+            ...revenueWhere(range),
             ...(filters.paymentMethod ? { gatewayCode: filters.paymentMethod } : {}),
             order: orderPart,
           },

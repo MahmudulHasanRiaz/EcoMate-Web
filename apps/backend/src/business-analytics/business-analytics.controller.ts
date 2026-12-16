@@ -11,7 +11,15 @@
  * reconciliation) therefore re-declares its FULL requirement explicitly —
  * view_analytics AND view_financial_summary. Frontend hiding is cosmetic only.
  */
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { RequiresFeature } from '@ecomate/feature-flags';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
@@ -32,6 +40,8 @@ import { InventoryQueryDto } from './analytics-inventory.dto';
 import { AnalyticsExpensesService } from './analytics-expenses.service';
 import { ExpensesQueryDto } from './analytics-expenses.dto';
 import { AnalyticsReconciliationService } from './analytics-reconciliation.service';
+import { AnalyticsDailyRollupRefreshService } from './rollups/rollup-refresh.service';
+import { RollupRangeDto } from './rollups/rollup.dto';
 
 @Controller('business-analytics')
 @RequiresFeature('admin_analytics')
@@ -49,6 +59,7 @@ export class BusinessAnalyticsController {
     private readonly inventoryService: AnalyticsInventoryService,
     private readonly expensesService: AnalyticsExpensesService,
     private readonly reconciliationService: AnalyticsReconciliationService,
+    private readonly rollupRefreshService: AnalyticsDailyRollupRefreshService,
   ) {}
 
   /** Composed Business Overview payload: pnl + fulfillment + trend + breakdowns + comparison (financial). */
@@ -238,5 +249,52 @@ export class BusinessAnalyticsController {
   @Permissions('view_analytics')
   inventoryLedger(@Query() query: InventoryQueryDto) {
     return this.inventoryService.getLedger(query);
+  }
+
+  /**
+   * Daily-rollup coverage (Phase 5 WS-B, financial): which Dhaka days
+   * are proven processed. Missing days are never zeros — readers fall
+   * back to the live path for them.
+   */
+  @Get('rollups/coverage')
+  @Roles('superadmin', 'admin')
+  @Permissions('view_analytics', 'view_financial_summary')
+  rollupCoverage(@Query() query: RollupRangeDto) {
+    this.requireOrderedRollupRange(query);
+    return this.rollupRefreshService.coverageReport(query);
+  }
+
+  /**
+   * Daily-rollup backfill / re-derive (Phase 5 WS-B, financial,
+   * superadmin/admin only): idempotent whole-day re-derive, resumable
+   * via fromDay. Runs synchronously; the response carries the coverage
+   * report for the processed range so the run is verifiable from the
+   * same call. Normal operation needs no manual run (boot backfill +
+   * hourly trailing refresh) — this is for backdated corrections older
+   * than the trailing window.
+   */
+  @Post('rollups/backfill')
+  @Roles('superadmin', 'admin')
+  @Permissions('view_analytics', 'view_financial_summary')
+  async rollupBackfill(@Body() dto: RollupRangeDto) {
+    this.requireOrderedRollupRange(dto);
+    const result = await this.rollupRefreshService.backfill(dto ?? {});
+    const coverage = await this.rollupRefreshService.coverageReport({
+      fromDay: result.fromDay,
+      toDay: result.toDay,
+    });
+    return {
+      fromDay: result.fromDay,
+      toDay: result.toDay,
+      daysProcessed: result.days,
+      rowsWritten: result.rowsWritten,
+      coverage,
+    };
+  }
+
+  private requireOrderedRollupRange(range?: RollupRangeDto): void {
+    if (range?.fromDay && range?.toDay && range.fromDay > range.toDay) {
+      throw new BadRequestException('fromDay must be on or before toDay');
+    }
   }
 }

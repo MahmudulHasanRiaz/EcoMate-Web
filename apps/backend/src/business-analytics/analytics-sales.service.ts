@@ -45,6 +45,7 @@ import {
   customerKeyOf,
   deriveCustomerSegments,
   type ResolvedAnalyticsContext,
+  revenueWhere,
 } from './analytics-filter.service';
 import type { AnalyticsFilterDto } from './analytics-filter.dto';
 import {
@@ -1092,8 +1093,7 @@ export class AnalyticsSalesService {
       }),
       this.prisma.payment.findMany({
         where: {
-          status: PaymentStatus.PAID,
-          createdAt: { gte: range.start, lte: range.end },
+          ...revenueWhere(range),
           ...(filters.paymentMethod ? { gatewayCode: filters.paymentMethod } : {}),
           order: orderPart,
         },

@@ -50,11 +50,14 @@ describe('CourierWebhookService — return lock on Delivered (2026-10-23)', () =
         findFirst: jest.fn().mockResolvedValue(null),
         findUnique: jest.fn().mockResolvedValue(null),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
       },
       return: {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       courierDispatchLog: { create: jest.fn().mockResolvedValue({}) },
+      // Phase 5 P12: DELIVERED stamp refreshes recognition in-tx.
+      $transaction: jest.fn((cb: any) => cb(prisma)),
       courierWebhookLog: { create: jest.fn().mockResolvedValue({}) },
     };
     ordersService = { updateStatus: jest.fn().mockResolvedValue({}) };

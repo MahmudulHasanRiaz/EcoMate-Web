@@ -344,6 +344,7 @@ const PHRASES: Record<string, string> = {
   'Net Sales': 'নেট সেলস',
   Revenue: 'রেভিনিউ',
   'Total Orders': 'মোট অর্ডার',
+  'No KPI data for this period yet.': 'এই সময়ের জন্য এখনো কোনো KPI ডেটা নেই।',
   'Total Inventory Value': 'মোট ইনভেন্টরির ভ্যালু',
   'Low Stock Alert': 'স্টক কমের অ্যালার্ট',
   Invoice: 'ইনভয়েস',

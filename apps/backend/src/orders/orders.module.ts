@@ -7,6 +7,7 @@ import { OrderOthersService } from './order-others.service';
 import { OrderEditLockService } from './order-edit-lock.service';
 import { OrdersEventService } from './orders-event.service';
 import { OrderStaffPerformanceService } from './order-staff-performance.service';
+import { AnalyticsBackfillService } from './analytics-backfill.service';
 import { TrackingModule } from '../tracking/tracking.module';
 import { CustomersModule } from '../customers/customers.module';
 import { SalesChannelModule } from '../sales-channel/sales-channel.module';
@@ -29,6 +30,8 @@ import { ReferralsModule } from '../referrals/referrals.module';
     OrderEditLockService,
     OrderOthersService,
     OrderStaffPerformanceService,
+    // P12/Q-S3: automatic idempotent historical backfill on boot.
+    AnalyticsBackfillService,
     CustomizationService,
   ],
   exports: [

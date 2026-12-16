@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OrdersService } from '../orders/orders.service';
 import { ReturnsService, ReturnItemInput } from '../returns/returns.service';
 import { appendOrderTimeline } from '../orders/order-timeline.util';
+import { recognitionPatchFromTimeline } from '../orders/recognition-dates';
 import { OrdersEventService } from '../orders/orders-event.service';
 import { CacheService } from '../cache/cache.service';
 import { normalizeInvoiceForCompare } from '../courier-manager/courier-settle-guard';
@@ -508,6 +509,17 @@ export class ExchangeService {
             displayId,
             kind: 'EXCHANGE',
             exchangeOfOrderId: original.id,
+            // P12: exchange/RTN legs inherit the original sale's channel
+            // dimensions (same sale, not a new MANUAL origin). NULL when
+            // the original predates the backfill — the boot backfill then
+            // inherits from the original once it is stamped.
+            salesChannelType: (original as any).salesChannelType ?? null,
+            marketingChannel: (original as any).marketingChannel ?? null,
+            showroomId: (original as any).showroomId ?? null,
+            analyticsBackfilledAt: (original as any).salesChannelType
+              ? new Date()
+              : null,
+
             exchangeScope: mode,
             statusId: confirmed.id,
             source: 'MANUAL',
@@ -543,6 +555,9 @@ export class ExchangeService {
                 performedBy: actor.email,
               },
             ] as any,
+            ...recognitionPatchFromTimeline([
+              { status: 'Confirmed', timestamp: now },
+            ]),
           },
         });
 

@@ -9,6 +9,10 @@ import { mapCourierReturnSignal, mapSteadfastReturnStatus } from './courier-stat
 import { normalizeInvoiceForCompare } from './courier-settle-guard';
 import { impliesPickup } from '../dispatch/dispatch-timestamps';
 import { ReturnsService } from '../returns/returns.service';
+import {
+  recognitionPatchFromTimeline,
+  refreshOrderRecognition,
+} from '../orders/recognition-dates';
 
 const ORDER_TRANSITIONS: Record<string, string[]> = {
   'Pending': ['Payment Pending', 'Hold', 'Confirmed', 'Cancelled'],
@@ -1269,10 +1273,19 @@ export class CourierWebhookService {
       });
     }
     if (effectiveStatus === 'DELIVERED') {
-      await this.prisma.dispatch.updateMany({
+      const stamped = await this.prisma.dispatch.updateMany({
         where: { courier: courier as any, consignmentId, deliveredAt: null },
         data: { deliveredAt: new Date() },
       });
+      // P12: a fresh deliveredAt stamp creates/updates the dispatch
+      // fallback — re-derive recognition. Order advancement stamps the
+      // timeline path; this covers orders it could not move (guards).
+      if (stamped.count > 0 && orderId) {
+        const webhookOrderId: string = orderId;
+        await this.prisma.$transaction((tx) =>
+          refreshOrderRecognition(tx, webhookOrderId),
+        );
+      }
     }
   }
 
@@ -1505,7 +1518,14 @@ export class CourierWebhookService {
     ];
     await this.prisma.order.update({
       where: { id: orderId },
-      data: { timeline: timeline as Prisma.InputJsonValue },
+      data: {
+        timeline: timeline as Prisma.InputJsonValue,
+        // P12: most entries carry courier-code statuses ('DELIVERED')
+        // the contract does NOT match — patch is {} for them. Canonical
+        // notes (ignored-signal on a Delivered order) DO move the date,
+        // exactly as the JS contract reads it.
+        ...recognitionPatchFromTimeline(timeline),
+      },
     });
   }
 

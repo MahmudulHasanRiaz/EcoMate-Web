@@ -21,6 +21,10 @@ import {
 } from '../courier-manager/courier-status-mapper';
 import { Prisma } from '@prisma/client';
 import { appendOrderTimeline } from '../orders/order-timeline.util';
+import {
+  recognitionPatchFromTimeline,
+  refreshOrderRecognition,
+} from '../orders/recognition-dates';
 import { CreateDispatchDto } from './dto/create-dispatch.dto';
 import { DispatchQueryDto } from './dto/dispatch-query.dto';
 import { impliesPickup } from './dispatch-timestamps';
@@ -645,6 +649,15 @@ export class DispatchService {
         result.dispatch.courier,
         performedBy,
       );
+      // P12: DELIVERED stamps Dispatch.deliveredAt and RETURNED retracts
+      // it — re-derive recognition. The sync above stamps the timeline
+      // path; this refresh covers the dispatch-fallback path (incl.
+      // orders the sync could not advance) and the retraction case.
+      if (status === 'DELIVERED' || status === 'RETURNED') {
+        await this.prisma.$transaction((tx) =>
+          refreshOrderRecognition(tx, claimedOrderId),
+        );
+      }
       // deliveredAt (Delivered-date fallback) and the synced order status are
       // recognition inputs — drop cached analytics like create() does.
       await this.invalidateAnalytics();
@@ -758,6 +771,7 @@ export class DispatchService {
           data: {
             statusId: targetStatus.id,
             timeline: timeline as any,
+            ...recognitionPatchFromTimeline(timeline),
           },
         });
         await this.cancelReturnStock.releaseForCancellation({
@@ -772,6 +786,7 @@ export class DispatchService {
         data: {
           statusId: targetStatus.id,
           timeline: timeline as any,
+          ...recognitionPatchFromTimeline(timeline),
         },
       });
     }
@@ -1143,6 +1158,21 @@ export class DispatchService {
               : {}),
           },
         });
+
+        // P12: a fresh deliveredAt stamp creates/updates the dispatch
+        // fallback — re-derive recognition even when order advancement
+        // below cannot move (guards). Own short transaction: the sync
+        // loop itself is not transactional (pre-existing).
+        if (
+          effectiveStatus === 'DELIVERED' &&
+          !dispatch.deliveredAt &&
+          dispatch.orderId
+        ) {
+          const syncOrderId: string = dispatch.orderId;
+          await this.prisma.$transaction((tx) =>
+            refreshOrderRecognition(tx, syncOrderId),
+          );
+        }
 
         // Order-level courier status (webhook parity: raw courier status).
         // Unmatched dispatches have no order to stamp yet — the dispatch
@@ -1733,7 +1763,14 @@ export class DispatchService {
       throw new BadRequestException('Dispatch is not flagged');
 
     if (action === 'cancel') {
-      await this.prisma.dispatch.delete({ where: { id } });
+      const removed = await this.prisma.dispatch.delete({ where: { id } });
+      // P12: dropping the dispatch can lower MAX(deliveredAt).
+      if (removed.orderId) {
+        const removedOrderId: string = removed.orderId;
+        await this.prisma.$transaction((tx) =>
+          refreshOrderRecognition(tx, removedOrderId),
+        );
+      }
       return { message: 'Duplicate dispatch cancelled' };
     }
 
@@ -1804,6 +1841,9 @@ export class DispatchService {
           performedBy: performedBy || 'system',
         },
       ]);
+      // P12: assigning a dispatch can raise MAX(deliveredAt) for this
+      // order (dispatch fallback) — re-derive in the same tx.
+      await refreshOrderRecognition(tx, orderId);
       return row;
     });
     return updated;
@@ -1811,6 +1851,14 @@ export class DispatchService {
 
   async remove(id: string) {
     const deleted = await this.prisma.dispatch.delete({ where: { id } });
+    // P12: dropping the dispatch can lower MAX(deliveredAt) (or clear
+    // it) — re-derive the order's recognition columns.
+    if (deleted.orderId) {
+      const removedOrderId: string = deleted.orderId;
+      await this.prisma.$transaction((tx) =>
+        refreshOrderRecognition(tx, removedOrderId),
+      );
+    }
     // Dispatch rows feed the Delivered-date fallback — dropping one changes
     // recognition inputs, so drop cached analytics too.
     await this.invalidateAnalytics();

@@ -10,10 +10,13 @@ describe('DashboardService', () => {
   let prisma: any;
 
   const mockPrisma = {
-    order: { count: jest.fn(), groupBy: jest.fn() },
+    order: { count: jest.fn(), groupBy: jest.fn(), findMany: jest.fn() },
     orderStatus: { findMany: jest.fn() },
     payment: { count: jest.fn(), aggregate: jest.fn() },
     refund: { count: jest.fn() },
+    customerProfile: { count: jest.fn() },
+    product: { count: jest.fn() },
+    pageView: { count: jest.fn(), groupBy: jest.fn() },
     $queryRawUnsafe: jest.fn(),
   };
 
@@ -370,6 +373,8 @@ describe('DashboardService', () => {
       await service.getOperationalKpis(start.toISOString(), end.toISOString());
 
       // ISO datetimes expand to their containing Dhaka days (see above).
+      // Shared revenueWhere also excludes PAID payments of trashed /
+      // non-SALE orders from revenue.
       expect(prisma.payment.aggregate).toHaveBeenCalledWith({
         _sum: { amount: true },
         where: {
@@ -378,6 +383,7 @@ describe('DashboardService', () => {
             gte: new Date('2025-05-31T18:00:00.000Z'),
             lte: new Date('2025-06-16T17:59:59.999Z'),
           },
+          order: { trashedAt: null, kind: 'SALE' },
         },
       });
     });
@@ -638,7 +644,11 @@ describe('DashboardService', () => {
       });
       expect(prisma.payment.aggregate).toHaveBeenCalledWith({
         _sum: { amount: true },
-        where: { status: 'PAID', createdAt: { gte: start, lte: end } },
+        where: {
+          status: 'PAID',
+          createdAt: { gte: start, lte: end },
+          order: { trashedAt: null, kind: 'SALE' },
+        },
       });
     });
 
@@ -825,6 +835,48 @@ describe('DashboardService', () => {
         expect(src).toContain(` ${n}. `);
       }
       expect(src).toContain('Sequence numbers are document numbers');
+    });
+  });
+
+  describe('getStats / getAnalytics revenue + visitor definitions', () => {
+    it('getStats revenue excludes trashed/non-SALE and customers count CustomerProfile', async () => {
+      prisma.order.count.mockResolvedValue(3);
+      prisma.payment.aggregate.mockResolvedValue({ _sum: { amount: 900 } });
+      prisma.customerProfile.count.mockResolvedValue(7);
+      prisma.product.count.mockResolvedValue(2);
+      prisma.order.findMany.mockResolvedValue([]);
+      const result = await service.getStats('2025-06-01', '2025-06-15');
+      expect(result.totalCustomers).toBe(7);
+      expect(prisma.customerProfile.count).toHaveBeenCalledWith();
+      expect(prisma.payment.aggregate).toHaveBeenCalledWith({
+        _sum: { amount: true },
+        where: {
+          status: 'PAID',
+          createdAt: {
+            gte: new Date('2025-05-31T18:00:00.000Z'),
+            lte: new Date('2025-06-15T17:59:59.999Z'),
+          },
+          order: { trashedAt: null, kind: 'SALE' },
+        },
+      });
+    });
+
+    it('getAnalytics reports real uniqueVisitors/bounceRate, never hardcoded zeros', async () => {
+      prisma.order.count.mockResolvedValue(4);
+      prisma.payment.aggregate.mockResolvedValue({ _sum: { amount: 100 } });
+      prisma.pageView.count.mockResolvedValue(6);
+      prisma.pageView.groupBy.mockResolvedValue([
+        { sessionId: 'a', _count: { _all: 1 } },
+        { sessionId: 'b', _count: { _all: 3 } },
+        { sessionId: 'c', _count: { _all: 2 } },
+      ]);
+      const result = await service.getAnalytics('2025-06-01', '2025-06-15');
+      expect(result.uniqueVisitors).toBe(3);
+      expect(result.bounceRate).toBe('33.33%');
+      expect(prisma.payment.aggregate.mock.calls[0][0].where.order).toEqual({
+        trashedAt: null,
+        kind: 'SALE',
+      });
     });
   });
 

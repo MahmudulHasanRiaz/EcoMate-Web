@@ -270,7 +270,7 @@ describe('OperationalKpiStrip', () => {
         .not.toBeInTheDocument()
     })
 
-    it('drops every card when no status has orders (never shows an empty strip)', async () => {
+    it('keeps core cards at zero when no status has orders (never an empty strip)', async () => {
       vi.mocked(dashboardApi.getOperationalKpis).mockResolvedValue({
         data: { ...KPIS, newOrders: 0, statusCounts: statusCounts({}) },
       } as any)
@@ -283,7 +283,9 @@ describe('OperationalKpiStrip', () => {
       const view = await wrap(makeClient(), RANGE_TODAY, 'today')
 
       await vi.waitFor(() => {
-        expect(view.container.querySelectorAll('.kpi-card').length).toBe(0)
+        // Core tiles (Created/Pending, Confirmed, Delivered) +
+        // Currently Pending stay visible at a real zero.
+        expect(view.container.querySelectorAll('.kpi-card').length).toBe(4)
       })
     })
 
@@ -317,7 +319,14 @@ describe('OperationalKpiStrip', () => {
       await vi.waitFor(() => {
         // Currently Pending survives the refilter (pipeline mock still
         // reports Pending 42) and sits right after the creation tile.
-        expect(cardLabels(view)).toEqual(['Created · Last 7 days', 'Currently Pending', 'Hold'])
+        // Core Confirmed/Delivered stay visible at zero alongside Hold.
+        expect(cardLabels(view)).toEqual([
+          'Created · Last 7 days',
+          'Currently Pending',
+          'Hold',
+          'Confirmed',
+          'Delivered',
+        ])
       })
     })
   })

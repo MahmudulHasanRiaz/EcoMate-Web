@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ShoppingCart,
@@ -137,6 +137,8 @@ function presentationFor(name: string): StatusPresentation {
   }
 }
 
+const CORE_STATUS_NAMES = ['Pending', 'Confirmed', 'Delivered'] as const
+
 export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: WidgetProps) {
   const startStr = dateRange.start.toISOString()
   const endStr = dateRange.end.toISOString()
@@ -155,6 +157,7 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
         ? dashboardApi.getOperationalPipelineKpis(startStr, endStr)
         : dashboardApi.getOperationalKpis(startStr, endStr),
     refetchInterval: 30_000,
+    placeholderData: keepPreviousData,
   })
 
   const kpi = kpiRes?.data
@@ -216,16 +219,34 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
   // One tile per order status, straight from the response. While loading or on
   // error the catalogue is unknown, so tiles fall back to the known statuses
   // with a null (—) value rather than collapsing the strip to nothing.
-  const statusCounts: OrderStatusCount[] =
-    kpi?.statusCounts ??
-    (isLoading || hasError
-      ? Object.keys(STATUS_PRESENTATION).map((name, i) => ({
-          name,
-          count: 0,
-          color: '',
-          sortOrder: i,
-        }))
-      : [])
+  // An EMPTY statusCounts array is "catalogue unknown" too: the backend
+  // catalogue is the configured OrderStatus rows, so a shop with none
+  // configured returns [] — `??` alone let that through and the strip
+  // rendered as an empty row. Values stay null then (never a fake 0).
+  const hasServerCatalogue = Boolean(kpi?.statusCounts?.length)
+  const knownStatusNames = Object.keys(STATUS_PRESENTATION)
+  const knownStatusFallback: OrderStatusCount[] = CORE_STATUS_NAMES.map(
+    (name) => ({
+      name,
+      count: 0,
+      color: '',
+      sortOrder: knownStatusNames.indexOf(name),
+    }),
+  )
+  const serverStatusCounts = hasServerCatalogue ? kpi!.statusCounts! : []
+  const missingCoreStatuses = CORE_STATUS_NAMES.filter(
+    (name) => !serverStatusCounts.some((s) => s.name === name),
+  ).map((name) => ({
+    name,
+    count: 0,
+    color: '',
+    sortOrder: knownStatusNames.indexOf(name),
+  }))
+  const statusCounts: OrderStatusCount[] = hasServerCatalogue
+    ? [...serverStatusCounts, ...missingCoreStatuses]
+    : isLoading || hasError || kpi
+      ? knownStatusFallback
+      : []
 
   const tiles: KpiTile[] = statusCounts
     .slice()
@@ -242,7 +263,7 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
         statusName: s.name,
         // Null (not 0) while the value is unknown, so an empty tile is never
         // mistaken for a real zero and silently hidden below.
-        raw: kpi ? s.count : null,
+        raw: hasServerCatalogue ? s.count : null,
         format: formatNumber,
         // G7: every tile carries its basis AND its period in its subtext —
         // creation vs status-entry (activity) vs current-state-of-cohort
@@ -265,14 +286,21 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
         filterStatusName: isCreationTile ? null : s.name,
       }
     })
-    // A status with no orders in the selected period is not shown at all —
-    // but only once its real (zero) value is known, never while loading.
-    .filter((t) => t.raw === null || t.raw > 0)
+    // Core KPIs always stay visible (including a real zero); extra
+    // statuses appear only when non-zero. Unknown values stay dash-only
+    // for the core set, never a wall of placeholder cards.
+    .filter(
+      (t) =>
+        CORE_STATUS_NAMES.includes(
+          t.statusName as (typeof CORE_STATUS_NAMES)[number],
+        ) ||
+        (t.raw !== null && t.raw > 0),
+    )
 
   // Activity view only: "Currently Pending" next to "Created Today" — the
   // pipeline cohort's current Pending count, from the pipeline endpoint
   // above. Hidden while the pipeline query errors (no phantom dash) and
-  // when the count is a known zero, like every other tile.
+  // a known zero stays visible as a core KPI.
   const currentlyPendingTile: KpiTile | null =
     !isPipeline && !pipelineKpiError
       ? {
@@ -297,11 +325,11 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
   // below says the two views share that total instead. Gated on `kpi`
   // so no phantom dash renders while loading.
   const totalTile: KpiTile | null =
-    kpi && isPipeline
+    isPipeline && (kpi || hasError)
       ? {
           label: 'Total Orders',
           statusName: '__total__',
-          raw: kpi.newOrders,
+          raw: kpi?.newOrders ?? null,
           format: formatNumber,
           subtext: `Cohort total · ${periodLabel}`,
           tooltip:
@@ -312,13 +340,10 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
           filterStatusName: null,
         }
       : null
-  const allTiles = [
-    ...(totalTile && totalTile.raw !== null && totalTile.raw > 0 ? [totalTile] : []),
-    ...tiles,
-  ]
+  const allTiles = [...(totalTile ? [totalTile] : []), ...tiles]
   // Currently Pending sits directly after Created Today, so the two numbers
-  // the owner compares are adjacent; a known-zero backlog stays hidden.
-  if (currentlyPendingTile && (currentlyPendingTile.raw === null || currentlyPendingTile.raw > 0)) {
+  // the owner compares are adjacent, including at zero.
+  if (currentlyPendingTile) {
     const createdIdx = allTiles.findIndex((t) => t.statusName === 'Pending')
     allTiles.splice(createdIdx >= 0 ? createdIdx + 1 : 0, 0, currentlyPendingTile)
   }
@@ -346,6 +371,9 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
       </p>
       {/* Every configured order status gets a card, so the row reflows with the
           filter: a status with no orders in the period is simply absent. */}
+      {!isLoading && !hasError && allTiles.length === 0 && (
+        <p className="rounded-[4px] border p-4 text-center text-sm text-muted-foreground">No KPI data for this period yet.</p>
+      )}
       <div key={view} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {allTiles.map((tile, i) => {
           // G5: a creation/cohort total has no status filter, so it must not

@@ -19,6 +19,11 @@ import { CustomerAddressService } from '../customers/customer-address.service';
 import { SalesChannelService } from '../sales-channel/sales-channel.service';
 import { OrdersEventService } from './orders-event.service';
 import { withTimelineSources } from './timeline-source';
+import {
+  recognitionPatchFromTimeline,
+  refreshOrderRecognition,
+} from './recognition-dates';
+import { resolveChannels } from './channels/channel-resolver';
 import { resolveEffectivePaymentSettings } from '../payments/payment-settings';
 import {
   findConfiguredGateway,
@@ -2761,6 +2766,68 @@ export class OrdersService {
         attributionWindowDays: attributionWindowDays,
       });
 
+      // P12 (Phase 5 WS-A): channel dimensions dual-write. Legacy
+      // salesChannel/source* are still written verbatim below; the P12
+      // dimensions are derived by the single ChannelResolver and written
+      // in the SAME transaction. Best-effort showroom reads never break
+      // ordering (null on any failure). utmSource comes from
+      // sessionFallback (already fetched above) — no second session query.
+      // NOTE: this is a DIFFERENT dimension system from the canonical
+      // channel/channelEntity/sourceSlug/acquisitionType above — all
+      // coexist on the row.
+      const resolvedChannels = resolveChannels({
+        salesChannel: dto.salesChannel || 'WEBSITE',
+        source: isStaffCreate ? 'MANUAL' : 'ECOMMERCE',
+        sourcePlatform: resolvedSourcePlatform,
+        sourceType: resolvedSourceType,
+        sourceEntity: dto.sourceEntity || null,
+        utmSource: sessionFallback?.utmSource ?? null,
+      });
+      let resolvedShowroomId: string | null = null;
+      // Explicit showroomId (admin picker) wins when it names a real
+      // showroom row; otherwise fall back to sourceEntity name resolution
+      // (unique match only — an ambiguous name resolves to NULL, never a
+      // guess).
+      if ((dto as any).showroomId) {
+        try {
+          const explicit = await tx.warehouse.findFirst({
+            where: { id: (dto as any).showroomId, type: 'showroom' },
+            select: { id: true },
+          });
+          resolvedShowroomId = explicit?.id ?? null;
+        } catch {
+          resolvedShowroomId = null;
+        }
+      }
+      if (!resolvedShowroomId && resolvedChannels.showroomName) {
+        try {
+          const matches = await tx.warehouse.findMany({
+            where: {
+              type: 'showroom',
+              name: { equals: resolvedChannels.showroomName, mode: 'insensitive' },
+            },
+            select: { id: true },
+            take: 2,
+          });
+          resolvedShowroomId = matches.length === 1 ? matches[0].id : null;
+        } catch {
+          resolvedShowroomId = null;
+        }
+      }
+      // Initial timeline built once so the recognition columns stamp from
+      // the exact same entries in the create below.
+      const initialTimeline = [
+        {
+          status: initialStatus.name,
+          timestamp: new Date().toISOString(),
+          note: 'Order created',
+          // Record WHO created the order — staff email for admin creates,
+          // 'Customer' for guest storefront orders. The admin timeline UI
+          // reads performedBy to render the actor badge.
+          performedBy: user?.email || 'Customer',
+        },
+      ];
+
       // Mint LAST, inside this transaction, immediately before the order
       // row is written: every validation above (prices, stock gates,
       // coupon, attribution) has already passed, and if anything below
@@ -2821,6 +2888,13 @@ export class OrdersService {
           // as mapped. That marker is what stops the historical backfill from
           // ever reprocessing it.
           channelMappedAt: new Date(),
+          // P12 dual-write: dimensions beside the legacy columns, same
+          // row, same transaction. The writer stamps the backfill marker
+          // so the boot backfill never reprocesses this row.
+          salesChannelType: resolvedChannels.salesChannelType,
+          showroomId: resolvedShowroomId,
+          marketingChannel: resolvedChannels.marketingChannel,
+          analyticsBackfilledAt: new Date(),
           trackingSessionId: dto.trackingSessionId ?? null,
           // Frozen technical + attribution context (never updated afterwards).
           ipAddress: clientIp || null,
@@ -2890,17 +2964,10 @@ export class OrdersService {
               };
             }),
           },
-          timeline: [
-            {
-              status: initialStatus.name,
-              timestamp: new Date().toISOString(),
-              note: 'Order created',
-              // Record WHO created the order — staff email for admin creates,
-              // 'Customer' for guest storefront orders. The admin timeline UI
-              // reads performedBy to render the actor badge.
-              performedBy: user?.email || 'Customer',
-            },
-          ] as any,
+          timeline: initialTimeline as any,
+          // Recognition stamp from the exact initial entries ({} for every
+          // non-Delivered initial status).
+          ...recognitionPatchFromTimeline(initialTimeline),
         },
         include: {
           customer: {
@@ -4536,6 +4603,15 @@ export class OrdersService {
         }
       }
 
+      // P12: if this edit rewrote the timeline, re-derive the recognition
+      // columns from the exact array being written ({} when it carries no
+      // Delivered entry, so a dispatch fallback is never clobbered).
+      if (Array.isArray((data as any).timeline)) {
+        Object.assign(
+          data,
+          recognitionPatchFromTimeline((data as any).timeline),
+        );
+      }
       return tx.order.update({
         where: { id },
         data,
@@ -4611,7 +4687,10 @@ export class OrdersService {
 
     return this.prisma.order.update({
       where: { id: orderId },
-      data: { timeline: timeline as any },
+      data: {
+        timeline: timeline as any,
+        ...recognitionPatchFromTimeline(timeline),
+      },
       include: {
         status: true,
         customer: { select: { id: true, name: true } },
@@ -4845,6 +4924,10 @@ export class OrdersService {
         data: {
           statusId: dto.statusId,
           timeline: timeline as any,
+          // P12: stamp recognition columns in the SAME transaction as the
+          // timeline write. {} when the new timeline has no Delivered
+          // entry, so a dispatch-fallback value is never clobbered.
+          ...recognitionPatchFromTimeline(timeline),
           // First manual mutation takes ownership; an existing assignment is preserved.
           ...(shouldAutoAssign(userId, order.assignedToId)
             ? { assignedToId: userId, assignedAt: new Date() }
@@ -5259,7 +5342,10 @@ export class OrdersService {
     ];
     const updated = await this.prisma.order.update({
       where: { id: orderId },
-      data: { timeline: timeline as any },
+      data: {
+        timeline: timeline as any,
+        ...recognitionPatchFromTimeline(timeline),
+      },
       include: { status: true },
     });
     return { return: ret, order: updated };
@@ -5720,6 +5806,7 @@ export class OrdersService {
             subtotal,
             total,
             timeline: timeline as any,
+            ...recognitionPatchFromTimeline(timeline),
             ...(shouldAutoAssign(userId, order.assignedToId)
               ? { assignedToId: userId, assignedAt: new Date() }
               : {}),
@@ -5883,6 +5970,7 @@ export class OrdersService {
           subtotal,
           total,
           timeline: timeline as any,
+          ...recognitionPatchFromTimeline(timeline),
           // First manual mutation takes ownership; an existing assignment is preserved.
           ...(shouldAutoAssign(userId, order.assignedToId)
             ? { assignedToId: userId, assignedAt: new Date() }
@@ -5976,6 +6064,7 @@ export class OrdersService {
           subtotal,
           total,
           timeline: timeline as any,
+          ...recognitionPatchFromTimeline(timeline),
           // First manual mutation takes ownership; an existing assignment is preserved.
           ...(shouldAutoAssign(userId, order.assignedToId)
             ? { assignedToId: userId, assignedAt: new Date() }
@@ -6221,7 +6310,12 @@ export class OrdersService {
           ];
           await tx.order.update({
             where: { id: order.id },
-            data: { timeline: tl as any },
+            data: {
+              timeline: tl as any,
+              // P12: same-transaction recognition stamp ({} when the bulk
+              // target is not Delivered).
+              ...recognitionPatchFromTimeline(tl),
+            },
           });
 
           if (this.staffPerformance && userId) {
@@ -6644,7 +6738,11 @@ export class OrdersService {
     const updated = await this.prisma.$transaction(async (tx) => {
       const u = await tx.order.update({
         where: { id: orderId },
-        data: { statusId: cancelled.id, timeline: timeline as any },
+        data: {
+          statusId: cancelled.id,
+          timeline: timeline as any,
+          ...recognitionPatchFromTimeline(timeline),
+        },
         include: { status: true },
       });
 
@@ -6757,6 +6855,10 @@ export class OrdersService {
         data: {
           trashedAt: new Date(),
           timeline: timeline as any,
+          // P12: the trash entry carries status=current status — on a
+          // Delivered order that entry IS a Delivered transition under the
+          // contract (latest wins), so re-derive in the same tx.
+          ...recognitionPatchFromTimeline(timeline),
         },
       });
 
@@ -6811,6 +6913,7 @@ export class OrdersService {
         data: {
           trashedAt: null,
           timeline: timeline as any,
+          ...recognitionPatchFromTimeline(timeline),
         },
       });
 
@@ -6893,6 +6996,9 @@ export class OrdersService {
         where: { id: orderId },
         data: { statusId: targetStatus.id },
       });
+      // P12: this path writes no timeline entry, so only the dispatch
+      // fallback can move the recognition columns — re-derive in-tx.
+      await refreshOrderRecognition(tx, orderId);
 
       // Lifecycle coverage for this (currently unused) transition path, so a
       // future caller gets the same events as updateStatus().

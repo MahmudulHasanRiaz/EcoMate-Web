@@ -76,12 +76,14 @@ describe('Courier Task 1 — paid means delivered + money recording', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         update: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
       },
       payment: {
         create: jest.fn(),
         findMany: jest.fn().mockResolvedValue([]),
       },
-      $transaction: jest.fn((cb: any) => cb({})),
+      // Phase 5 P12: DELIVERED stamp refreshes recognition in-tx (order.findFirst + dispatch.aggregate).
+      $transaction: jest.fn((cb: any) => cb(prisma)),
     };
     ordersService = { updateStatus: jest.fn().mockResolvedValue({}) };
 

@@ -157,6 +157,32 @@ enum AcquisitionType {
   UNKNOWN
 }
 
+// ── P12 channel dimensions (Phase 5 WS-A; MT P8 parity) ─────────────────
+// A THIRD, coarser pair of dimensions beside legacy SalesChannel and the
+// canonical channel/sourceSlug pair above — all three coexist, none is
+// renamed or rewritten: salesChannelType says online vs offline,
+// marketingChannel says which marketing platform brought the sale (CALL is
+// deliberately NOT a member — a phone call is an origin, not marketing),
+// and Order.showroomId names the physical showroom when there is one.
+// Derived by the single ChannelResolver (orders/channels/channel-resolver.ts)
+// on every write path and by the automatic historical backfill.
+enum SalesChannelType {
+  ONLINE
+  OFFLINE
+}
+
+enum MarketingChannel {
+  FACEBOOK
+  MESSENGER
+  INSTAGRAM
+  INSTAGRAM_INBOX
+  TIKTOK
+  TIKTOK_INBOX
+  WHATSAPP
+  THREADS
+  OTHER
+}
+
 model UserProfile {
   id                  String     @id @default(uuid())
   firstName           String
@@ -978,6 +1004,30 @@ model Order {
   /// API responses and UI.
   channelMappedAt          DateTime?
   sourcePlatformRef        SourcePlatform?    @relation(fields: [sourceSlug], references: [slug])
+  // ── P12 channel dimensions + recognition dates (Phase 5 WS-A) ──────────
+  // Additive and nullable: a pre-migration row reads NULL until the
+  // automatic backfill (AnalyticsBackfillService, runs on boot, batched,
+  // resumable — Q-S3, no manual step) stamps it. Writers dual-write these
+  // in the same transaction as the legacy columns from day one.
+  salesChannelType         SalesChannelType?
+  marketingChannel         MarketingChannel?
+  showroomId               String?
+  showroom                 Warehouse?         @relation("OrderShowroom", fields: [showroomId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  /// Earliest parseable 'Delivered' timeline transition (timeline only).
+  firstDeliveredAt         DateTime?
+  /// Revenue recognition date: latest parseable 'Delivered' timeline
+  /// transition, else MAX(Dispatch.deliveredAt), else NULL (unrecognised).
+  /// Maintained by orders/recognition-dates.ts on every write path; the
+  /// derivation is metric-contract.resolveRevenueEvent, never re-invented.
+  revenueDate              DateTime?
+  /// 'timeline' | 'dispatch' | NULL (NULL = unrecognised).
+  revenueDateSource        String?
+  /// MIGRATION MARKER — NOT business data (same pattern as channelMappedAt).
+  /// Distinguishes "P12 backfill has not run for this row" from "it ran and
+  /// NULL dimensions/dates are the correct answer". Writers stamp it at
+  /// create; the boot backfill stamps it per processed row, which is what
+  /// makes the backfill idempotent and resumable. Excluded from UI.
+  analyticsBackfilledAt    DateTime?
   posSessionId             String?
   idempotencyKey           String?            @unique
   posSession               PosSession?        @relation(fields: [posSessionId], references: [id])
@@ -1080,10 +1130,21 @@ model Order {
   @@index([channel])
   @@index([sourceSlug])
   @@index([channelMappedAt])
+  // P12 dimensions + recognition dates: analytics range scans and
+  // channel/showroom breakdowns; the backfill work set is
+  // (analyticsBackfilledAt IS NULL).
+  @@index([salesChannelType])
+  @@index([marketingChannel])
+  @@index([showroomId])
+  @@index([revenueDate])
+  @@index([kind, revenueDate])
+  @@index([statusId, revenueDate])
+  @@index([analyticsBackfilledAt])
   @@index([trackingSessionId])
   @@index([trashedAt])
   @@index([ipAddress])
   @@index([kind])
+  @@index([updatedAt])
   @@index([returnOfOrderId])
   // Orders-list search: order number and guest name are matched as substrings.
   @@index([displayId(ops: raw("gin_trgm_ops"))], type: Gin, map: "Order_displayId_trgm_idx")
@@ -1196,6 +1257,7 @@ model Payment {
 
   @@unique([transactionId, gatewayCode])
   @@index([orderId])
+  @@index([status, createdAt])
   @@index([accountId])
   @@index([gatewayCode])
   @@index([transactionId])
@@ -1780,6 +1842,7 @@ model Return {
   updatedAt       DateTime @updatedAt
 
   @@index([orderId])
+  @@index([receivedAt])
   @@index([courierReturnId])
 }
 
@@ -2072,6 +2135,7 @@ model Refund {
   processor UserProfile? @relation("RefundProcessor", fields: [processedBy], references: [id])
 
   @@index([orderId])
+  @@index([status, processedAt])
   @@index([exchangeOrderId])
 }
 
@@ -3478,6 +3542,7 @@ model Warehouse {
   zones                              Zone[]
   binLocations                       BinLocation[]
   posSessions                        PosSession[]
+  showroomOrders                     Order[]             @relation("OrderShowroom")
   physicalInventories                PhysicalInventory[]
   physicalLedgers                    PhysicalInventoryLedger[]
   physicalReservations               PhysicalReservation[]
@@ -5702,4 +5767,95 @@ model AdminActivityLog {
   @@index([actorUserId, createdAt])
   @@index([category, createdAt])
   @@index([entityType, entityId])
+}
+
+/// Analytics daily rollups (Phase 5 WS-B / P11): precomputed per-(Dhaka
+/// day, current status, channel) sums of the order-derived P&L lines,
+/// tenant-free port of MT AnalyticsDailyRollup. Each measure is dated
+/// by its own event day (recognition / return / refund / cash-booked);
+/// see src/business-analytics/rollups/README.md for the grain, the
+/// coverage contract, and the one quantified non-footing edge.
+/// status = order's CURRENT status at refresh (snapshot semantics);
+/// channel never null ('UNKNOWN' fallback). Marketing/opex/diagnostics
+/// deliberately not here. Written only by
+/// AnalyticsDailyRollupRefreshService (whole-day delete + re-insert).
+model AnalyticsDailyRollup {
+  id        String   @id @default(uuid())
+  /// Dhaka calendar day (UTC midnight of the Dhaka date; @db.Date stores the date only).
+  date      DateTime @db.Date
+  /// Order's current status name at refresh time (snapshot semantics).
+  status    String
+  /// Resolved channel string (canonical V2 / mapped legacy / 'UNKNOWN').
+  channel   String   @default("UNKNOWN")
+
+  // Recognition measures (dated by recognition day).
+  recognisedOrders       Int      @default(0)
+  grossSales             Decimal  @default(0) @db.Decimal(12, 2)
+  discounts              Decimal  @default(0) @db.Decimal(12, 2)
+  cogs                   Decimal  @default(0) @db.Decimal(12, 2)
+  fulfillmentCost        Decimal  @default(0) @db.Decimal(12, 2)
+  paymentFees            Decimal  @default(0) @db.Decimal(12, 2)
+  deliveryChargeRetained Decimal  @default(0) @db.Decimal(12, 2)
+  partialOrders          Int      @default(0)
+  partialGrossSales      Decimal  @default(0) @db.Decimal(12, 2)
+  partialNetSales        Decimal  @default(0) @db.Decimal(12, 2)
+  /// Returned portion of Partial orders (informational; already excluded from gross).
+  partialReturnedAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  costNotSetUnits        Int      @default(0)
+  costNotSetAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  costNotSetLines        Int      @default(0)
+  // COGS / shipping / fee coverage counters (reproduce computePnl states).
+  cogsActualUnits        Int      @default(0)
+  cogsEstimatedUnits     Int      @default(0)
+  cogsUnavailableUnits   Int      @default(0)
+  cogsUnavailableItems   Int      @default(0)
+  shipActualOrders       Int      @default(0)
+  shipEstimatedOrders    Int      @default(0)
+  shipUnavailableOrders  Int      @default(0)
+  paidPayments           Int      @default(0)
+  paymentsWithFee        Int      @default(0)
+  paymentsWithoutFee     Int      @default(0)
+  onlineRecognisedOrders Int      @default(0)
+  codRecognisedOrders    Int      @default(0)
+  codSettledOrders       Int      @default(0)
+  codUnsettledOrders     Int      @default(0)
+  deliveryChargeInferences Int    @default(0)
+  excludedCodShippingCharge Decimal @default(0) @db.Decimal(12, 2)
+
+  // Return measures (dated by the return event day).
+  returnsAmount        Decimal  @default(0) @db.Decimal(12, 2)
+  returnedCogs         Decimal  @default(0) @db.Decimal(12, 2)
+  damagedCogs          Decimal  @default(0) @db.Decimal(12, 2)
+  returnEvents         Int      @default(0)
+  receivedReturnEvents Int      @default(0)
+
+  // Refund measures (dated by the refund event day).
+  refundsReversal      Decimal  @default(0) @db.Decimal(12, 2)
+  informationalRefunds Decimal  @default(0) @db.Decimal(12, 2)
+
+  // Cash / booked lenses (dated by payment / order createdAt day).
+  cashCollected Decimal  @default(0) @db.Decimal(12, 2)
+  cashPayments  Int      @default(0)
+  bookedAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  bookedOrders  Int      @default(0)
+
+  // Row-local derivations (additive: every input sums over days).
+  netSales Decimal  @default(0) @db.Decimal(12, 2)
+  cogsNet  Decimal  @default(0) @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+}
+
+/// Coverage marker: one row per Dhaka day the rollup refresh has
+/// processed (including legitimately empty days), upserted in the same
+/// transaction as the day's AnalyticsDailyRollup rows. Readers treat a
+/// day without a marker as not-yet-rolled-up and fall back to the live
+/// path — never as zero.
+model AnalyticsRollupCoverageDay {
+  /// UTC midnight of the Dhaka calendar day (@db.Date stores the date).
+  date        DateTime @id @db.Date
+  rowsWritten Int      @default(0)
+  refreshedAt DateTime @default(now())
 }

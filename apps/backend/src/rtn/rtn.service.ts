@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { OrdersService } from '../orders/orders.service';
 import { appendOrderTimeline } from '../orders/order-timeline.util';
+import { recognitionPatchFromTimeline } from '../orders/recognition-dates';
 import { OrdersEventService } from '../orders/orders-event.service';
 import { DispatchService } from '../dispatch/dispatch.service';
 import { CancelReturnStockService } from '../stock/cancel-return-stock.service';
@@ -319,6 +320,17 @@ export class RtnService {
             displayId: rtnDisplayId,
             kind: 'RETURN',
             returnOfOrderId: original.id,
+            // P12: exchange/RTN legs inherit the original sale's channel
+            // dimensions (same sale, not a new MANUAL origin). NULL when
+            // the original predates the backfill — the boot backfill then
+            // inherits from the original once it is stamped.
+            salesChannelType: (original as any).salesChannelType ?? null,
+            marketingChannel: (original as any).marketingChannel ?? null,
+            showroomId: (original as any).showroomId ?? null,
+            analyticsBackfilledAt: (original as any).salesChannelType
+              ? new Date()
+              : null,
+
             statusId: returnPending.id,
             source: 'MANUAL',
             subtotal: rtnSubtotal,
@@ -351,6 +363,9 @@ export class RtnService {
                 ...(dto.reason ? { reason: dto.reason } : {}),
               },
             ] as any,
+            ...recognitionPatchFromTimeline([
+              { status: 'Return Pending', timestamp: now },
+            ]),
           },
         });
 

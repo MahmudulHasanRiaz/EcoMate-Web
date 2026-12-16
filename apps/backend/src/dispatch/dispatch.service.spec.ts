@@ -34,6 +34,7 @@ describe('DispatchService', () => {
         delete: jest.fn().mockResolvedValue({}),
         count: jest.fn().mockResolvedValue(0),
         groupBy: jest.fn().mockResolvedValue([]),
+        aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
       },
       order: {
         findUnique: jest.fn().mockResolvedValue(null),

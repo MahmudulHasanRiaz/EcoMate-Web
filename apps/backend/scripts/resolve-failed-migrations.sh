@@ -934,6 +934,69 @@ probe_ddl() {
       fi
       ;;
 
+    20261216200000_analytics_recognition_channel_dimensions)
+      # DDL: SalesChannelType + MarketingChannel enums, 7 Order columns,
+      # showroom FK, 7 indexes (Phase 5 WS-A P12). All statements are
+      # IF NOT EXISTS / DO-guarded, so a partial state is UNKNOWN
+      # (manual), never auto-resolved.
+      types="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_type
+           WHERE typname IN ('SalesChannelType','MarketingChannel');"
+      )"
+      cols="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM information_schema.columns
+           WHERE table_schema='public' AND table_name='Order'
+             AND column_name IN ('salesChannelType','marketingChannel',
+               'showroomId','firstDeliveredAt','revenueDate',
+               'revenueDateSource','analyticsBackfilledAt');"
+      )"
+      if [ "$types" = "2" ] && [ "$cols" = "7" ]; then
+        echo "APPLIED"
+      elif [ "$types" = "0" ] && [ "$cols" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
+    20261216210000_analytics_daily_rollups)
+      # DDL: AnalyticsDailyRollup + AnalyticsRollupCoverageDay tables,
+      # unique key + 3 rollup indexes, 4 candidate indexes on
+      # Order/Payment/Refund/Return (Phase 5 WS-B P11). Plain CREATE
+      # (no IF NOT EXISTS), so a partial state is UNKNOWN (manual),
+      # never auto-resolved.
+      tables="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_tables
+           WHERE schemaname='public'
+             AND tablename IN ('AnalyticsDailyRollup',
+               'AnalyticsRollupCoverageDay');"
+      )"
+      indexes="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_indexes
+           WHERE schemaname='public'
+             AND indexname IN (
+               'AnalyticsDailyRollup_date_status_channel_key',
+               'AnalyticsDailyRollup_date_idx',
+               'AnalyticsDailyRollup_date_channel_idx',
+               'AnalyticsDailyRollup_date_status_idx',
+               'Order_updatedAt_idx',
+               'Payment_status_createdAt_idx',
+               'Refund_status_processedAt_idx',
+               'Return_receivedAt_idx');"
+      )"
+      if [ "$tables" = "2" ] && [ "$indexes" = "8" ]; then
+        echo "APPLIED"
+      elif [ "$tables" = "0" ] && [ "$indexes" = "0" ]; then
+        echo "NOT_APPLIED"
+      else
+        echo "UNKNOWN"
+      fi
+      ;;
+
     *)
       echo "UNKNOWN"
       ;;

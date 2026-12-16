@@ -23,6 +23,8 @@ import { Prisma } from '@prisma/client';
 import { CommissionsService } from '../commissions/commissions.service';
 import { CustomerAddressService } from '../customers/customer-address.service';
 import { SalesChannelService } from '../sales-channel/sales-channel.service';
+import { resolveChannels } from '../orders/channels/channel-resolver';
+import { recognitionPatchFromTimeline } from '../orders/recognition-dates';
 import {
   assertGatewayUsableOnSurface,
   resolveGatewayAccountId,
@@ -886,6 +888,18 @@ private async resolveCanonicalPos(
           `Status "${statusName}" not found. Please create an order status named "${isInstantDelivery ? 'Delivered' : 'Confirmed'}" in settings.`,
         );
 
+      const posTimeline = [
+        {
+          type: 'created',
+          by: cashierId,
+          at: new Date().toISOString(),
+        },
+        {
+          type: 'payment',
+          status: 'PAID',
+          at: new Date().toISOString(),
+        },
+      ];
       const order = await tx.order.create({
         data: {
           displayId,
@@ -901,6 +915,25 @@ private async resolveCanonicalPos(
           sourcePlatform: 'POS',
           sourceType: 'SHOWROOM',
           sourceEntity: (session.showroom as any)?.name || null,
+          // P12 dual-write (Phase 5 WS-A): dimensions beside the legacy
+          // columns, same row, same transaction. showroomId is the REAL
+          // session showroom FK (not name-resolved); POS resolves OFFLINE
+          // with no marketing platform ('POS' is not one).
+          ...(() => {
+            const resolved = resolveChannels({
+              salesChannel: dto.salesChannel || 'POS',
+              source: 'POS',
+              sourcePlatform: 'POS',
+              sourceType: 'SHOWROOM',
+              sourceEntity: (session.showroom as any)?.name || null,
+            });
+            return {
+              salesChannelType: resolved.salesChannelType,
+              showroomId: (session as any).showroomId ?? session.showroom?.id ?? null,
+              marketingChannel: resolved.marketingChannel,
+              analyticsBackfilledAt: new Date(),
+            };
+          })(),
           posSessionId: sessionId,
           customerId: dto.customerId,
           guestName: dto.guestName,
@@ -928,18 +961,13 @@ private async resolveCanonicalPos(
               : {},
           customerNotes: dto.notes,
           paymentStatus: 'PAID',
-          timeline: [
-            {
-              type: 'created',
-              by: cashierId,
-              at: new Date().toISOString(),
-            },
-            {
-              type: 'payment',
-              status: 'PAID',
-              at: new Date().toISOString(),
-            },
-          ],
+          timeline: posTimeline as any,
+          // P12 recognition stamp from the exact initial entries. POS
+          // entries carry no status='Delivered', so an instant-delivery
+          // POS order stays unrecognised exactly as the metric contract
+          // reads it today (undated delivery) — materialisation never
+          // invents a date.
+          ...recognitionPatchFromTimeline(posTimeline),
         },
       });
 

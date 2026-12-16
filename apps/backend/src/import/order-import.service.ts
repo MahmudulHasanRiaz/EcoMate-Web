@@ -1,5 +1,7 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveChannels } from '../orders/channels/channel-resolver';
+import { recognitionPatchFromTimeline } from '../orders/recognition-dates';
 import { CustomersService } from '../customers/customers.service';
 import { normalizePhone } from '../common/utils/phone-utils';
 import { randomUUID } from 'node:crypto';
@@ -432,7 +434,28 @@ export class OrderImportService {
           paymentOptionType: paymentOptionType as any,
           paymentStatus: paymentStatus as any,
           viewToken: randomUUID(),
+          // P12 dual-write: an imported WooCommerce order is a website
+          // sale (ONLINE, no marketing platform evidence in the CSV).
+          ...(() => {
+            const resolved = resolveChannels({
+              salesChannel: 'WEBSITE',
+              source: 'ECOMMERCE',
+            });
+            return {
+              salesChannelType: resolved.salesChannelType,
+              showroomId: null,
+              marketingChannel: resolved.marketingChannel,
+              analyticsBackfilledAt: new Date(),
+            };
+          })(),
           timeline: timeline as any,
+          // P12 recognition stamp from the imported timeline. The first
+          // entry carries status=row.status.toUpperCase() ('COMPLETED',
+          // not 'Delivered'), so an imported Delivered order normally
+          // yields {} — unrecognised unless a dispatch delivers, exactly
+          // as the metric contract reads it. Applied anyway so any
+          // 'Delivered' entry is never missed.
+          ...recognitionPatchFromTimeline(timeline),
           createdAt: orderDate,
         },
       });

@@ -169,6 +169,16 @@ function makePrismaFake(state: {
     },
     dispatch: {
       findUnique: async ({ where }: any) => dispatches.find((d) => d.id === where.id) ?? null,
+      // Phase 5 P12: recognition refresh reads MAX(deliveredAt).
+      aggregate: async ({ where }: any) => ({
+        _max: {
+          deliveredAt:
+            dispatches
+              .filter((d) => d.orderId === where.orderId && d.deliveredAt)
+              .map((d) => d.deliveredAt)
+              .sort((a, b) => +new Date(b) - +new Date(a))[0] ?? null,
+        },
+      }),
       updateMany: async ({ where, data }: any) => {
         const target = dispatches.find((d) => d.id === where.id);
         if (!target || target.status !== where.status) return { count: 0 };

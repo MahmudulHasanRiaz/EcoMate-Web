@@ -257,7 +257,9 @@ expense-category / marketing-consumption / dispatch mutations call
 `invalidateByPrefix('analytics:')` via an `@Optional` cache (resilient,
 no-op in unit tests).
 
-**Dashboard boundary (§3.5, done in P2):** `dashboard.service.ts` untouched;
+**Dashboard boundary (§3.5, P2; revenue predicate unified Phase 5):**
+every dashboard/legacy cash-revenue read uses the shared `revenueWhere`
+(PAID + live SALE order — trashed/non-SALE payments excluded);
 the operational KPI tile is relabelled **"Cash collected"** with tooltip
 "payments received; Analytics reports accrual Net Sales recognised on
 delivery" — the figure is Σ PAID payments, so the label is now truthful.

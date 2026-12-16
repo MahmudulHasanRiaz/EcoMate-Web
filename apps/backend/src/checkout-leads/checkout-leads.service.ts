@@ -10,6 +10,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CustomersService } from '../customers/customers.service';
 import { CustomerAddressService } from '../customers/customer-address.service';
 import { SalesChannelService } from '../sales-channel/sales-channel.service';
+import { resolveChannels } from '../orders/channels/channel-resolver';
+import { recognitionPatchFromTimeline } from '../orders/recognition-dates';
 import { TrackingCaptureService } from '../tracking/tracking-capture.service';
 import { TrackingSettingsService } from '../tracking/tracking-settings.service';
 import { normalizePhone } from '../common/utils/phone-utils';
@@ -588,6 +590,16 @@ private async resolveCanonicalLead(
     });
 
     let fullOrder: any = null;
+    // P12: initial timeline built once so recognition stamps from the
+    // exact same entries ({} for every non-Delivered initial status).
+    const initialTimeline = [
+      {
+        status: initialStatus.name,
+        timestamp: new Date().toISOString(),
+        note: `Converted from lead ${lead.displayId || id} by ${userName}`,
+        changedBy: userId,
+      },
+    ];
 
     await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.create({
@@ -636,6 +648,25 @@ private async resolveCanonicalLead(
           sourcePlatform: overrides?.sourcePlatform || 'PHONE',
           sourceType: overrides?.sourceType || 'CALL',
           sourceEntity: overrides?.sourceEntity || null,
+          // P12 dual-write: dimensions beside the legacy columns, same
+          // row, same transaction. Lead-conversion defaults
+          // (OFFLINE/PHONE/CALL) resolve OFFLINE with no marketing
+          // platform — a phone call is an origin, never marketing.
+          ...(() => {
+            const resolved = resolveChannels({
+              salesChannel: overrides?.salesChannel || 'OFFLINE',
+              source: null,
+              sourcePlatform: overrides?.sourcePlatform || 'PHONE',
+              sourceType: overrides?.sourceType || 'CALL',
+              sourceEntity: overrides?.sourceEntity || null,
+            });
+            return {
+              salesChannelType: resolved.salesChannelType,
+              showroomId: null,
+              marketingChannel: resolved.marketingChannel,
+              analyticsBackfilledAt: new Date(),
+            };
+          })(),
           trackingSessionId: lead.ctxId ?? undefined,
           // Frozen landing signals (see orders/order-attribution-snapshot.ts).
           // No IP/UA here: the conversion request comes from a staff browser, and
@@ -653,14 +684,8 @@ private async resolveCanonicalLead(
             overrides?.paymentMode === 'partial'
               ? (overrides.partialAmount ?? null)
               : undefined,
-          timeline: [
-            {
-              status: initialStatus.name,
-              timestamp: new Date().toISOString(),
-              note: `Converted from lead ${lead.displayId || id} by ${userName}`,
-              changedBy: userId,
-            },
-          ] as any,
+          timeline: initialTimeline as any,
+          ...recognitionPatchFromTimeline(initialTimeline),
         },
         include: {
           items: {

@@ -70,6 +70,7 @@ describe('DispatchService analytics invalidation (P2 §6)', () => {
     service = module.get(DispatchService);
     mockPrisma.courierDispatchLog.create.mockResolvedValue({});
     mockPrisma.order.update.mockResolvedValue({});
+    mockPrisma.order.findFirst.mockResolvedValue(null);
     mockPrisma.dispatch.update.mockResolvedValue({});
   });
 
@@ -83,7 +84,13 @@ describe('DispatchService analytics invalidation (P2 §6)', () => {
       deliveredAt: null,
     });
     const tx: any = {
+      // Phase 5 P12: DELIVERED refresh re-derives recognition in-tx.
+      order: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn().mockResolvedValue({}),
+      },
       dispatch: {
+        aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findUnique: jest.fn().mockResolvedValue({
           id: 'd1',

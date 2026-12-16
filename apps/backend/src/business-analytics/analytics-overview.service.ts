@@ -15,7 +15,6 @@
  * processedAt ?? createdAt. Undated deliveries never enter any bucket.
  */
 import { Injectable } from '@nestjs/common';
-import { PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import {
@@ -29,6 +28,7 @@ import {
   AnalyticsFilterService,
   customerKeyOf,
   deriveCustomerSegments,
+  revenueWhere,
 } from './analytics-filter.service';
 import type { AnalyticsFilterDto } from './analytics-filter.dto';
 import {
@@ -323,8 +323,7 @@ export class AnalyticsOverviewService {
       }),
       this.prisma.payment.findMany({
         where: {
-          status: PaymentStatus.PAID,
-          createdAt: { gte: range.comparison.prevStart, lte: range.end },
+          ...revenueWhere({ start: range.comparison.prevStart, end: range.end }),
           ...(filters.paymentMethod ? { gatewayCode: filters.paymentMethod } : {}),
           order: orderPart,
         },

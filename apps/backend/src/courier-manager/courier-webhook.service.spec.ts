@@ -47,10 +47,13 @@ describe('CourierWebhookService — PARTIAL rules', () => {
         findUnique: jest.fn().mockResolvedValue(null),
         count: jest.fn().mockResolvedValue(0),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        aggregate: jest.fn().mockResolvedValue({ _max: { deliveredAt: null } }),
       },
       courierDispatchLog: {
         create: jest.fn().mockResolvedValue({}),
       },
+      // Phase 5 P12: DELIVERED stamp refreshes recognition in-tx.
+      $transaction: jest.fn((cb: any) => cb(prisma)),
       courierWebhookLog: {
         create: jest.fn().mockResolvedValue({}),
       },

@@ -38,10 +38,22 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SALE_ORDER_KIND, SALE_ORDER_SQL_FILTER, saleOrderOnlyWhere } from '../orders/order-scope';
-import { dhakaDayRange, endOfDhakaDay, startOfDhakaDay } from '../common/utils/dhaka-time';
+import { SALE_ORDER_SQL_FILTER, saleOrderOnlyWhere } from '../orders/order-scope';
+import { revenueWhere } from '../business-analytics/analytics-filter.service';
+import {
+  dhakaDateString,
+  dhakaDayRange,
+  endOfDhakaDay,
+  startOfDhakaDay,
+} from '../common/utils/dhaka-time';
+import { AnalyticsDailyRollupReadService } from '../business-analytics/rollups/rollup-read.service';
+import {
+  dhakaDayDateFromKey,
+  dhakaDayInstants,
+} from '../business-analytics/rollups/rollup-derive';
 
 /**
  * One order-status tile: how many orders sit in (Pipeline) or entered
@@ -62,7 +74,100 @@ export interface StatusCount {
 export class DashboardService {
   private readonly logger = new Logger(DashboardService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    private readonly rollupRead?: AnalyticsDailyRollupReadService,
+  ) {}
+
+  /**
+   * Daily-rollup read path (Phase 5 WS-B) for the two range totals the
+   * rollup can serve exactly: booked orders (createdAt day, non-trashed
+   * SALE — identical cohort to the live count) and cash collected
+   * (PAID payments by payment day on non-trashed SALE orders).
+   *
+   * Correctness rules — any failure returns null and the caller runs
+   * the unchanged live queries for the WHOLE range:
+   *  - both dates must be explicit Dhaka day keys (the rolling-30d
+   *    default is not day-aligned and stays live);
+   *  - the rollup serves only days BEFORE today (Dhaka); today..end is
+   *    always computed live and added — booked/cash are day-partitioned
+   *    measures, so the split is exact, never double-counted, and
+   *    today's numbers are never stale;
+   *  - every rollup day must be proven covered (coverage marker);
+   *    a missing day is never read as zero;
+   *  - live revenue is the shared revenueWhere (PAID + live SALE
+   *    order), exactly the rollup cash cohort, so no cohort-difference
+   *    fallback is needed (WS-C definition fix merged with WS-B);
+   *  - ANALYTICS_ROLLUP_READ_ENABLED=false disables the read path
+   *    (refresh/backfill keep running).
+   * Past days can lag a backdated correction by up to the hourly
+   * trailing refresh (7d window); older corrections need the admin
+   * backfill trigger. Response shape is unchanged.
+   */
+  private async rollupRangeTotals(
+    startDate: string | undefined,
+    endDate: string | undefined,
+  ): Promise<{ orders: number; revenue: number } | null> {
+    if (!this.rollupRead) return null;
+    if (
+      (process.env.ANALYTICS_ROLLUP_READ_ENABLED ?? 'true') === 'false'
+    ) {
+      return null;
+    }
+    const dayKey = /^\d{4}-\d{2}-\d{2}$/;
+    if (!startDate || !endDate) return null;
+    if (!dayKey.test(startDate) || !dayKey.test(endDate)) return null;
+    if (startDate > endDate) return null;
+    const today = dhakaDateString(new Date());
+    if (startDate >= today) return null; // entirely live span
+    const rollupEnd = endDate < today ? endDate : addDayKey(today, -1);
+    try {
+      const coverage = await this.rollupRead.coverage({
+        startDay: startDate,
+        endDay: rollupEnd,
+      });
+      if (!coverage.covered) return null;
+
+      const totals = await this.rollupRead.sumRange({
+        startDay: startDate,
+        endDay: rollupEnd,
+      });
+      let orders = totals.bookedOrders;
+      let revenue = totals.cashCollected;
+
+      if (endDate >= today) {
+        const liveFilter = {
+          createdAt: {
+            gte: dhakaDayInstants(today).start,
+            lte: dhakaDayInstants(endDate).end,
+          },
+        };
+        const [liveOrders, liveRevenue] = await Promise.all([
+          this.prisma.order.count({
+            where: { ...liveFilter, trashedAt: null, ...saleOrderOnlyWhere() },
+          }),
+          this.prisma.payment.aggregate({
+            _sum: { amount: true },
+            where: revenueWhere({
+              start: liveFilter.createdAt.gte,
+              end: liveFilter.createdAt.lte,
+            }),
+          }),
+        ]);
+        orders += liveOrders;
+        revenue += Number(liveRevenue._sum.amount || 0);
+      }
+      return { orders, revenue: Math.round(revenue * 100) / 100 };
+    } catch (error) {
+      // Rollup table missing pre-migration, marker race, etc.: the
+      // dashboard must never fail because of the accelerator.
+      this.logger.warn(
+        `Rollup read path unavailable, falling back live: ${(error as Error).message}`,
+      );
+      return null;
+    }
+  }
 
   private dateFilter(
     startDate?: string,
@@ -84,6 +189,7 @@ export class DashboardService {
   async getStats(startDate?: string, endDate?: string) {
     try {
       const dateFilter = this.dateFilter(startDate, endDate);
+      const rollup = await this.rollupRangeTotals(startDate, endDate);
       const [
         totalOrders,
         revenueAgg,
@@ -91,15 +197,21 @@ export class DashboardService {
         totalProducts,
         recentOrders,
       ] = await Promise.all([
-        this.prisma.order.count({ where: { ...dateFilter, trashedAt: null, ...saleOrderOnlyWhere() } }),
-        this.prisma.payment.aggregate({
-          _sum: { amount: true },
-          // PAID only: this previously summed every payment status, so
-          // uncollected/pending money was reported as revenue. Nested under the
-          // order so a non-sale order's payments can never count either.
-          where: { ...dateFilter, status: 'PAID', order: { kind: SALE_ORDER_KIND } },
-        }),
-        this.prisma.userProfile.count({ where: { role: 'customer' } }),
+        rollup
+          ? Promise.resolve(rollup.orders)
+          : this.prisma.order.count({ where: { ...dateFilter, trashedAt: null, ...saleOrderOnlyWhere() } }),
+        rollup
+          ? Promise.resolve({ _sum: { amount: rollup.revenue } })
+          : this.prisma.payment.aggregate({
+              _sum: { amount: true },
+              // PAID only, live SALE orders only (shared revenueWhere):
+              // uncollected money and trashed/non-SALE payments are not revenue.
+              where: revenueWhere({
+                start: dateFilter.createdAt?.gte,
+                end: dateFilter.createdAt?.lte,
+              }),
+            }),
+        this.prisma.customerProfile.count(),
         this.prisma.product.count({ where: { isActive: true } }),
         this.prisma.order.findMany({
           where: { ...dateFilter, trashedAt: null, ...saleOrderOnlyWhere() },
@@ -143,31 +255,56 @@ export class DashboardService {
               },
             };
 
-      const [ordersLast30Days, revenueLast30Days, pageViewCount] =
+      const rollup = await this.rollupRangeTotals(startDate, endDate);
+      const pageViewWhere = {
+        timestamp: effectiveDateFilter.createdAt
+          ? {
+              gte: effectiveDateFilter.createdAt.gte,
+              lte: effectiveDateFilter.createdAt.lte,
+            }
+          : { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+      };
+      const [ordersLast30Days, revenueLast30Days, pageViewCount, sessions] =
         await Promise.all([
-          this.prisma.order.count({ where: { ...effectiveDateFilter, trashedAt: null, kind: 'SALE' } }),
-          this.prisma.payment.aggregate({
-            _sum: { amount: true },
-            where: { ...effectiveDateFilter, status: 'PAID' },
-          }),
-          this.prisma.pageView.count({
-            where: {
-              timestamp: effectiveDateFilter.createdAt
-                ? {
-                    gte: effectiveDateFilter.createdAt.gte,
-                    lte: effectiveDateFilter.createdAt.lte,
-                  }
-                : { gte: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
-            },
+          rollup
+            ? Promise.resolve(rollup.orders)
+            : this.prisma.order.count({ where: { ...effectiveDateFilter, trashedAt: null, kind: 'SALE' } }),
+          rollup
+            ? Promise.resolve({ _sum: { amount: rollup.revenue } })
+            : this.prisma.payment.aggregate({
+                _sum: { amount: true },
+                // Shared revenueWhere: trashed / non-SALE payments excluded.
+                where: revenueWhere({
+                  start: effectiveDateFilter.createdAt?.gte,
+                  end: effectiveDateFilter.createdAt?.lte,
+                }),
+              }),
+          this.prisma.pageView.count({ where: pageViewWhere }),
+          // Real visitor figures (were hardcoded 0 / '0%'): one row per
+          // non-null session with its view count — same definition as
+          // AnalyticsService.getMarketingKpi (uniqueVisitors = sessions,
+          // bounce = single-view sessions / sessions).
+          this.prisma.pageView.groupBy({
+            by: ['sessionId'],
+            where: { ...pageViewWhere, sessionId: { not: null } },
+            _count: { _all: true },
           }),
         ]);
+      const sessionCount = sessions.length;
+      const bounceSessions = sessions.filter(
+        (s) => s._count._all === 1,
+      ).length;
+      const bounceRate =
+        sessionCount > 0
+          ? Math.round((bounceSessions / sessionCount) * 10000) / 100
+          : 0;
 
       return {
         ordersLast30Days,
         revenueLast30Days: Number(revenueLast30Days._sum.amount || 0),
         totalClicks: pageViewCount,
-        uniqueVisitors: 0,
-        bounceRate: '0%',
+        uniqueVisitors: sessionCount,
+        bounceRate: `${bounceRate}%`,
       };
     } catch (error) {
       this.logger.error(
@@ -592,10 +729,9 @@ export class DashboardService {
       // reversed/refunded payment leaves PAID, so it drops out of revenue.
       const revenueAgg = await this.prisma.payment.aggregate({
         _sum: { amount: true },
-        where: {
-          status: 'PAID',
-          createdAt: dateFilter,
-        },
+        // Shared revenueWhere: PAID payments of trashed / non-SALE
+        // orders no longer count as revenue.
+        where: revenueWhere({ start: dateFilter.gte, end: dateFilter.lte }),
       });
 
       const statusCounts = await this.activityStatusCounts(
@@ -660,10 +796,9 @@ export class DashboardService {
       });
       const revenueAgg = await this.prisma.payment.aggregate({
         _sum: { amount: true },
-        where: {
-          status: 'PAID',
-          createdAt: dateFilter,
-        },
+        // Shared revenueWhere: PAID payments of trashed / non-SALE
+        // orders no longer count as revenue.
+        where: revenueWhere({ start: dateFilter.gte, end: dateFilter.lte }),
       });
 
       return {
@@ -790,4 +925,12 @@ export class DashboardService {
       throw new InternalServerErrorException('Failed to fetch activity log');
     }
   }
+}
+
+/** Shift a Dhaka day key by n days (fixed +6, no DST). */
+function addDayKey(dayKey: string, n: number): string {
+  const d = dhakaDayDateFromKey(dayKey);
+  return dhakaDateString(
+    new Date(d.getTime() + n * 24 * 60 * 60 * 1000 + 6 * 60 * 60 * 1000),
+  );
 }

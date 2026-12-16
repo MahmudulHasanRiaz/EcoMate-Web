@@ -102,6 +102,42 @@ export function customerKeyOf(order: {
   return 'unattributed';
 }
 
+
+/**
+ * The single revenue predicate (MT parity, Phase 5 WS-C): PAID payments
+ * in range whose order is a live sale (trashedAt null + kind SALE).
+ * Dashboard/legacy-analytics methods used to disagree here — some
+ * filtered kind=SALE only (trashed SALE orders' payments still counted),
+ * some filtered nothing at all. All revenue reads now build on this;
+ * business-analytics cash queries add their column filters via `order`
+ * (orderPart already carries trashedAt/kind, so it overrides safely).
+ *
+ * Refunded/reversed PAID rows are NOT excluded: refunds reverse via the
+ * refund treatment in the ladder, never by dropping the payment — do
+ * not narrow this silently.
+ *
+ * The range is optional and each bound is optional — dashboard passes
+ * possibly-open periods. A missing bound is omitted; with no range the
+ * `createdAt` clause is omitted entirely.
+ */
+export function revenueWhere(range?: {
+  start?: Date;
+  end?: Date;
+}): Prisma.PaymentWhereInput {
+  const createdAt =
+    range?.start || range?.end
+      ? {
+          ...(range.start ? { gte: range.start } : {}),
+          ...(range.end ? { lte: range.end } : {}),
+        }
+      : undefined;
+  return {
+    status: PaymentStatus.PAID,
+    ...(createdAt ? { createdAt } : {}),
+    order: { trashedAt: null, ...saleOrderOnlyWhere() },
+  };
+}
+
 @Injectable()
 export class AnalyticsFilterService {
   constructor(private readonly prisma: PrismaService) {}
