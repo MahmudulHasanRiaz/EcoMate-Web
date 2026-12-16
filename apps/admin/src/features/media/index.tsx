@@ -13,7 +13,15 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { Link } from '@tanstack/react-router'
@@ -47,6 +55,16 @@ export function Media() {
   const foldersOpen = useLicenseStore((s) => s.hasFeature('admin_media_folders'))
   const [folder, setFolder] = useState('')
   const [newFolderName, setNewFolderName] = useState('')
+  // Rename uses an in-app dialog, not the native prompt: that is a
+  // no-op (returns null, shows nothing) in embedded/PWA webviews,
+  // which made Rename silently do nothing there.
+  const [renameTarget, setRenameTarget] = useState<{
+    path: string
+    parent: string
+    name: string
+  } | null>(null)
+  const [renameName, setRenameName] = useState('')
+  const [renameError, setRenameError] = useState<string | null>(null)
   const dropRef = useRef<HTMLDivElement | null>(null)
   const masterRef = useRef<HTMLInputElement>(null)
   const fileInputId = useRef(`media-input-${Math.random().toString(36).slice(2)}`)
@@ -132,6 +150,36 @@ export function Media() {
     const path = normalizeFolderPath(folder ? `${folder}/${newFolderName.trim()}` : newFolderName.trim())
     if (!path) { toast.error('Use letters, numbers, spaces, "-" and "_", up to 5 levels deep'); return }
     createFolderMut.mutate(path)
+  }
+  const openRenameFolder = () => {
+    if (!currentFolderNode) return
+    setRenameTarget({
+      path: currentFolderNode.path,
+      parent: currentFolderNode.parent,
+      name: currentFolderNode.name,
+    })
+    setRenameName(currentFolderNode.name)
+    setRenameError(null)
+  }
+  const submitRenameFolder = () => {
+    if (!renameTarget || renameFolderMut.isPending) return
+    const nameError = folderError(renameName)
+    if (nameError) { setRenameError(nameError); return }
+    const name = renameName.trim()
+    if (name === renameTarget.name) { setRenameTarget(null); return }
+    const to = normalizeFolderPath(
+      renameTarget.parent ? `${renameTarget.parent}/${name}` : name,
+    )
+    if (!to) {
+      setRenameError('Use letters, numbers, spaces, "-" and "_", up to 5 levels deep')
+      return
+    }
+    // Dialog stays open on error (folderErr toasts) so the name can
+    // be corrected and retried; closes only on success.
+    renameFolderMut.mutate(
+      { from: renameTarget.path, to },
+      { onSuccess: () => setRenameTarget(null) },
+    )
   }
 
   // Fall back to the viewport for the very first paint so a container that is
@@ -465,16 +513,7 @@ export function Media() {
                 </Button>
                 {currentFolderNode && !currentFolderNode.builtin && (
                   <>
-                    <Button variant='ghost' size='sm' className='h-7 text-xs' disabled={renameFolderMut.isPending} onClick={() => {
-                      const name = window.prompt('Rename folder', currentFolderNode.name)
-                      if (name === null) return
-                      const nameError = folderError(name)
-                      if (nameError) { toast.error(nameError); return }
-                      const parent = currentFolderNode.parent
-                      const to = normalizeFolderPath(parent ? `${parent}/${name.trim()}` : name.trim())
-                      if (!to) { toast.error('Use letters, numbers, spaces, "-" and "_", up to 5 levels deep'); return }
-                      renameFolderMut.mutate({ from: folder, to })
-                    }}>Rename</Button>
+                    <Button variant='ghost' size='sm' className='h-7 text-xs' disabled={renameFolderMut.isPending} onClick={openRenameFolder}>Rename</Button>
                     <Button variant='ghost' size='sm' className='h-7 text-xs text-destructive' disabled={deleteFolderMut.isPending} onClick={() => deleteFolderMut.mutate(folder)}>Delete folder</Button>
                   </>
                 )}
@@ -796,6 +835,59 @@ export function Media() {
         )}
       </Main>
 
+      <Dialog
+        open={!!renameTarget}
+        onOpenChange={(open) => {
+          if (!open && !renameFolderMut.isPending) setRenameTarget(null)
+        }}
+      >
+        <DialogContent className='sm:max-w-sm'>
+          <DialogHeader>
+            <DialogTitle>Rename folder</DialogTitle>
+          </DialogHeader>
+          <div className='space-y-1.5'>
+            <Label htmlFor='media-folder-rename'>Folder name</Label>
+            <Input
+              id='media-folder-rename'
+              value={renameName}
+              autoFocus
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                setRenameName(e.target.value)
+                if (renameError) setRenameError(null)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  submitRenameFolder()
+                }
+              }}
+              aria-invalid={!!renameError}
+              aria-describedby={renameError ? 'media-folder-rename-error' : undefined}
+              disabled={renameFolderMut.isPending}
+              className='h-9'
+            />
+            {renameError && (
+              <p id='media-folder-rename-error' role='alert' className='text-xs text-destructive'>
+                {renameError}
+              </p>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant='outline'
+              size='sm'
+              onClick={() => setRenameTarget(null)}
+              disabled={renameFolderMut.isPending}
+            >
+              Cancel
+            </Button>
+            <Button size='sm' onClick={submitRenameFolder} disabled={renameFolderMut.isPending}>
+              {renameFolderMut.isPending ? 'Renaming…' : 'Rename'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <ConfirmDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)} title='Delete Media' desc={`Delete "${deleteTarget?.filename}"?`} confirmText='Delete' destructive handleConfirm={() => deleteTarget && deleteMut.mutate(deleteTarget.id)} />
       <ConfirmDialog
         open={bulkDeleteOpen}

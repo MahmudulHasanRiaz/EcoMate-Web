@@ -16,6 +16,14 @@ interface CartContextType {
   updateQuantity: (productId: string, quantity: number) => void;
   cartCount: number;
   cartTotal: number;
+  /**
+   * False until the persisted cart has been read from localStorage
+   * (items start empty for SSR/hydration). Count displays must not
+   * present cartCount as fact before this is true — that is how the
+   * header showed a false "0 Cart" while the floating cart (lazy,
+   * mounted after the load) already showed 1 item.
+   */
+  cartLoaded: boolean;
   isCartOpen: boolean;
   setIsCartOpen: (isOpen: boolean) => void;
   clearCart: () => void;
@@ -112,6 +120,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (loaded) saveCart(items);
   }, [items, loaded]);
 
+  // Single source across tabs: a cart change in another tab writes
+  // localStorage, which fires `storage` here — adopt it instead of
+  // keeping a stale count (header "0 Cart" vs the other tab's badge).
+  // The equality guard stops same-value writes ping-ponging between
+  // tabs via the save effect above.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== STORAGE_KEY) return;
+      const next = loadCart();
+      setItems((prev) =>
+        JSON.stringify(prev) === JSON.stringify(next) ? prev : next,
+      );
+      setLoaded(true);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
   const addToCart = useCallback((product: CartItem, skipOpen?: boolean) => {
     if (product.availabilityMode === 'ALWAYS_OUT_OF_STOCK') return;
     if (product.stock != null && product.stock <= 0) return;
@@ -186,7 +212,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const cartTotal = items.reduce((sum, item) => sum + cartLineTotal(item), 0);
 
   return (
-    <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, cartCount, cartTotal, isCartOpen, setIsCartOpen: handleSetIsCartOpen, clearCart, buyNowItem, startBuyNow, updateBuyNowQuantity, removeBuyNow, clearBuyNow }}>
+    <CartContext.Provider value={{ items, addToCart, removeFromCart, updateQuantity, cartCount, cartTotal, cartLoaded: loaded, isCartOpen, setIsCartOpen: handleSetIsCartOpen, clearCart, buyNowItem, startBuyNow, updateBuyNowQuantity, removeBuyNow, clearBuyNow }}>
       {children}
     </CartContext.Provider>
   );

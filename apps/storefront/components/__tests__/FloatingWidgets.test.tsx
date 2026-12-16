@@ -11,7 +11,7 @@ const mockConfig = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('@/context/CartContext', () => ({
-  useCart: () => ({ cartCount: 0, cartTotal: 0, setIsCartOpen: vi.fn() }),
+  useCart: () => ({ cartCount: 0, cartTotal: 0, cartLoaded: true, setIsCartOpen: vi.fn() }),
 }));
 vi.mock('@/context/StorefrontConfigContext', () => ({
   useStorefrontConfig: () => ({ config: mockConfig.current }),

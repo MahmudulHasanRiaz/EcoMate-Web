@@ -289,6 +289,50 @@ describe('OperationalKpiStrip', () => {
       })
     })
 
+    it('falls back to 0 (not a lone dash) when the pipeline catalogue omits Pending', async () => {
+      vi.mocked(dashboardApi.getOperationalKpis).mockResolvedValue({
+        data: { ...KPIS, newOrders: 0, statusCounts: statusCounts({}) },
+      } as any)
+      // Pipeline catalogue loaded but with no Pending row: the status
+      // tiles synthesise missing core statuses as 0, so Currently
+      // Pending must read 0 beside them, never "—".
+      vi.mocked(dashboardApi.getOperationalPipelineKpis).mockResolvedValue({
+        data: {
+          ...KPIS,
+          newOrders: 0,
+          statusCounts: statusCounts({}).filter((s) => s.name !== 'Pending'),
+        },
+      } as any)
+
+      const view = await wrap(makeClient(), RANGE_TODAY, 'today')
+
+      await vi.waitFor(() => {
+        expect(cardLabels(view)).toContain('Currently Pending')
+        expect(view.container.querySelectorAll('.kpi-card').length).toBe(4)
+        expect(view.getByText('—', { exact: true }).elements().length).toBe(0)
+        expect(view.getByText('0', { exact: true }).elements().length).toBe(4)
+      })
+    })
+
+    it('falls back to 0 (not a lone dash) while the pipeline query is still loading', async () => {
+      vi.mocked(dashboardApi.getOperationalKpis).mockResolvedValue({
+        data: { ...KPIS, newOrders: 0, statusCounts: statusCounts({}) },
+      } as any)
+      // Activity resolved (tiles show 0) but pipeline has not: Currently
+      // Pending must not be the one tile still showing "—".
+      vi.mocked(dashboardApi.getOperationalPipelineKpis).mockReturnValue(
+        new Promise(() => {}) as any,
+      )
+
+      const view = await wrap(makeClient(), RANGE_TODAY, 'today')
+
+      await vi.waitFor(() => {
+        expect(cardLabels(view)).toContain('Currently Pending')
+        expect(view.getByText('—', { exact: true }).elements().length).toBe(0)
+        expect(view.getByText('0', { exact: true }).elements().length).toBe(4)
+      })
+    })
+
     it('re-renders a card when the filter brings that status back', async () => {
       const client = makeClient()
       const view = await wrap(client, RANGE_TODAY, 'today')

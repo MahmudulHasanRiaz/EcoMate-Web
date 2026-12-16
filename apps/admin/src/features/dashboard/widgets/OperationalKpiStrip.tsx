@@ -184,10 +184,25 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
     queryFn: () => dashboardApi.getOperationalPipelineKpis(startStr, endStr),
     refetchInterval: 30_000,
     enabled: !isPipeline,
+    // Same keep-previous behaviour as the main query: a range change must
+    // not drop this one tile back to "—" while every other tile still
+    // shows its previous (often 0) value.
+    placeholderData: keepPreviousData,
   })
   const pipelineKpi = isPipeline ? kpi : pipelineKpiRes?.data
+  // Fallback 0, consistent with the status tiles: once either query has
+  // returned a status catalogue, the other tiles show real numbers —
+  // including a synthesised 0 for a missing core status (see
+  // missingCoreStatuses below) — so a missing/still-loading Pending entry
+  // here must read 0 too, never a lone "—" beside 0s. Only while BOTH
+  // queries are still unknown (initial load) does it stay null, dashing
+  // alongside every other tile rather than faking a zero.
+  const hasAnyCatalogue = Boolean(
+    kpi?.statusCounts?.length || pipelineKpi?.statusCounts?.length,
+  )
   const currentlyPending =
-    pipelineKpi?.statusCounts?.find((s) => s.name === 'Pending')?.count ?? null
+    pipelineKpi?.statusCounts?.find((s) => s.name === 'Pending')?.count ??
+    (hasAnyCatalogue ? 0 : null)
 
   // Order statuses for tile-click filtering (shared cache with the
   // PendingOrders widget). Tiles carry a status NAME; the order list

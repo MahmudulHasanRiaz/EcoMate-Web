@@ -28,6 +28,44 @@ const SEGMENTS = ['new', 'returning', 'vip']
 const OUTCOMES = ['delivered', 'returned', 'in_fulfilment', 'cancelled']
 const COLLECTION = ['online-collected', 'cod-unavailable']
 
+/**
+ * Latest selectable custom-range day: today in Asia/Dhaka (the business
+ * day every preset and the backend range use), expressed as a local
+ * calendar date so the picker disables the Dhaka-tomorrow label in any
+ * browser timezone. Analytics only ever describes days that have
+ * happened — a future start/end is never a valid range.
+ */
+export function analyticsMaxDate(now: Date = new Date()): Date {
+  const [year, month, day] = toDhakaDateString(now).split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+/** Clamp a picked day to {@link analyticsMaxDate}; undefined stays undefined. */
+export function clampAnalyticsDate(
+  date: Date | undefined,
+  now: Date = new Date(),
+): Date | undefined {
+  if (!date) return date
+  const max = analyticsMaxDate(now)
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  return day > max ? max : date
+}
+
+/**
+ * Dhaka "YYYY-MM-DD" for a picked day, clamped so it can never be after
+ * Dhaka today — defence in depth behind the calendar's disabled future
+ * days (keyboard/programmatic selection, a range left open past
+ * midnight Dhaka).
+ */
+export function toClampedDhakaDateString(date: Date, now: Date = new Date()): string {
+  const today = toDhakaDateString(now)
+  const max = analyticsMaxDate(now)
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  if (day >= max) return today
+  const picked = toDhakaDateString(date)
+  return picked > today ? today : picked
+}
+
 interface Props {
   value: AnalyticsFilters
   onChange: (next: AnalyticsFilters) => void
@@ -106,6 +144,9 @@ export function AnalyticsFilterBar({ value, onChange }: Props) {
   const [customOpen, setCustomOpen] = useState(false)
   const [startDate, setStartDate] = useState<Date | undefined>(undefined)
   const [endDate, setEndDate] = useState<Date | undefined>(undefined)
+  // Recomputed per render so a popover opened after Dhaka midnight
+  // never keeps yesterday's ceiling.
+  const maxDate = analyticsMaxDate()
 
   const { data: categories, isPending: categoriesPending } = useQuery({
     queryKey: ['filter-bar-categories'],
@@ -150,11 +191,11 @@ export function AnalyticsFilterBar({ value, onChange }: Props) {
                 <div className="flex flex-col sm:flex-row gap-4">
                   <div className="space-y-1">
                     <p className="text-xs font-bold text-muted-foreground">Start Date</p>
-                    <CalendarComponent mode="single" selected={startDate} onSelect={setStartDate} className="rounded-md border border-border/50" />
+                    <CalendarComponent mode="single" selected={startDate} onSelect={(d) => setStartDate(clampAnalyticsDate(d))} disabled={{ after: maxDate }} endMonth={maxDate} className="rounded-md border border-border/50" />
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs font-bold text-muted-foreground">End Date</p>
-                    <CalendarComponent mode="single" selected={endDate} onSelect={setEndDate} className="rounded-md border border-border/50" />
+                    <CalendarComponent mode="single" selected={endDate} onSelect={(d) => setEndDate(clampAnalyticsDate(d))} disabled={{ after: maxDate }} endMonth={maxDate} className="rounded-md border border-border/50" />
                   </div>
                 </div>
                 <div className="flex justify-end gap-2 border-t pt-3 border-border/50">
@@ -166,7 +207,7 @@ export function AnalyticsFilterBar({ value, onChange }: Props) {
                     disabled={!startDate || !endDate}
                     onClick={() => {
                       if (startDate && endDate) {
-                        set({ preset: 'custom', startDate: toDhakaDateString(startDate), endDate: toDhakaDateString(endDate) })
+                        set({ preset: 'custom', startDate: toClampedDhakaDateString(startDate), endDate: toClampedDhakaDateString(endDate) })
                         setCustomOpen(false)
                       }
                     }}

@@ -10,6 +10,7 @@ import {
   Search,
   Send,
   Settings,
+  Tag,
   Trash2,
   UserCheck,
   X,
@@ -108,6 +109,11 @@ function InboxWorkspace() {
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [realtime, setRealtime] = useState(false)
+  // Saved-reply/tag management must stay reachable with zero
+  // conversations (previously both lived only inside an open
+  // thread, so a fresh inbox could not prepare either).
+  const [savedOpen, setSavedOpen] = useState(false)
+  const [tagsOpen, setTagsOpen] = useState(false)
 
   // Realtime when socket.io-client is available; polling otherwise (and
   // as a slow safety net even with realtime). See api.ts.
@@ -148,6 +154,18 @@ function InboxWorkspace() {
 
   const conversations = conversationsQuery.data ?? []
   const selected = conversations.find((c) => c.id === selectedId) ?? null
+
+  // Tags have no standalone endpoint — they are per-conversation
+  // tagNames — so the overview derives from the loaded list.
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const c of conversations) {
+      for (const t of c.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [conversations])
 
   // Config-gated: a channel chip shows only when the licence includes the
   // channel micro AND the channel is enabled/configured (or unknown yet).
@@ -246,6 +264,27 @@ function InboxWorkspace() {
                 label="Unread only"
               />
             </div>
+            <div className="flex flex-wrap gap-1">
+              <Button
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                aria-label="Manage saved replies"
+                onClick={() => setSavedOpen(true)}
+              >
+                <Bookmark className="h-3.5 w-3.5" /> Saved replies
+              </Button>
+              <Button
+                variant="outline"
+                className="h-7 px-2 text-xs"
+                aria-label="View conversation tags"
+                onClick={() => setTagsOpen(true)}
+              >
+                <Tag className="h-3.5 w-3.5" /> Tags
+                {tagCounts.length > 0 && (
+                  <span className="text-muted-foreground">({tagCounts.length})</span>
+                )}
+              </Button>
+            </div>
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">
@@ -277,6 +316,28 @@ function InboxWorkspace() {
                     </Button>
                   </>
                 )}
+                <p className="mt-4 text-sm text-muted-foreground">
+                  Prepare saved replies and review tags while you wait for
+                  the first message.
+                </p>
+                <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    className="h-8 px-3"
+                    aria-label="Manage saved replies"
+                    onClick={() => setSavedOpen(true)}
+                  >
+                    <Bookmark className="h-4 w-4" /> Saved replies
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="h-8 px-3"
+                    aria-label="View conversation tags"
+                    onClick={() => setTagsOpen(true)}
+                  >
+                    <Tag className="h-4 w-4" /> Tags
+                  </Button>
+                </div>
               </div>
             ) : (
               conversations.map((c) => (
@@ -339,12 +400,66 @@ function InboxWorkspace() {
               onPatch={(p) => patch.mutate({ id: selected.id, patch: p })}
             />
           ) : (
-            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">
-              Select a conversation to read and reply.
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
+              <p>Select a conversation to read and reply.</p>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                <Button
+                  variant="outline"
+                  className="h-8 px-3"
+                  aria-label="Manage saved replies"
+                  onClick={() => setSavedOpen(true)}
+                >
+                  <Bookmark className="h-4 w-4" /> Saved replies
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-8 px-3"
+                  aria-label="View conversation tags"
+                  onClick={() => setTagsOpen(true)}
+                >
+                  <Tag className="h-4 w-4" /> Tags
+                </Button>
+              </div>
             </div>
           )}
         </section>
       </div>
+
+      {/* Management entry points — usable with no conversation open */}
+      <SavedRepliesDialog open={savedOpen} onOpenChange={setSavedOpen} />
+      <Dialog open={tagsOpen} onOpenChange={setTagsOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Conversation tags</DialogTitle>
+          </DialogHeader>
+          {tagCounts.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No tags yet. Tags are added to a conversation from its thread
+              once messages arrive, and will be listed here.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {tagCounts.map(({ name, count }) => (
+                <Badge key={name} variant="secondary" className="rounded px-2 py-1">
+                  {name}
+                  <span className="ml-1 text-muted-foreground">
+                    {count} conversation{count === 1 ? '' : 's'}
+                  </span>
+                </Badge>
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Add or remove a tag from the tag row at the top of any
+            conversation thread.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" className="h-8 px-3" onClick={() => setTagsOpen(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -694,7 +809,9 @@ function SavedRepliesDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onPick: (reply: SavedReply) => void
+  // Absent in manage-only mode (opened with no conversation): rows
+  // are display + edit/delete, there is no draft to pick into.
+  onPick?: (reply: SavedReply) => void
 }) {
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState<SavedReply | null>(null)
@@ -752,15 +869,27 @@ function SavedRepliesDialog({
           ) : (
             (listQuery.data ?? []).map((r) => (
               <div key={r.id} className="flex items-start gap-2 rounded border p-2">
-                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onPick(r)}>
-                  <p className="truncate text-sm font-medium">
-                    {r.title}
-                    {r.shortcut && (
-                      <span className="ml-2 text-xs text-muted-foreground">/{r.shortcut}</span>
-                    )}
-                  </p>
-                  <p className="line-clamp-2 text-xs text-muted-foreground">{r.body}</p>
-                </button>
+                {onPick ? (
+                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onPick(r)}>
+                    <p className="truncate text-sm font-medium">
+                      {r.title}
+                      {r.shortcut && (
+                        <span className="ml-2 text-xs text-muted-foreground">/{r.shortcut}</span>
+                      )}
+                    </p>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">{r.body}</p>
+                  </button>
+                ) : (
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {r.title}
+                      {r.shortcut && (
+                        <span className="ml-2 text-xs text-muted-foreground">/{r.shortcut}</span>
+                      )}
+                    </p>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">{r.body}</p>
+                  </div>
+                )}
                 <Button
                   variant="ghost"
                   className="h-7 px-2 text-xs"

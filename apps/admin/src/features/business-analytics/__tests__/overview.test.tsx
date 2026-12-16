@@ -20,7 +20,12 @@ import { DrilldownPanel } from '../components/DrilldownPanel'
 import { ComparisonDelta } from '../components/ComparisonDelta'
 import { RecognitionStrip } from '../components/RecognitionStrip'
 import { PnlWaterfall } from '../components/PnlWaterfall'
-import { AnalyticsFilterBar } from '../components/AnalyticsFilterBar'
+import {
+  AnalyticsFilterBar,
+  analyticsMaxDate,
+  clampAnalyticsDate,
+  toClampedDhakaDateString,
+} from '../components/AnalyticsFilterBar'
 import { buildOverviewQuery, overviewQueryKey } from '../api'
 import BusinessOverview from '../index'
 import type { AnalyticsFilters, BridgeData, FulfillmentCompact, KpiValue, OverviewData } from '../types'
@@ -542,6 +547,51 @@ describe('AnalyticsFilterBar', () => {
     await userEvent.fill(getByPlaceholder('slug / utm_source'), 'facebook')
     expect(seen.marketingSource).toBe('facebook')
     expect(seen.preset).toBe('last_30_days')
+  })
+
+  it('caps the custom range at Dhaka today and clamps future picks', () => {
+    // 20:00 UTC on the 16th is already 02:00 on the 17th in Dhaka.
+    const now = new Date('2026-12-16T20:00:00.000Z')
+    const max = analyticsMaxDate(now)
+    expect([max.getFullYear(), max.getMonth(), max.getDate()]).toEqual([2026, 11, 17])
+
+    const future = new Date(2026, 11, 20)
+    expect(clampAnalyticsDate(future, now)).toEqual(max)
+    expect(toClampedDhakaDateString(future, now)).toBe('2026-12-17')
+    // Today itself stays selectable and a past day is untouched.
+    expect(clampAnalyticsDate(max, now)).toEqual(max)
+    const past = new Date(2026, 11, 10)
+    expect(clampAnalyticsDate(past, now)).toEqual(past)
+    expect(clampAnalyticsDate(undefined, now)).toBeUndefined()
+  })
+
+  it('disables future days in both custom-range calendars', async () => {
+    const { getByText } = await renderWithClient(
+      <AnalyticsFilterBar value={{ preset: 'last_30_days' }} onChange={() => {}} />,
+    )
+    await userEvent.click(getByText('Custom', { exact: true }))
+    await expect.element(getByText('Start Date', { exact: true })).toBeInTheDocument()
+    await expect.element(getByText('End Date', { exact: true })).toBeInTheDocument()
+
+    const max = analyticsMaxDate()
+    await vi.waitFor(() => {
+      const dayButtons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('button[data-day]'),
+      )
+      const future = dayButtons.filter((b) => {
+        const day = new Date(b.dataset.day ?? '')
+        day.setHours(0, 0, 0, 0)
+        return !Number.isNaN(day.getTime()) && day > max
+      })
+      // The visible month always contains days after today (rest of the
+      // month / outside days); every one must be unselectable.
+      expect(future.length).toBeGreaterThan(0)
+      expect(
+        future.every(
+          (b) => b.disabled || b.getAttribute('aria-disabled') === 'true',
+        ),
+      ).toBe(true)
+    })
   })
 
   it('collapses secondary dims behind More filters with an active count', async () => {

@@ -14,7 +14,7 @@ import { HeaderSearch } from "./HeaderSearch";
 
 export default function Header({}: {}) {
   const pathname = usePathname();
-  const { cartCount } = useCart();
+  const { cartCount, cartLoaded } = useCart();
   const { user } = useAuth();
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const { config } = useStorefrontConfig();
@@ -91,14 +91,20 @@ export default function Header({}: {}) {
             )}
 
             <div className="flex items-center gap-1 md:gap-2">
+              {/* Badge, label and accessible name all derive from the
+                  one cartCount in CartContext. Until the persisted
+                  cart loads (cartLoaded) the badge stays empty/hidden
+                  instead of asserting a false "0 Cart" that disagrees
+                  with the floating cart badge. */}
               <Link
                 href="/cart"
+                aria-label={cartLoaded ? `Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}` : 'Cart'}
                 className="flex flex-col items-center group relative text-gray-600 gap-0.5 p-1 md:p-0"
               >
                 <div className="relative">
                   <ShoppingCart size={20} className="stroke-[1.5]" />
-                  <span className="absolute -top-1.5 -right-1.5 w-[16px] h-[16px] bg-brand-blue text-white text-[9px] flex items-center justify-center rounded-full font-bold shadow-sm">
-                    {cartCount}
+                  <span aria-hidden="true" className={`absolute -top-1.5 -right-1.5 w-[16px] h-[16px] bg-brand-blue text-white text-[9px] flex items-center justify-center rounded-full font-bold shadow-sm ${cartLoaded ? '' : 'invisible'}`}>
+                    {cartLoaded ? cartCount : ''}
                   </span>
                 </div>
                 <span className="hidden md:block text-[11px] font-medium group-hover:text-brand-blue">Cart</span>

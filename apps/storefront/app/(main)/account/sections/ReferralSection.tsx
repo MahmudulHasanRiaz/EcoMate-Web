@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, Copy } from "lucide-react";
+import { EcoMateLoader } from "../../../../components/EcoMateLoader";
 import { getMyReferral, type MyReferral } from "@/lib/api/referrals";
 import { useStorefrontConfig } from "@/context/StorefrontConfigContext";
 import { hasLicenseFeature } from "@/lib/api/storefront-config";
@@ -10,10 +12,20 @@ import { hasLicenseFeature } from "@/lib/api/storefront-config";
  * Quiet referral section on the account page — no popups, no banners
  * elsewhere. Hidden entirely unless the license holds the referral
  * add-on (storefront_referral) and the program is enabled in settings.
+ *
+ * The standalone /referral page passes showUnavailableState: there the
+ * section IS the page, so loading / program-disabled / inactive /
+ * fetch-failure render an explicit state instead of a blank page.
+ * Account-page usage keeps the default quiet-hidden behaviour.
  */
-export function ReferralSection() {
+export function ReferralSection({
+  showUnavailableState = false,
+}: {
+  showUnavailableState?: boolean;
+} = {}) {
   const { config } = useStorefrontConfig();
   const [referral, setReferral] = useState<MyReferral | null>(null);
+  const [settled, setSettled] = useState(false);
   const [copied, setCopied] = useState(false);
   const enabled = hasLicenseFeature(config, "storefront_referral");
 
@@ -22,12 +34,27 @@ export function ReferralSection() {
     let cancelled = false;
     getMyReferral()
       .then((data) => { if (!cancelled) setReferral(data); })
-      .catch(() => { if (!cancelled) setReferral(null); });
+      .catch(() => { if (!cancelled) setReferral(null); })
+      .finally(() => { if (!cancelled) setSettled(true); });
     return () => { cancelled = true; };
   }, [enabled]);
 
   if (!enabled || !referral || !referral.settings.enabled || !referral.isActive) {
-    return null;
+    if (!showUnavailableState) return null;
+    if (enabled && !settled) {
+      return (
+        <div className="px-4 py-16 flex items-center justify-center">
+          <EcoMateLoader size="lg" />
+        </div>
+      );
+    }
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <h2 className="text-xl font-bold text-gray-800 mb-2">Referral not available</h2>
+        <p className="text-sm text-gray-500 mb-6">The referral program is not available.</p>
+        <Link href="/" className="text-sm font-semibold text-brand-blue">Continue shopping</Link>
+      </div>
+    );
   }
 
   const symbol = config.currency.symbol;
