@@ -183,6 +183,9 @@ export interface AnalyticsFilters {
   channelEntity?: string
   sourceSlug?: string
   acquisitionType?: string
+  websitePlatform?: string
+  externalStoreId?: string
+  showroomId?: string
   marketingSource?: string
   paymentMethod?: string
   categoryId?: string
@@ -206,6 +209,13 @@ export interface AnalyticsFilters {
 /** P9 expenses filters: shared dimensions + list-only sort. */
 export interface ExpenseAnalyticsFilters extends AnalyticsFilters {
   sort?: 'total' | 'name' | 'expenseDate'
+}
+
+export interface AnalyticsFilterOptions {
+  websites: { value: string; label: string; platform: string }[]
+  messagingPlatforms: { value: string; label: string }[]
+  messagingPages: { name: string; sourceSlug: string | null }[]
+  showrooms: { value: string; label: string }[]
 }
 
 export const DEFAULT_FILTERS: AnalyticsFilters = { preset: 'today' }

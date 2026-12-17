@@ -22,6 +22,7 @@ import type {
   MarketingCampaignsResponse,
   MarketingSummaryResponse,
   MarketingUndatedResponse,
+  AnalyticsFilterOptions,
   OverviewResponse,
   ProductAnalyticsFilters,
   ProductDetailResponse,
@@ -43,6 +44,9 @@ const FILTER_KEYS: (keyof AnalyticsFilters)[] = [
   'channelEntity',
   'sourceSlug',
   'acquisitionType',
+  'websitePlatform',
+  'externalStoreId',
+  'showroomId',
   'marketingSource',
   'paymentMethod',
   'categoryId',
@@ -70,6 +74,8 @@ export function overviewQueryKey(filters: AnalyticsFilters) {
 }
 
 export const businessAnalyticsApi = {
+  getFilterOptions: () =>
+    apiClient.get<AnalyticsFilterOptions>('/business-analytics/filter-options'),
   getOverview: (filters: AnalyticsFilters) =>
     apiClient.get<OverviewResponse>('/business-analytics/overview', {
       params: buildOverviewQuery(filters),
@@ -232,6 +238,9 @@ const INVENTORY_FILTER_KEYS: (keyof AnalyticsFilters)[] = [
   'channelEntity',
   'sourceSlug',
   'acquisitionType',
+  'websitePlatform',
+  'externalStoreId',
+  'showroomId',
   'marketingSource',
   'paymentMethod',
   'categoryId',
@@ -286,6 +295,9 @@ const EXPENSES_FILTER_KEYS: (keyof AnalyticsFilters)[] = [
   'channelEntity',
   'sourceSlug',
   'acquisitionType',
+  'websitePlatform',
+  'externalStoreId',
+  'showroomId',
   'marketingSource',
   'paymentMethod',
   'categoryId',

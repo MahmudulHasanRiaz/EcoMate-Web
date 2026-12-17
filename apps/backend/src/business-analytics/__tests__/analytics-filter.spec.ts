@@ -210,6 +210,19 @@ describe('AnalyticsFilterService.buildOrderWhere', () => {
     ).toBe(true);
   });
 
+  it('website platform: own storefront vs connected kind, store + showroom narrow', () => {
+    expect(svc.buildOrderWhere(dtoOf({ channel: 'WEBSITE', websitePlatform: 'ECOMMERCE' })))
+      .toMatchObject({ externalStoreId: null });
+    expect(svc.buildOrderWhere(dtoOf({ channel: 'WEBSITE', websitePlatform: 'SHOPIFY' })))
+      .toMatchObject({ externalStore: { kind: 'SHOPIFY' } });
+    expect(svc.buildOrderWhere(dtoOf({ channel: 'WEBSITE', externalStoreId: 's1' })))
+      .toMatchObject({ externalStoreId: 's1' });
+    expect(svc.buildOrderWhere(dtoOf({ channel: 'POS', showroomId: 'w1' })))
+      .toMatchObject({ showroomId: 'w1' });
+    expect(svc.buildOrderWhere(dtoOf({ channel: 'MESSAGING', sourceSlug: 'facebook', channelEntity: 'Page 1' })))
+      .toMatchObject({ sourceSlug: 'facebook', channelEntity: 'Page 1' });
+  });
+
   it('constrains marketing source to resolved order ids (DB-side)', () => {
     const where = svc.buildOrderWhere(dtoOf({}), ['o1', 'o2']);
     expect(where).toMatchObject({ id: { in: ['o1', 'o2'] } });

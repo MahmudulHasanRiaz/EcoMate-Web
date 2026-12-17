@@ -25,10 +25,21 @@ import {
   analyticsMaxDate,
   clampAnalyticsDate,
   toClampedDhakaDateString,
+  websitePickPatch,
+  CHANNEL_SOURCE_CLEAR,
 } from '../components/AnalyticsFilterBar'
 import { buildOverviewQuery, overviewQueryKey } from '../api'
 import BusinessOverview from '../index'
 import type { AnalyticsFilters, BridgeData, FulfillmentCompact, KpiValue, OverviewData } from '../types'
+
+vi.mock('../api', async (importOriginal) => ({
+  ...(await importOriginal<any>()),
+  businessAnalyticsApi: {
+    getFilterOptions: vi.fn().mockResolvedValue({
+      data: { websites: [], messagingPlatforms: [], messagingPages: [], showrooms: [] },
+    }),
+  },
+}))
 
 vi.mock('@/features/categories/api', () => ({
   categoriesApi: { list: vi.fn().mockResolvedValue({ data: [] }) },
@@ -547,6 +558,25 @@ describe('AnalyticsFilterBar', () => {
     await userEvent.fill(getByPlaceholder('slug / utm_source'), 'facebook')
     expect(seen.marketingSource).toBe('facebook')
     expect(seen.preset).toBe('last_30_days')
+  })
+
+  it('channel first: no Source System / legacy duplicate, dependent source only', async () => {
+    const { container, getByText } = await renderWithClient(
+      <AnalyticsFilterBar value={{ preset: 'last_30_days', channel: 'WEBSITE' }} onChange={() => {}} />,
+    )
+    await expect.element(getByText('Channel', { exact: true })).toBeInTheDocument()
+    await expect.element(getByText('Platform', { exact: true })).toBeInTheDocument()
+    await expect.element(getByText('Website', { exact: true })).toBeInTheDocument()
+    expect(container.textContent).not.toContain('Source System')
+    expect(container.textContent).not.toContain('legacy')
+    expect(container.textContent).not.toContain('Showroom')
+  })
+
+  it('website pick patch + channel change clears dependent source', () => {
+    expect(websitePickPatch('store:abc')).toEqual({ externalStoreId: 'abc', channelEntity: undefined })
+    expect(websitePickPatch('entity:shop.example')).toEqual({ channelEntity: 'shop.example', externalStoreId: undefined })
+    expect(websitePickPatch(undefined)).toEqual({ channelEntity: undefined, externalStoreId: undefined })
+    expect(CHANNEL_SOURCE_CLEAR).toMatchObject({ source: undefined, salesChannel: undefined, showroomId: undefined })
   })
 
   it('caps the custom range at Dhaka today and clamps future picks', () => {

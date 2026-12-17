@@ -12,21 +12,50 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DATE_PRESETS } from '../../dashboard/constants'
 import { toDhakaDateString } from '@/lib/dhaka-time'
 import { categoriesApi } from '../../categories/api'
+import { businessAnalyticsApi } from '../api'
 import type { AnalyticsFilters } from '../types'
 
 /** Backend-admissible presets (ANALYTICS_RANGE_PRESETS — no all_time). */
 const PRESET_KEYS = ['today', 'yesterday', 'last_7_days', 'last_30_days', 'this_month', 'this_quarter', 'this_year', 'custom'] as const
 
-const SOURCES = ['POS', 'ECOMMERCE', 'MANUAL']
-// LEGACY sales-channel list, retained because the legacy filter still works.
-// The canonical Channel list comes from the shared vocabulary instead of a
-// second hand-maintained copy of the enum.
-const SALES_CHANNELS = ['CALL', 'FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'MESSENGER', 'WHATSAPP', 'THREADS', 'WALK_IN', 'WEBSITE', 'OFFLINE', 'POS', 'OTHER']
-const CANONICAL_CHANNELS = CHANNEL_OPTIONS.map((c) => ({ value: c.value, label: c.label }))
+// Channel FIRST (Boss hierarchy): Website / POS / Messaging / Phone Call.
+// The dependent Channel Source follows the channel — never a duplicate
+// "Source System" (POS/ECOMMERCE/MANUAL) or legacy sales-channel list
+// beside it; those backend filters stay honoured for old links only.
+const CHANNEL_ORDER = ['WEBSITE', 'POS', 'MESSAGING', 'PHONE_CALL']
+const CANONICAL_CHANNELS = CHANNEL_ORDER
+  .map((v) => CHANNEL_OPTIONS.find((c) => c.value === v))
+  .filter(Boolean)
+  .map((c) => ({ value: c!.value, label: c!.label }))
 const CANONICAL_SOURCES = ACQUISITION_OPTIONS.map((a) => ({ value: a.value, label: a.label }))
+const WEBSITE_PLATFORMS = [
+  { value: 'ECOMMERCE', label: 'EcoMate Website' },
+  { value: 'SHOPIFY', label: 'Shopify' },
+  { value: 'WOOCOMMERCE', label: 'WooCommerce' },
+  { value: 'CUSTOM', label: 'Custom Website' },
+]
 const SEGMENTS = ['new', 'returning', 'vip']
 const OUTCOMES = ['delivered', 'returned', 'in_fulfilment', 'cancelled']
 const COLLECTION = ['online-collected', 'cod-unavailable']
+const titleCase = (s: string) => s.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+
+/** Dependent source fields cleared whenever the channel changes. */
+export const CHANNEL_SOURCE_CLEAR: Partial<AnalyticsFilters> = {
+  source: undefined,
+  salesChannel: undefined,
+  channelEntity: undefined,
+  sourceSlug: undefined,
+  websitePlatform: undefined,
+  externalStoreId: undefined,
+  showroomId: undefined,
+}
+
+/** Website pick (`entity:<domain>` own site | `store:<id>` connected) → filter patch. */
+export function websitePickPatch(pick: string | undefined): Partial<AnalyticsFilters> {
+  if (!pick) return { channelEntity: undefined, externalStoreId: undefined }
+  if (pick.startsWith('store:')) return { externalStoreId: pick.slice(6), channelEntity: undefined }
+  return { channelEntity: pick.replace(/^entity:/, ''), externalStoreId: undefined }
+}
 
 /**
  * Latest selectable custom-range day: today in Asia/Dhaka (the business
@@ -155,10 +184,19 @@ export function AnalyticsFilterBar({ value, onChange }: Props) {
     staleTime: 5 * 60_000,
   })
 
+  const { data: filterOptions, isPending: optionsPending } = useQuery({
+    queryKey: ['analytics-filter-options'],
+    queryFn: () => businessAnalyticsApi.getFilterOptions().then((r) => r.data),
+    staleTime: 5 * 60_000,
+  })
+
   const presets = DATE_PRESETS.filter((p) => (PRESET_KEYS as readonly string[]).includes(p.key) && p.key !== 'custom')
-  const activeCount = [value.source, value.salesChannel, value.marketingSource, value.paymentMethod, value.categoryId, value.location, value.customerSegment, value.deliveryOutcome, value.collectionStatus].filter(Boolean).length
+  const activeCount = [value.channel, value.channelEntity, value.sourceSlug, value.websitePlatform, value.externalStoreId, value.showroomId, value.acquisitionType, value.marketingSource, value.paymentMethod, value.categoryId, value.location, value.customerSegment, value.deliveryOutcome, value.collectionStatus].filter(Boolean).length
   // Secondary dims live behind "More filters" — their active count badges the trigger.
   const hiddenActive = [value.collectionStatus, value.categoryId, value.marketingSource, value.paymentMethod, value.location].filter(Boolean).length
+  const websites = (filterOptions?.websites ?? []).filter((w) => !value.websitePlatform || w.platform === value.websitePlatform)
+  const websitePick = value.externalStoreId ? `store:${value.externalStoreId}` : value.channelEntity && value.channel === 'WEBSITE' ? `entity:${value.channelEntity}` : undefined
+  const messagingPages = (filterOptions?.messagingPages ?? []).filter((pg) => !value.sourceSlug || pg.sourceSlug === value.sourceSlug)
 
   return (
     <div className="flex flex-col gap-2">
@@ -233,12 +271,28 @@ export function AnalyticsFilterBar({ value, onChange }: Props) {
       </div>
       <Collapsible className="flex flex-col gap-2">
         <div className="flex items-end gap-2 flex-wrap">
-          <DimSelect label="Source System" value={value.source} placeholder="All sources" options={SOURCES.map((s) => ({ value: s, label: s }))} onPick={(v) => set({ source: v })} />
-          {/* Canonical dimension — the four venues, no platform names mixed in. */}
-          <DimSelect label="Channel" value={value.channel} placeholder="All channels" options={CANONICAL_CHANNELS} onPick={(v) => set({ channel: v })} />
+          {/* 1) Channel first. */}
+          <DimSelect label="Channel" value={value.channel} placeholder="All channels" options={CANONICAL_CHANNELS} onPick={(v) => set({ ...CHANNEL_SOURCE_CLEAR, channel: v })} />
+          {/* 2) Channel Source, dependent on the channel. */}
+          {value.channel === 'WEBSITE' ? (
+            <>
+              <DimSelect label="Platform" value={value.websitePlatform} placeholder="All platforms" options={WEBSITE_PLATFORMS} onPick={(v) => set({ websitePlatform: v, channelEntity: undefined, externalStoreId: undefined })} />
+              <DimSelect label="Website" value={websitePick} placeholder="All websites" loading={optionsPending && !filterOptions} options={websites} onPick={(v) => set(websitePickPatch(v))} />
+            </>
+          ) : null}
+          {value.channel === 'MESSAGING' ? (
+            <>
+              <DimSelect label="Platform" value={value.sourceSlug} placeholder="All platforms" loading={optionsPending && !filterOptions} options={filterOptions?.messagingPlatforms ?? []} onPick={(v) => set({ sourceSlug: v, channelEntity: undefined })} />
+              <DimSelect label="Page / Account" value={value.channelEntity} placeholder="All pages" loading={optionsPending && !filterOptions} options={messagingPages.map((pg) => ({ value: pg.name, label: pg.name }))} onPick={(v) => set({ channelEntity: v })} />
+            </>
+          ) : null}
+          {value.channel === 'POS' ? (
+            <DimSelect label="Showroom" value={value.showroomId} placeholder="All showrooms" loading={optionsPending && !filterOptions} options={filterOptions?.showrooms ?? []} onPick={(v) => set({ showroomId: v })} />
+          ) : null}
+          {/* 3) Acquisition, then customer/delivery dims. */}
           <DimSelect label="Acquisition" value={value.acquisitionType} placeholder="Any acquisition" options={CANONICAL_SOURCES} onPick={(v) => set({ acquisitionType: v })} />
-          <DimSelect label="Segment" value={value.customerSegment} placeholder="All segments" options={SEGMENTS.map((s) => ({ value: s, label: s }))} onPick={(v) => set({ customerSegment: v })} />
-          <DimSelect label="Delivery Outcome" value={value.deliveryOutcome} placeholder="All outcomes" options={OUTCOMES.map((s) => ({ value: s, label: s }))} onPick={(v) => set({ deliveryOutcome: v })} />
+          <DimSelect label="Segment" value={value.customerSegment} placeholder="All segments" options={SEGMENTS.map((s) => ({ value: s, label: titleCase(s) }))} onPick={(v) => set({ customerSegment: v })} />
+          <DimSelect label="Delivery Outcome" value={value.deliveryOutcome} placeholder="All outcomes" options={OUTCOMES.map((s) => ({ value: s, label: titleCase(s) }))} onPick={(v) => set({ deliveryOutcome: v })} />
           <CollapsibleTrigger asChild>
             <Button variant="outline" size="sm" className="tap-h h-10 cursor-pointer text-xs">
               More filters{hiddenActive > 0 ? ` (${hiddenActive})` : ''}
@@ -247,9 +301,7 @@ export function AnalyticsFilterBar({ value, onChange }: Props) {
           </CollapsibleTrigger>
         </div>
         <CollapsibleContent className="flex items-end gap-2 flex-wrap">
-          {/* Legacy filter, still honoured by the backend but hidden by default. */}
-          <DimSelect label="Sales Channel (legacy)" value={value.salesChannel} placeholder="All legacy channels" options={SALES_CHANNELS.map((s) => ({ value: s, label: s }))} onPick={(v) => set({ salesChannel: v })} />
-          <DimSelect label="Collection" value={value.collectionStatus} placeholder="All" options={COLLECTION.map((s) => ({ value: s, label: s }))} onPick={(v) => set({ collectionStatus: v })} />
+          <DimSelect label="Collection" value={value.collectionStatus} placeholder="All" options={COLLECTION.map((s) => ({ value: s, label: titleCase(s) }))} onPick={(v) => set({ collectionStatus: v })} />
           <DimSelect
             label="Category"
             value={value.categoryId}

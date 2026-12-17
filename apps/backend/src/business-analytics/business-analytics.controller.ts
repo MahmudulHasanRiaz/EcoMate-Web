@@ -24,6 +24,7 @@ import { RequiresFeature } from '@ecomate/feature-flags';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { AnalyticsFilterDto } from './analytics-filter.dto';
+import { AnalyticsFilterService } from './analytics-filter.service';
 import { ProductsQueryDto } from './analytics-products.dto';
 import { SalesQueryDto } from './analytics-sales.dto';
 import { CustomersQueryDto } from './analytics-customers.dto';
@@ -49,6 +50,7 @@ import { RollupRangeDto } from './rollups/rollup.dto';
 @Permissions('view_analytics')
 export class BusinessAnalyticsController {
   constructor(
+    private readonly filterService: AnalyticsFilterService,
     private readonly pnlService: AnalyticsPnlService,
     private readonly fulfillmentService: AnalyticsFulfillmentService,
     private readonly overviewService: AnalyticsOverviewService,
@@ -61,6 +63,13 @@ export class BusinessAnalyticsController {
     private readonly reconciliationService: AnalyticsReconciliationService,
     private readonly rollupRefreshService: AnalyticsDailyRollupRefreshService,
   ) {}
+
+  /** Dependent Channel Source options (website/messaging/POS hierarchy). */
+  @Get('filter-options')
+  @Permissions('view_analytics')
+  filterOptions() {
+    return this.filterService.getFilterOptions();
+  }
 
   /** Composed Business Overview payload: pnl + fulfillment + trend + breakdowns + comparison (financial). */
   @Get('overview')

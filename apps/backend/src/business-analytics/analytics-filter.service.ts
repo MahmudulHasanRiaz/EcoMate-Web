@@ -210,6 +210,14 @@ export class AnalyticsFilterService {
     if (filters.channelEntity) where.channelEntity = filters.channelEntity;
     if (filters.sourceSlug) where.sourceSlug = filters.sourceSlug;
     if (filters.acquisitionType) where.acquisitionType = filters.acquisitionType as any;
+    if (filters.externalStoreId) where.externalStoreId = filters.externalStoreId;
+    if (filters.showroomId) where.showroomId = filters.showroomId;
+    if (filters.websitePlatform === 'ECOMMERCE') {
+      // Own EcoMate storefront: website orders with no external store.
+      where.externalStoreId = null;
+    } else if (filters.websitePlatform) {
+      where.externalStore = { kind: filters.websitePlatform };
+    }
 
     if (filters.paymentMethod) {
       where.payments = {
@@ -318,6 +326,77 @@ export class AnalyticsFilterService {
     }
 
     return where;
+  }
+
+  /**
+   * Dependent Channel Source options for the filter hierarchy:
+   * Channel first, then Website (all websites + platform) /
+   * Messaging (platform -> page/account) / POS (showrooms).
+   * Config/order-derived only — absent config yields empty lists,
+   * never invented options.
+   */
+  async getFilterOptions() {
+    const [externalStores, ownWebsites, messagingPlatforms, messagingPages, inboxPages, showrooms] =
+      await Promise.all([
+        this.prisma.externalStore.findMany({
+          select: { id: true, name: true, kind: true, domainNormalised: true },
+          orderBy: { name: 'asc' },
+        }),
+        this.prisma.order.findMany({
+          where: { trashedAt: null, kind: 'SALE', channel: 'WEBSITE' as any, externalStoreId: null, channelEntity: { not: null } },
+          select: { channelEntity: true },
+          distinct: ['channelEntity'],
+          orderBy: { channelEntity: 'asc' },
+        }),
+        this.prisma.sourcePlatform.findMany({
+          where: { enabled: true, capabilities: { has: 'MESSAGING' } },
+          select: { slug: true, displayName: true },
+          orderBy: [{ sortOrder: 'asc' }, { displayName: 'asc' }],
+        }),
+        this.prisma.order.findMany({
+          where: { trashedAt: null, kind: 'SALE', channel: 'MESSAGING' as any, channelEntity: { not: null } },
+          select: { channelEntity: true, sourceSlug: true },
+          distinct: ['channelEntity', 'sourceSlug'],
+          orderBy: { channelEntity: 'asc' },
+        }),
+        this.prisma.inboxChannelConnection.findMany({
+          where: { channel: { in: ['MESSENGER', 'INSTAGRAM', 'WHATSAPP', 'TIKTOK'] }, displayName: { not: null } },
+          select: { channel: true, displayName: true },
+          orderBy: { displayName: 'asc' },
+        }),
+        this.prisma.warehouse.findMany({
+          where: { type: 'showroom' as any, isActive: true },
+          select: { id: true, name: true },
+          orderBy: { name: 'asc' },
+        }),
+      ]);
+    const slugByInboxChannel: Record<string, string> = {
+      MESSENGER: 'facebook', INSTAGRAM: 'instagram', WHATSAPP: 'whatsapp', TIKTOK: 'tiktok',
+    };
+    const pages = new Map<string, { name: string; sourceSlug: string | null }>();
+    for (const r of messagingPages) {
+      if (r.channelEntity) pages.set(r.channelEntity, { name: r.channelEntity, sourceSlug: r.sourceSlug });
+    }
+    for (const c of inboxPages) {
+      if (c.displayName && !pages.has(c.displayName)) {
+        pages.set(c.displayName, { name: c.displayName, sourceSlug: slugByInboxChannel[c.channel] ?? null });
+      }
+    }
+    return {
+      websites: [
+        ...ownWebsites.filter((r) => r.channelEntity).map((r) => ({
+          value: `entity:${r.channelEntity}`, label: r.channelEntity as string, platform: 'ECOMMERCE',
+        })),
+        ...externalStores.map((s) => ({
+          value: `store:${s.id}`,
+          label: s.domainNormalised ? `${s.name} (${s.domainNormalised})` : s.name,
+          platform: s.kind,
+        })),
+      ],
+      messagingPlatforms: messagingPlatforms.map((p) => ({ value: p.slug, label: p.displayName })),
+      messagingPages: [...pages.values()].sort((a, b) => a.name.localeCompare(b.name)),
+      showrooms: showrooms.map((s) => ({ value: s.id, label: s.name })),
+    };
   }
 
   /**

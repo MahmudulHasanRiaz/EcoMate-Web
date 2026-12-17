@@ -24,6 +24,9 @@ export const ANALYTICS_RANGE_PRESETS: readonly RangePreset[] = [
 export const ANALYTICS_SOURCES = ['POS', 'ECOMMERCE', 'MANUAL'] as const;
 export type AnalyticsSource = (typeof ANALYTICS_SOURCES)[number];
 
+export const WEBSITE_PLATFORMS = ['ECOMMERCE', 'SHOPIFY', 'WOOCOMMERCE', 'CUSTOM'] as const;
+export type WebsitePlatform = (typeof WEBSITE_PLATFORMS)[number];
+
 export const CUSTOMER_SEGMENTS = ['new', 'returning', 'vip'] as const;
 export type CustomerSegment = (typeof CUSTOMER_SEGMENTS)[number];
 
@@ -103,6 +106,21 @@ export class AnalyticsFilterDto {
   @IsEnum(AcquisitionType)
   acquisitionType?: AcquisitionType;
 
+  /** Website platform: own EcoMate storefront vs connected external kind. */
+  @IsOptional()
+  @IsIn([...WEBSITE_PLATFORMS])
+  websitePlatform?: WebsitePlatform;
+
+  /** Specific connected website (ExternalStore), any platform kind. */
+  @IsOptional()
+  @IsString()
+  externalStoreId?: string;
+
+  /** Specific POS showroom (Order.showroomId -> Warehouse). */
+  @IsOptional()
+  @IsString()
+  showroomId?: string;
+
   /**
    * Marketing Source — platform slug via
    * OrderAttribution → campaign → adAccount → platform; unattributed orders
@@ -165,6 +183,13 @@ export const ANALYTICS_FILTER_FIELDS = [
   'granularity',
   'source',
   'salesChannel',
+  'channel',
+  'channelEntity',
+  'sourceSlug',
+  'acquisitionType',
+  'websitePlatform',
+  'externalStoreId',
+  'showroomId',
   'marketingSource',
   'paymentMethod',
   'productId',
