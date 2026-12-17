@@ -7,6 +7,9 @@
  * (unavailable ≠ ৳0, estimated badge) · query keys carry the warehouse scope.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
+// Header renders SidebarTrigger, whose useSidebar throws without a
+// SidebarProvider; these page tests render bare (chrome is not under test).
+vi.mock('@/components/layout/header', () => ({ Header: () => null }))
 import { render } from 'vitest-browser-react'
 import { userEvent } from 'vitest/browser'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

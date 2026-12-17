@@ -7,6 +7,9 @@
  * line · query keys carry every filter.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
+// Header renders SidebarTrigger, whose useSidebar throws without a
+// SidebarProvider; these page tests render bare (chrome is not under test).
+vi.mock('@/components/layout/header', () => ({ Header: () => null }))
 import { render } from 'vitest-browser-react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import MarketingAnalytics, {
