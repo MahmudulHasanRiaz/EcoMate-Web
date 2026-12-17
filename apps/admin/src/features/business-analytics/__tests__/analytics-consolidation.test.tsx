@@ -22,6 +22,7 @@ vi.mock('@tanstack/react-router', () => ({
   // Minimal stub so route modules under test can be imported in browser mode.
   createFileRoute: (_path: string) => (opts: { component: unknown }) => ({ options: opts }),
 }))
+vi.mock('@/components/global-search-bar', () => ({ GlobalSearchBar: () => null }))
 vi.mock('@/components/theme-switch', () => ({ ThemeSwitch: () => null }))
 vi.mock('@/components/profile-dropdown', () => ({ ProfileDropdown: () => null }))
 vi.mock('@/components/layout/header', () => ({ Header: ({ children }: { children?: React.ReactNode }) => <div>{children}</div> }))
