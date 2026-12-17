@@ -789,7 +789,7 @@ export function LandingPages() {
           </DialogHeader>
 
           <Tabs value={tab} onValueChange={setTab} className='flex-1 flex flex-col overflow-hidden'>
-            <TabsList className='px-6 justify-start rounded-none border-b'>
+            <TabsList className='h-auto min-h-9 w-full max-w-full shrink-0 flex-nowrap justify-start overflow-x-auto overflow-y-hidden no-scrollbar rounded-none border-b px-6 py-1 [&>*]:shrink-0'>
               <TabsTrigger value='general'>General</TabsTrigger>
               <TabsTrigger value='content'>Content</TabsTrigger>
               <TabsTrigger value='products'>Products</TabsTrigger>

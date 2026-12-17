@@ -60,7 +60,7 @@ export function AttendancePage({ initialTab }: { initialTab?: string }) {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className='h-auto w-full flex-nowrap overflow-x-auto lg:w-auto lg:flex-wrap lg:overflow-visible'>
+          <TabsList className='h-auto w-full shrink-0 flex-nowrap overflow-x-auto overflow-y-hidden no-scrollbar lg:w-auto lg:flex-wrap lg:overflow-visible [&>*]:shrink-0'>
             {SUB_TABS.map((t) => (
               <TabsTrigger key={t.value} value={t.value}>
                 {t.label}

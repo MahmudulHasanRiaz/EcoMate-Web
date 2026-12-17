@@ -1287,7 +1287,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
         )}
 
         <Tabs value={tab} onValueChange={setTab} className='flex-1 flex flex-col overflow-hidden'>
-          <TabsList className='max-w-full flex-nowrap justify-start overflow-x-auto px-2 rounded-none border-b sm:px-6'>
+          <TabsList className='h-auto min-h-9 w-full max-w-full shrink-0 flex-nowrap justify-start overflow-x-auto overflow-y-hidden no-scrollbar rounded-none border-b px-2 py-1 sm:px-6 [&>*]:shrink-0'>
             <TabsTrigger value='general'>General</TabsTrigger>
             <TabsTrigger value='images'>Images</TabsTrigger>
             <TabsTrigger value='variants' disabled={type !== 'variable'}>Variants</TabsTrigger>

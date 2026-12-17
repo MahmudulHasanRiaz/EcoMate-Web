@@ -97,7 +97,7 @@ export function InventoryValuation() {
         </div>
 
         <Tabs defaultValue="physical" className="w-full">
-          <TabsList className="w-full justify-start overflow-x-auto rounded-none border-b bg-transparent p-0 h-auto">
+          <TabsList className="h-auto w-full shrink-0 flex-nowrap justify-start overflow-x-auto overflow-y-hidden no-scrollbar rounded-none border-b bg-transparent p-0 [&>*]:shrink-0">
             <TabsTrigger value="physical" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-2 text-xs">
               Inventory Valuation (Physical FIFO)
             </TabsTrigger>
