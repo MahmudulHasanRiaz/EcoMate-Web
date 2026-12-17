@@ -29,7 +29,7 @@ import { useLicenseStore } from '@/stores/license-store'
  */
 function LockedProviderPanel({ title, feature }: { title: string; feature: string }) {
   return (
-    <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+    <Card className='overflow-hidden'>
       <CardContent className='flex items-center justify-between gap-4 py-4'>
         <div className='flex min-w-0 items-center gap-2 font-medium'>
           <Lock className='h-4 w-4 shrink-0 text-muted-foreground' />
@@ -227,7 +227,7 @@ export function TrackingSettings() {
       <Separator className='my-6' />
 
       {/* Tracking pipeline relay — global kill switch for every provider. */}
-      <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+      <Card className='overflow-hidden'>
         <CardContent className='flex items-center justify-between gap-4 py-4'>
           <div className='min-w-0'>
             <div className='flex items-center gap-2 font-medium'>
@@ -245,7 +245,7 @@ export function TrackingSettings() {
       {/* Consent banner — default OFF. When ON, the storefront shows a
           consent banner and loads no tracking script until the shopper
           accepts. Applies to every provider below. */}
-      <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+      <Card className='overflow-hidden'>
         <CardContent className='flex items-center justify-between gap-4 py-4'>
           <div className='flex min-w-0 items-center gap-2 font-medium'>
             <Radio className='h-4 w-4 shrink-0 text-primary' />
@@ -292,7 +292,7 @@ export function TrackingSettings() {
               whether delivery runs through destinations or the legacy fallback:
               tracking_meta_enabled, tracking_meta_purchase_mode,
               tracking_meta_validated_status. No per-destination purchase mode. */}
-          <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+          <Card className='overflow-hidden'>
             <CardHeader className='pb-4'>
               <ProviderHeader title='Meta (Facebook)' enabled={metaEnabled} onToggle={setMetaEnabled} />
               <CardDescription>
@@ -323,7 +323,7 @@ export function TrackingSettings() {
           expanded while legacy is the active delivery path. Backend keys are
           unchanged; this is a presentation change only. */}
       <Collapsible open={isLegacyOpen} onOpenChange={setLegacyOpen}>
-        <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+        <Card className='overflow-hidden'>
           <CardHeader className='pb-4'>
             <div className='flex items-center justify-between'>
               <div className='flex items-center gap-2 mb-1'>
@@ -416,7 +416,7 @@ export function TrackingSettings() {
             currently support one TikTok destination only, so there is no Add
             Destination control here. */}
         <TabsContent value='tiktok' className='mt-6 space-y-6'>
-          <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+          <Card className='overflow-hidden'>
             <CardHeader className='pb-4'>
               <ProviderHeader title='TikTok Events API' enabled={tiktokEnabled} onToggle={setTiktokEnabled} />
               <CardDescription>
@@ -499,7 +499,7 @@ export function TrackingSettings() {
           {!canGa4 ? (
             <LockedProviderPanel title='Google Analytics 4 (GA4)' feature='integration_ga4' />
           ) : (
-          <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+          <Card className='overflow-hidden'>
             <CardHeader className='pb-4'>
               <ProviderHeader title='Google Analytics 4 (GA4)' enabled={ga4Enabled} onToggle={setGa4Enabled} />
             </CardHeader>
@@ -552,7 +552,7 @@ export function TrackingSettings() {
           {!canGoogleAds ? (
             <LockedProviderPanel title='Google Ads' feature='integration_google_ads' />
           ) : (
-          <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+          <Card className='overflow-hidden'>
             <CardHeader className='pb-4'>
               <ProviderHeader title='Google Ads' enabled={googleAdsEnabled} onToggle={setGoogleAdsEnabled} />
             </CardHeader>
@@ -597,7 +597,7 @@ export function TrackingSettings() {
           {!canClarity ? (
             <LockedProviderPanel title='Microsoft Clarity' feature='integration_clarity' />
           ) : (
-          <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+          <Card className='overflow-hidden'>
             <CardHeader className='pb-4'>
               <ProviderHeader title='Microsoft Clarity' enabled={clarityEnabled} onToggle={setClarityEnabled} />
             </CardHeader>

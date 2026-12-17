@@ -24,12 +24,12 @@ interface WidgetShellProps {
 export function WidgetShell({ title, description, isLoading, error, onRetry, children, className = '', action, icon, iconTone = 'info' }: WidgetShellProps) {
   if (error) {
     return (
-      <Card className={className}>
+      <Card className={cn('h-full', className)}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">{title}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col items-center justify-center py-8 text-center">
+          <div className="empty-state">
             <AlertCircle className="h-8 w-8 text-destructive mb-2" />
             <p className="text-sm text-muted-foreground mb-3">{error.message || 'Failed to load data'}</p>
             {onRetry && (
@@ -45,31 +45,31 @@ export function WidgetShell({ title, description, isLoading, error, onRetry, chi
 
   if (isLoading) {
     return (
-      <Card className={className}>
+      <Card className={cn('h-full', className)}>
         <CardHeader className="pb-3">
           <Skeleton className="h-4 w-32" />
           {description && <Skeleton className="h-3 w-48 mt-1" />}
         </CardHeader>
         <CardContent>
-          <Skeleton className="h-[200px] w-full rounded-lg" />
+          <Skeleton className="h-40 w-full rounded-[4px]" />
         </CardContent>
       </Card>
     )
   }
 
   return (
-    <Card className={cn('chart-card', className)}>
+    <Card className={cn('chart-card h-full', className)}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {icon ? <span className={cn('chart-card-header-icon shrink-0 border', TONE_SOFT_BADGE[iconTone])}>{icon}</span> : null}
           <div className="min-w-0">
-            <CardTitle className="text-sm font-medium">{title}</CardTitle>
-            {description && <CardDescription className="text-xs mt-0.5">{description}</CardDescription>}
+            <CardTitle className="truncate text-sm font-semibold">{title}</CardTitle>
+            {description && <CardDescription className="text-xs">{description}</CardDescription>}
           </div>
         </div>
         {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="min-h-0 flex-1">{children}</CardContent>
     </Card>
   )
 }

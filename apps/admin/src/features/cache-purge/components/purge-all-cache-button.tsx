@@ -141,18 +141,17 @@ function PurgeAllCacheButtonInner() {
       ) : (
         // No Header on this surface — keep the escape hatch reachable
         // instead of dropping it (desktop only, as before).
-        <div className='fixed bottom-4 right-4 z-50 hidden md:block'>
+        <div className='fixed bottom-4 right-4 z-50'>
           <Button
             type='button'
             variant='outline'
-            size='sm'
+            size='icon'
             aria-label='Purge all cache'
             title='Purge all cache'
             onClick={() => setConfirmOpen(true)}
-            className='shadow-md'
+            className='size-9 bg-background shadow-md'
           >
             <RefreshCw className='h-4 w-4' />
-            Purge all cache
           </Button>
         </div>
       )}

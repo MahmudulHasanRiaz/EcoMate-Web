@@ -15,6 +15,7 @@ import { AttendanceClock } from '@/features/hr-attendance/components/attendance-
 import { PurgeAllCacheButton } from '@/features/cache-purge/components/purge-all-cache-button'
 import { SkipToMain } from '@/components/skip-to-main'
 import { toast } from 'sonner'
+import { featureLabelList } from '@/lib/feature-label'
 
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
@@ -210,12 +211,12 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
 
       if (added.length > 0 && removed.length > 0) {
         toast.info(
-          `Your plan has been updated. New: ${added.join(', ')}. Removed: ${removed.join(', ')}.`,
+          `Your plan has been updated. New: ${featureLabelList(added)}. Removed: ${featureLabelList(removed)}.`,
           { duration: 6000 }
         )
       } else if (added.length > 0) {
         toast.success(
-          `New features unlocked: ${added.join(', ')}.`,
+          `New features unlocked: ${featureLabelList(added)}.`,
           { duration: 6000 }
         )
       } else if (removed.length > 0) {
@@ -224,7 +225,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
           ? ' Inventory is now read-only — existing products reverted to basic stock.'
           : ''
         toast.warning(
-          `Features removed from your plan: ${removed.join(', ')}. Some sections may be hidden.${inventoryNote}`,
+          `Features removed from your plan: ${featureLabelList(removed)}. Some sections may be hidden.${inventoryNote}`,
           { duration: 6000 }
         )
       }

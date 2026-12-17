@@ -10,6 +10,7 @@ import { DashboardGrid } from './DashboardGrid'
 import { monWidgets } from '../config/mon-widgets'
 import { opWidgets } from '../config/op-widgets'
 import { LayoutGrid } from 'lucide-react'
+import { PageInfo } from '@/components/page-info'
 import { riseStyle } from '@/components/ui/dashboard'
 import { canAccess } from '../constants'
 import { Header } from '@/components/layout/header'
@@ -50,17 +51,17 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
       
       {route === 'mon' ? (
         <Main>
-          <div className="mb-4 flex flex-col flex-wrap gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-4 flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="page-header">
               <span className="page-header-icon bg-info-soft text-info">
                 <LayoutGrid className="size-4" />
               </span>
               <div>
-                <h1 className="text-xl font-semibold tracking-tight">Management Dashboard</h1>
-                <p className="text-xs text-muted-foreground">
-                  Now · what needs attention — trends, profit and comparisons live in{' '}
-                  <Link to="/mon/analytics" className="underline underline-offset-2">Analytics</Link>.
-                </p>
+                <div className="flex min-w-0 items-center gap-1">
+                  <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">Management Dashboard</h1>
+                  <PageInfo text="Now · what needs attention — trends, profit and comparisons live in Analytics." />
+                </div>
+                <Link to="/mon/analytics" className="text-xs text-muted-foreground underline underline-offset-2">Analytics</Link>
               </div>
             </div>
             <DateFilter />
@@ -71,27 +72,22 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
           />
         </Main>
       ) : (
-        <Main className="space-y-4 sm:space-y-6">
+        <Main className="space-y-4">
           {/* Header section (Sticky) */}
-          <div
-            className="sticky top-0 z-20 border-b border-border bg-background"
-            style={{ boxShadow: 'inset 0 -2px 0 0 var(--panel-accent, transparent)' }}
-          >
-            <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between md:px-6">
+          <div>
+            <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="page-header">
                 <span className="page-header-icon bg-info-soft text-info">
                   <LayoutGrid className="size-4" />
                 </span>
                 <div>
-                  <h1 className="text-xl font-semibold tracking-tight">Operations Dashboard</h1>
-                  <p className="text-xs text-muted-foreground">
-                    {view === 'pipeline'
-                      ? 'Where orders created in the selected period stand now'
-                      : 'What happened in the selected period'}
-                  </p>
+                  <div className="flex min-w-0 items-center gap-1">
+                    <h1 className="truncate text-lg font-semibold tracking-tight sm:text-xl">Operations Dashboard</h1>
+                    <PageInfo text={view === 'pipeline' ? 'Where orders created in the selected period stand now' : 'What happened in the selected period'} />
+                  </div>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
                 <ViewSwitch view={view} onChange={setView} />
                 <DateFilter />
               </div>
@@ -111,9 +107,9 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
               (minmax) so it never squeezes below a usable width on
               narrower lg screens; the main column absorbs the shrink.
               Wording/spacing stay this product's own. */}
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)] gap-6">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)]">
             {/* Left 70% Column */}
-            <div className="min-w-0 space-y-6 animate-rise" style={riseStyle(1)}>
+            <div className="min-w-0 space-y-4 animate-rise" style={riseStyle(1)}>
               <PendingOrders
                 dateRange={dateRange}
                 preset={preset}
@@ -131,7 +127,7 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
             </div>
 
             {/* Right 30% Column (rail, 320px minimum) */}
-            <div className="min-w-0 space-y-6 animate-rise" style={riseStyle(2)}>
+            <div className="min-w-0 space-y-4 animate-rise" style={riseStyle(2)}>
               <SystemAlerts
                 dateRange={dateRange}
                 preset={preset}

@@ -58,7 +58,7 @@ export function RecentOrders({ dateRange, preset, view = 'activity' }: WidgetPro
       iconTone="info"
     >
       {orders.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-6 text-center">No recent orders</p>
+        <p className="empty-state text-sm">No recent orders</p>
       ) : (
         <>
           {/* Desktop/Tablet Table view */}

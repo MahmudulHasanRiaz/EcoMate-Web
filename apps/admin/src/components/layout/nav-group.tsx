@@ -116,8 +116,8 @@ export function NavGroup({ title, items }: NavGroupProps) {
             <SidebarGroupLabel
               key={`l-${n++}`}
               className={cn(
-                'px-2.5 text-[10px] font-semibold tracking-wider text-ink-muted/80 uppercase select-none transition-colors',
-                n > 1 ? 'pt-3 pb-1' : 'pt-1 pb-1'
+                'px-2.5 text-[10px] font-medium tracking-wide text-ink-muted/70 uppercase select-none transition-colors',
+                n > 1 ? 'pt-2.5 pb-0.5' : 'pt-1 pb-0.5'
               )}
             >
               {s}
@@ -134,7 +134,7 @@ export function NavGroup({ title, items }: NavGroupProps) {
   return (
     <SidebarGroup className="py-1">
       {title && (
-        <SidebarGroupLabel className="px-2.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-wider text-ink-muted/80 uppercase select-none">
+        <SidebarGroupLabel className="px-2.5 pt-2 pb-1 text-[11px] font-bold tracking-wide text-foreground/80 uppercase select-none">
           {title}
         </SidebarGroupLabel>
       )}
@@ -166,7 +166,7 @@ function SidebarMenuLink({ item, hue, href }: { item: NavLink; hue: HueName; hre
         asChild
         isActive={isActive}
         tooltip={item.title}
-        className="nav-item h-[30px] px-2 text-[12.5px] font-medium rounded-md gap-2"
+        className="nav-item h-8 px-2 text-[13px] font-medium rounded-md gap-2"
       >
         {isExternal ? (
           <a
@@ -239,7 +239,7 @@ function SidebarMenuCollapsible({
           <SidebarMenuButton
             tooltip={item.title}
             isActive={isActive}
-            className="nav-item h-[30px] px-2 text-[12.5px] font-medium rounded-md gap-2"
+            className="nav-item h-8 px-2 text-[13px] font-medium rounded-md gap-2"
           >
             {item.icon && (
               <span className="nav-chip" style={chipStyle(hue)}>
@@ -262,7 +262,7 @@ function SidebarMenuCollapsible({
                   <SidebarMenuSubButton
                     asChild
                     isActive={isSubActive}
-                    className="nav-sub-item h-[26px] px-2 text-[12px] font-medium rounded-md gap-2"
+                    className="nav-sub-item h-7 px-2 text-[12.5px] font-medium rounded-md gap-2"
                   >
                     <Link to={subItem.url} search={subItem.search as never} onClick={() => setOpenMobile(false)} className={cn('flex w-full items-center gap-2', subItem.locked && 'opacity-60')} aria-label={subItem.locked ? `${subItem.title} (locked — upgrade required)` : undefined}>
                       {subItem.icon && (
@@ -305,7 +305,7 @@ function SidebarMenuCollapsedDropdown({
           <SidebarMenuButton
             tooltip={item.title}
             isActive={isActive}
-            className="nav-item h-[30px] px-2 text-[12.5px] font-medium rounded-md gap-2"
+            className="nav-item h-8 px-2 text-[13px] font-medium rounded-md gap-2"
           >
             {item.icon && (
               <span className="nav-chip" style={chipStyle(hue)}>

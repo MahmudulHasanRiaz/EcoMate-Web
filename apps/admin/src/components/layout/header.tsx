@@ -28,7 +28,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
   return (
     <header
       className={cn(
-        'z-50 h-14 border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70',
+        'z-50 h-14 min-w-0 overflow-visible border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70',
         fixed && 'header-fixed peer/header sticky top-0 w-[inherit]',
         className
       )}
@@ -39,9 +39,9 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
       }}
       {...props}
     >
-      <div className='relative flex h-full flex-wrap items-center gap-2.5 px-3 sm:gap-3 sm:px-4'>
+      <div className='relative flex h-full min-w-0 flex-nowrap items-center gap-2 px-3 sm:gap-3 sm:px-4 [&>*]:min-w-0'>
         <SidebarTrigger className='size-8' />
-        <Separator orientation='vertical' className='h-5' />
+        <Separator orientation='vertical' className='hidden h-5 shrink-0 min-[420px]:block' />
         {/* Page-supplied header content is marked "chrome already provided" so
             a screen that still renders its own ThemeSwitch/ProfileDropdown
             collapses to nothing instead of duplicating them. The header's own
@@ -58,7 +58,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
         <div className='ms-auto flex shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-surface-raised/60 p-0.5'>
           {/* Purge-cache portals here (superadmin only) so it sits in the
               header cluster instead of floating over page content. */}
-          <div data-purge-cache-slot className='hidden shrink-0 items-center md:flex' />
+          <div data-purge-cache-slot className='flex shrink-0 items-center' />
           <ThemeSwitch />
           <div data-attendance-clock-slot className='flex shrink-0 items-center' />
         </div>

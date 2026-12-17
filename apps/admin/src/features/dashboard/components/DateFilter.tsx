@@ -7,6 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { useDateFilter } from '../use-date-filter'
 import type { DatePresetKey } from '../types'
+import { toDhakaDateString } from '@/lib/dhaka-time'
 
 interface PresetOption {
   key: DatePresetKey
@@ -37,6 +38,13 @@ export function DateFilter() {
   const resolvedEnd = formatParam(dateRange.end)
   const resolvedLabel =
     resolvedStart === resolvedEnd ? resolvedStart : `${resolvedStart} – ${resolvedEnd}`
+  // Future days can never hold orders — disable them (Dhaka today max),
+  // matching the analytics picker. Calendar dates are local-midnight
+  // objects, so compare Dhaka date strings, not instants.
+  const dhakaToday = toDhakaDateString(new Date())
+  const isFutureDay = (d: Date) => toDhakaDateString(d) > dhakaToday
+  const shortDay = (d: Date) =>
+    new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }).format(d)
 
   useEffect(() => {
     if (!customOpen) {
@@ -46,15 +54,15 @@ export function DateFilter() {
   }, [customOpen])
 
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto whitespace-nowrap no-scrollbar py-1">
-      <div className="inline-flex min-h-9 shrink-0 flex-wrap items-center gap-1 rounded-xl bg-muted p-1 text-muted-foreground border border-border/50">
+    <div className="flex min-w-0 max-w-full flex-1 flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-2">
+      <div className="flex min-h-9 max-w-full items-center gap-0.5 overflow-x-auto whitespace-nowrap no-scrollbar rounded-[4px] bg-muted p-0.5 text-muted-foreground border border-border/50">
         {DISPLAY_PRESETS.map(p => {
           const isActive = preset === p.key
           return (
             <button
               key={p.key}
               onClick={() => setPreset(p.key)}
-              className={`rounded-lg px-3 py-1.5 min-h-8 text-xs font-bold transition-all duration-200 ${
+              className={`shrink-0 rounded-[4px] px-2.5 py-1.5 min-h-8 text-xs font-semibold transition-colors ${
                 isActive
                   ? 'bg-background text-foreground shadow-sm'
                   : 'hover:bg-background/40 hover:text-foreground/90'
@@ -68,22 +76,22 @@ export function DateFilter() {
         <Popover open={customOpen} onOpenChange={setCustomOpen}>
           <PopoverTrigger asChild>
             <button
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 min-h-8 text-xs font-bold transition-all duration-200 ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-[4px] px-2.5 py-1.5 min-h-8 text-xs font-semibold transition-colors ${
                 preset === 'custom'
                   ? 'bg-background text-foreground shadow-sm'
                   : 'hover:bg-background/40 hover:text-foreground/90'
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
-              <span>
+              <span title={preset === 'custom' ? resolvedLabel : undefined}>
                 {preset === 'custom'
-                  ? `${formatParam(dateRange.start)} - ${formatParam(dateRange.end)}`
+                  ? `${shortDay(dateRange.start)} – ${shortDay(dateRange.end)}`
                   : 'Custom'}
               </span>
               <ChevronDown className="h-3 w-3 opacity-50" />
             </button>
           </PopoverTrigger>
-            <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] p-4" align="end">
+            <PopoverContent className="w-auto max-w-[calc(100vw-1.5rem)] overflow-x-auto p-3 sm:p-4" align="end">
             <div className="flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="space-y-1">
@@ -94,6 +102,7 @@ export function DateFilter() {
                     onSelect={d => setStartDate(d)}
                     initialFocus
                     className="rounded-md border border-border/50"
+                    disabled={isFutureDay}
                   />
                 </div>
                 <div className="space-y-1">
@@ -102,6 +111,7 @@ export function DateFilter() {
                     mode="single"
                     selected={endDate}
                     onSelect={d => setEndDate(d)}
+                    disabled={isFutureDay}
                     initialFocus
                     className="rounded-md border border-border/50"
                   />
@@ -116,7 +126,8 @@ export function DateFilter() {
                   disabled={!startDate || !endDate}
                   onClick={() => {
                     if (startDate && endDate) {
-                      setCustomRange(formatParam(startDate), formatParam(endDate))
+                      const [s, e] = startDate <= endDate ? [startDate, endDate] : [endDate, startDate]
+                      setCustomRange(formatParam(s), formatParam(e))
                       setCustomOpen(false)
                     }
                   }}
@@ -130,7 +141,7 @@ export function DateFilter() {
         </Popover>
       </div>
       {preset !== 'custom' && (
-        <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+        <span className="min-w-0 truncate text-[11px] font-medium text-muted-foreground" title={resolvedLabel}>
           {resolvedLabel}
         </span>
       )}

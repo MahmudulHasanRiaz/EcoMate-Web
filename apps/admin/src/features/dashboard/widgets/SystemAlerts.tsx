@@ -104,7 +104,7 @@ export function SystemAlerts(_props: WidgetProps) {
       iconTone="warning"
     >
       {alerts.length === 0 ? (
-        <div className="flex flex-col items-center py-6 text-center">
+        <div className="empty-state">
           <div className="h-9 w-9 rounded-full bg-success-soft border border-success/25 flex items-center justify-center mb-2">
             <ShieldCheck className="h-5 w-5 text-success" />
           </div>

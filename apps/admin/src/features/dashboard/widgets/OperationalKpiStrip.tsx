@@ -28,6 +28,7 @@ import { formatNumber } from '../utils'
 import { CountUp, riseStyle, type KpiAccent } from '@/components/ui/dashboard'
 import { apiClient } from '@/lib/api-client'
 import { useOrdersFilterStore } from '@/stores/orders-filter-store'
+import { PageInfo } from '@/components/page-info'
 import type { DatePresetKey, OrderStatusCount, WidgetProps } from '../types'
 
 interface KpiTile {
@@ -379,17 +380,20 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
           the caption excepts the creation tile — creation is not a
           status-entry event. The shared total is named, not left to be
           inferred: Activity's creation count IS Pipeline's Total Orders. */}
-      <p className="text-[11px] text-muted-foreground font-medium">
-        {isPipeline
+      <div className="flex min-w-0 items-center gap-1">
+        <p className="truncate text-[11px] font-medium text-muted-foreground">
+          {isPipeline ? `Pipeline · ${periodLabel} cohort` : `Activity · ${periodLabel}`}
+        </p>
+        <PageInfo text={isPipeline
           ? 'Pipeline basis: current status of orders created in the selected period. One count per order; tiles sum to Total Orders. Total Orders is the same total the Activity view shows as created orders.'
-          : `Activity basis: orders entering each status in the selected period — except ${createdLabel}, which counts orders created in the period (all statuses). One order can appear under several statuses, so tiles do not sum to a total. ${createdLabel} is the same total Pipeline calls Total Orders.`}
-      </p>
+          : `Activity basis: orders entering each status in the selected period — except ${createdLabel}, which counts orders created in the period (all statuses). One order can appear under several statuses, so tiles do not sum to a total. ${createdLabel} is the same total Pipeline calls Total Orders.`} />
+      </div>
       {/* Every configured order status gets a card, so the row reflows with the
           filter: a status with no orders in the period is simply absent. */}
       {!isLoading && !hasError && allTiles.length === 0 && (
-        <p className="rounded-[4px] border p-4 text-center text-sm text-muted-foreground">No KPI data for this period yet.</p>
+        <p className="empty-state rounded-[4px] border text-sm">No KPI data for this period yet.</p>
       )}
-      <div key={view} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div key={view} className="grid auto-rows-fr grid-cols-2 gap-2.5 min-[480px]:grid-cols-3 lg:grid-cols-5 lg:gap-3">
         {allTiles.map((tile, i) => {
           // G5: a creation/cohort total has no status filter, so it must not
           // look clickable — it renders as a plain card (no link, no hover
@@ -399,7 +403,7 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
           const card = (
             <div
               title={tile.tooltip}
-              className={`kpi-card kpi-accent-${tile.accent} flex flex-col h-full p-3 ${isLoading ? 'opacity-75' : ''}`}
+              className={`kpi-card kpi-accent-${tile.accent} flex h-full min-h-[6.5rem] min-w-0 flex-col p-3 ${isLoading ? 'opacity-75' : ''}`}
               style={
                 tile.filterStatusName === null
                   ? { transform: 'none', boxShadow: 'var(--shadow-card)' }
@@ -407,7 +411,7 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
               }
             >
               <div className="flex items-start justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground leading-tight line-clamp-2">
+                <span className="min-h-7 min-w-0 text-[11px] font-bold uppercase tracking-wide text-muted-foreground leading-tight line-clamp-2">
                   {tile.label}
                 </span>
                 <span className="kpi-icon-badge shrink-0" aria-hidden>

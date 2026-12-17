@@ -24,16 +24,16 @@ export function PageInfo({
       <TooltipTrigger asChild>
         <button
           type='button'
-          aria-label='About this page'
+          aria-label={`More information: ${text}`}
           className={cn(
-            'shrink-0 text-muted-foreground transition-colors hover:text-foreground',
+            'inline-grid size-6 shrink-0 place-items-center rounded-[4px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
             className,
           )}
         >
           <Info className='h-4 w-4' />
         </button>
       </TooltipTrigger>
-      <TooltipContent className='max-w-xs'>{text}</TooltipContent>
+      <TooltipContent className='max-w-[min(20rem,calc(100vw-2rem))] text-xs leading-relaxed'>{text}</TooltipContent>
     </Tooltip>
   )
 }

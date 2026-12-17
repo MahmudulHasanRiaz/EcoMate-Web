@@ -3,17 +3,7 @@ import * as shared from '@ecomate/shared-types'
 import { Check, X } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-
-function featureLabel(key: string): string {
-  return key
-    .replace(/^admin_/, '')
-    .replace(/^courier_/, '')
-    .replace(/^gateway_/, '')
-    .replace(/^integration_/, '')
-    .replace(/^storefront_/, '')
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
-}
+import { featureLabel } from '@/lib/feature-label'
 
 /** Catalogue group labels (shared catalogue groups A–Q). */
 const GROUP_LABELS: Record<string, string> = {

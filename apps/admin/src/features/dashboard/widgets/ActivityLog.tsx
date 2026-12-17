@@ -32,7 +32,7 @@ export function ActivityLog(_props: WidgetProps) {
       iconTone="violet"
     >
       {activities.length === 0 ? (
-        <div className="flex flex-col items-center py-6 text-center">
+        <div className="empty-state">
           <Activity className="h-8 w-8 text-muted-foreground mb-2" />
           <p className="text-sm text-muted-foreground font-medium">No recent activity</p>
         </div>

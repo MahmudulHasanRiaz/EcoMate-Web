@@ -199,7 +199,7 @@ export function MetaDestinationsCard({ raw, onChange, disabled }: Props) {
   }
 
   return (
-    <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+    <Card className='overflow-hidden'>
       <CardHeader className='pb-4'>
         <div className='flex items-center justify-between'>
           <div className='flex items-center gap-2 mb-1'>

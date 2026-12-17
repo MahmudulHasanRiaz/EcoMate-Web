@@ -40,7 +40,7 @@ export function LowStockAlert(_props: WidgetProps) {
       }
     >
       {items.length === 0 ? (
-        <div className="flex flex-col items-center py-6 text-center">
+        <div className="empty-state">
           <Package className="h-8 w-8 text-success mb-2" />
           <p className="text-sm text-muted-foreground font-medium">All products well stocked</p>
         </div>

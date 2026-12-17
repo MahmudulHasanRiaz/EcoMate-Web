@@ -64,7 +64,7 @@ export function StorageSettings() {
         <h2 className='text-2xl font-bold tracking-tight'>Media Storage</h2>
       </div>
       <Separator className='my-6' />
-      <Card className='overflow-hidden border-none shadow-md bg-gradient-to-br from-background to-muted/20'>
+      <Card className='overflow-hidden'>
         <CardHeader className='pb-4'>
           <div className='flex items-center gap-2 mb-1'>
             <Cloud className='h-5 w-5 text-primary' />

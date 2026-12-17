@@ -92,7 +92,7 @@ export function PendingOrders({ dateRange, preset }: WidgetProps) {
       iconTone="warning"
     >
       {orders.length === 0 ? (
-        <div className="flex flex-col items-center py-10 text-center">
+        <div className="empty-state">
           <div className="h-10 w-10 rounded-full bg-success-soft border border-success/25 flex items-center justify-center mb-3">
             <CheckCircle2 className="h-6 w-6 text-success" />
           </div>
