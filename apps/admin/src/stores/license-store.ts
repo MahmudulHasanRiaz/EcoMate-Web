@@ -23,7 +23,7 @@ interface LicenseStore {
   features: string[]
   previousFeatures: string[]
   loaded: boolean
-  setFeatures: (features: string[]) => { added: string[]; removed: string[] }
+  setFeatures: (features: string[], opts?: { verified?: boolean }) => { added: string[]; removed: string[] }
   hasFeature: (key: string) => boolean
   clearPreviousFeatures: () => void
 }
@@ -32,7 +32,7 @@ export const useLicenseStore = create<LicenseStore>((set, get) => ({
   features: loadFromStorage(FEATURES_CACHE_KEY),
   previousFeatures: loadFromStorage(PREV_FEATURES_KEY),
   loaded: false,
-  setFeatures: (features) => {
+  setFeatures: (features, opts) => {
     const prev = get().previousFeatures
     const sorted = [...features].sort()
     const prevSorted = [...prev].sort()
@@ -46,7 +46,24 @@ export const useLicenseStore = create<LicenseStore>((set, get) => ({
 
     saveToStorage(FEATURES_CACHE_KEY, features)
     saveToStorage(PREV_FEATURES_KEY, features)
-    set({ features, previousFeatures: features, loaded: true })
+    // Unverified = inline-script prefetch captured at bundle load. It may
+    // predate a licence downgrade, so it must NOT mark the store loaded:
+    // route guards render nothing until a fresh /license/status (or a
+    // sync / cross-tab update) verifies the feature set. Otherwise the
+    // first navigation after a downgrade shows the stale page.
+    // hasFeature gets a NEW identity on every setFeatures: subscribers
+    // selecting only s.hasFeature otherwise never re-render when the
+    // feature set changes (stable function reference), leaving removed
+    // features usable on already-mounted pages.
+    set({
+      features,
+      previousFeatures: features,
+      loaded: opts?.verified === false ? get().loaded : true,
+      hasFeature: (key: string) => {
+        const current = get().features
+        return current.includes(EVERYTHING_FEATURE) || current.includes(key)
+      },
+    })
     return { added, removed }
   },
   hasFeature: (key) => {

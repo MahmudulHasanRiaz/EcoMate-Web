@@ -455,11 +455,29 @@ export class CourierManagerController {
   ) {
     // Licence leak guard: the legacy Steadfast sets manager bypassed
     // multiple_courier_accounts (the accounts service gates 2nd+ per
-    // courier, this path did not). First set = the default account,
-    // always allowed; adding another needs the add-on. Existing sets
-    // keep working (grandfathered resolution/dispatch/webhooks).
+    // courier, this path did not). One account total without the
+    // add-on: the legacy single CourierCredentials row counts as that
+    // account, so a first credential set beside a configured legacy
+    // account is already a second profile. Existing sets keep working
+    // (grandfathered resolution/dispatch/webhooks).
     const existing = await this.requireSets().listSets();
-    if (existing.length >= 1 && !this.accounts?.featureEnabled()) {
+    const legacy = await this.prisma.courierCredentials
+      ?.findUnique?.({ where: { courier: 'steadfast' } })
+      .catch(() => null);
+    const legacyJson =
+      legacy?.credentials && typeof legacy.credentials === 'object'
+        ? (legacy.credentials as Record<string, unknown>)
+        : {};
+    const hasLegacyAccount = ['apiKey', 'secretKey'].some(
+      (f) =>
+        (typeof legacy?.[f] === 'string' && legacy[f].trim() !== '') ||
+        (typeof legacyJson[f] === 'string' &&
+          (legacyJson[f] as string).trim() !== ''),
+    );
+    if (
+      existing.length + (hasLegacyAccount ? 1 : 0) >= 1 &&
+      !this.accounts?.featureEnabled()
+    ) {
       throw new ForbiddenException(
         'Multiple steadfast accounts need the Multiple Courier Accounts add-on — without it one account per courier is the default.',
       );

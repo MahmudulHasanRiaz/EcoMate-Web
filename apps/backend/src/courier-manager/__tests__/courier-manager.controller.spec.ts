@@ -109,16 +109,21 @@ describe('CourierManagerController', () => {
   });
 
   describe('steadfast credential-sets licence guard', () => {
-    const makeSetsController = (existing: unknown[], feature: boolean) => {
+    const makeSetsController = (existing: unknown[], feature: boolean, legacy: unknown = null) => {
       const sets = {
         listSets: jest.fn().mockResolvedValue(existing),
         createSet: jest.fn().mockResolvedValue({ id: 'set-new' }),
       };
       const accounts = { featureEnabled: jest.fn().mockReturnValue(feature) };
+      const prisma = {
+        courierCredentials: {
+          findUnique: jest.fn().mockResolvedValue(legacy),
+        },
+      };
       const controller = new CourierManagerController(
         {} as any,
         {} as any,
-        {} as any,
+        prisma as any,
         {} as any,
         {} as any,
         sets as any,
@@ -130,6 +135,18 @@ describe('CourierManagerController', () => {
 
     it('blocks adding a 2nd Steadfast account without multiple_courier_accounts', async () => {
       const { controller, sets } = makeSetsController([{ id: 'set-1' }], false);
+      await expect(controller.createCredentialSet(dto)).rejects.toThrow(
+        /Multiple Courier Accounts/,
+      );
+      expect(sets.createSet).not.toHaveBeenCalled();
+    });
+
+    it('blocks the first set when the legacy single account is configured (at-112 leak)', async () => {
+      const { controller, sets } = makeSetsController([], false, {
+        apiKey: 'legacy-key',
+        secretKey: 'legacy-secret',
+        credentials: {},
+      });
       await expect(controller.createCredentialSet(dto)).rejects.toThrow(
         /Multiple Courier Accounts/,
       );

@@ -629,7 +629,13 @@ export function CourierSettings() {
                 {hasFeature(MULTIPLE_COURIER_ACCOUNTS_FEATURE) ? (
                   <CourierAccountsManager courier={courier} courierName={info.name} />
                 ) : (
-                  courier === 'steadfast' && <SteadfastSetsManager />
+                  courier === 'steadfast' && (
+                    <SteadfastSetsManager
+                      hasLegacyAccount={(savedFields['steadfast'] ?? []).some(
+                        (f) => f === 'apiKey' || f === 'secretKey',
+                      )}
+                    />
+                  )
                 )}
 
                 <Button size='sm' onClick={() => handleSave(courier)} disabled={updateMut.isPending} className='w-full'>

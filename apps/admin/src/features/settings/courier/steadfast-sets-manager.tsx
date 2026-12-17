@@ -27,16 +27,24 @@ const setsApi = {
 // exception (2026-10-31): the edit dialog's eye toggle reveals the stored
 // keys via a per-set reveal endpoint, shown as selectable text (no copy
 // buttons).
-export function SteadfastSetsManager() {
+export function SteadfastSetsManager({ hasLegacyAccount = false }: { hasLegacyAccount?: boolean }) {
   const queryClient = useQueryClient()
   const { data: sets = [], isLoading } = useSteadfastSets()
   const hasFeature = useLicenseStore((s) => s.hasFeature)
-  // Licence guard: without multiple_courier_accounts only the first
-  // (default) account may be added here — this legacy manager used to
-  // offer unlimited Add Account, bypassing the add-on entirely.
-  // Existing accounts stay editable/removable (grandfathered).
+  const licenseLoaded = useLicenseStore((s) => s.loaded)
+  // Licence guard: without multiple_courier_accounts only ONE account
+  // total. The legacy single account in the form above IS that account,
+  // so the first credential set is already a second profile (the
+  // at-112 leak: sets=[] + legacy configured still opened Add).
+  // Also never offer Add while sets/licence are still loading — the
+  // empty default + stale cached features opened the dialog before
+  // the real state arrived. Existing accounts stay editable/removable
+  // (grandfathered).
   const canAddAccount =
-    hasFeature(MULTIPLE_COURIER_ACCOUNTS_FEATURE) || sets.length === 0
+    licenseLoaded &&
+    !isLoading &&
+    (hasFeature(MULTIPLE_COURIER_ACCOUNTS_FEATURE) ||
+      (sets.length === 0 && !hasLegacyAccount))
   const [dialog, setDialog] = useState<{ open: boolean; id?: string; label: string }>({
     open: false,
     label: '',

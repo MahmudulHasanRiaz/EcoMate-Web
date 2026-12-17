@@ -185,11 +185,14 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     if (!isAuthenticated) return
     if (window.location.pathname.includes('/license/activate')) return
 
-    const applyLicenseStatus = (data: {
-      active?: boolean
-      features?: string[]
-      license?: { features?: string[] }
-    }) => {
+    const applyLicenseStatus = (
+      data: {
+        active?: boolean
+        features?: string[]
+        license?: { features?: string[] }
+      },
+      verified = true,
+    ) => {
       const isActive = data?.active
       if (!isActive) {
         // License genuinely needed: send the user straight to the standalone
@@ -207,9 +210,14 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       // (this is where the dev-mode '*' wildcard lives). `license.features` is
       // the raw engine payload and is absent in dev mode.
       const newFeatures: string[] = data?.features || data?.license?.features || []
-      const { added, removed } = useLicenseStore.getState().setFeatures(newFeatures)
+      const { added, removed } = useLicenseStore.getState().setFeatures(newFeatures, { verified })
 
-      if (added.length > 0 && removed.length > 0) {
+      // Prefetch diffs are stale by construction (captured before any
+      // downgrade sync) and produced inverted toasts — only the fresh
+      // verified status may announce plan changes.
+      if (!verified) {
+        // no toast
+      } else if (added.length > 0 && removed.length > 0) {
         toast.info(
           `Your plan has been updated. New: ${featureLabelList(added)}. Removed: ${featureLabelList(removed)}.`,
           { duration: 6000 }
@@ -241,7 +249,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
         sessionStorage.removeItem('admin_prefetch')
         const parsed = JSON.parse(raw)
         if (parsed.licenseStatus) {
-          applyLicenseStatus(parsed.licenseStatus)
+          applyLicenseStatus(parsed.licenseStatus, false)
         }
       }
     } catch { /* fall through to API call */ }
