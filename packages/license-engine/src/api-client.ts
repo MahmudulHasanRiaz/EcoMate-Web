@@ -82,6 +82,12 @@ export class ApiClient {
     this.fetchFn = options.fetchFn ?? fetch;
   }
 
+  /** Override the installation identity (persisted by the host app in its
+   * database so redeploys/containers keep the same StackMate seat). */
+  setInstallationId(installationId: string): void {
+    if (installationId) this.installationId = installationId;
+  }
+
   private licenseBody(licenseKey: string, domain?: string) {
     return {
       license_key: licenseKey,

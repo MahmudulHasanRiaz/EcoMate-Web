@@ -179,10 +179,36 @@ export class FeatureFlagsService {
     return validated;
   }
 
+  /** Host-persisted installation identity (same StackMate seat across
+   * redeploys and across backend/worker processes sharing one database). */
+  setInstallationId(installationId: string): void {
+    (this.licenseEngine as any)?.setInstallationId?.(installationId);
+  }
+
+  /** Manual activation: activate (consume/reclaim this installation's
+   * seat) then validate. Never use for boot/sync revalidation — StackMate
+   * activate with a different installation_id consumes another seat and
+   * fails ACTIVATION_LIMIT_REACHED at limit 1. */
   async initializeWithEngine(licenseKey: string, domain?: string, apiKey?: string) {
+    return this.runEngine('verify', licenseKey, domain, apiKey);
+  }
+
+  /** Boot/sync revalidation of an already-activated licence: validate
+   * only. StackMate validate signs the latest entitlement snapshot, so
+   * feature increases/decreases apply without touching activation seats. */
+  async revalidateWithEngine(licenseKey: string, domain?: string, apiKey?: string) {
+    return this.runEngine('validate', licenseKey, domain, apiKey);
+  }
+
+  private async runEngine(
+    method: 'verify' | 'validate',
+    licenseKey: string,
+    domain?: string,
+    apiKey?: string,
+  ) {
     if (this.licenseEngine) {
       try {
-        const result: any = await this.licenseEngine.verify(licenseKey, domain, apiKey);
+        const result: any = await this.licenseEngine[method](licenseKey, domain, apiKey);
         // Keep the whole LicenseInfo — graceUntil / licenseStatus /
         // entitlementToken / nextValidationAfter drive the backend's
         // grace + revalidation logic, and features/expiry are the cached

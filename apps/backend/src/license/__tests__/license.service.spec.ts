@@ -46,6 +46,8 @@ describe('LicenseService', () => {
   /** Engine stub whose verify() result is set per test. */
   const mockEngine = {
     verify: jest.fn(),
+    validate: jest.fn(),
+    setInstallationId: jest.fn(),
     canUseFeature: (license: any, key: string) =>
       license?.features?.includes(key) ?? false,
   };
@@ -155,7 +157,7 @@ describe('LicenseService', () => {
     });
 
     it('recovers from status=invalid and re-validates the stored key', async () => {
-      mockEngine.verify.mockResolvedValue(validLicense);
+      mockEngine.validate.mockResolvedValue(validLicense);
       const result = await service.sync('current.example.com');
 
       expect(result.success).toBe(true);
@@ -165,22 +167,60 @@ describe('LicenseService', () => {
         expect.objectContaining({ licenseKey: 'KEY-1' }),
       );
       expect(mockActivation.updateLicenseInfo).toHaveBeenCalled();
+      // Revalidation is validate-only: activate (verify) would consume a
+      // new StackMate seat and fail ACTIVATION_LIMIT_REACHED at limit 1.
+      expect(mockEngine.verify).not.toHaveBeenCalled();
+    });
+
+    it('falls back to activate only when installation is not active', async () => {
+      mockEngine.validate.mockResolvedValue({
+        valid: false,
+        code: 'installation_not_active',
+      });
+      mockEngine.verify.mockResolvedValue(validLicense);
+      const result = await service.sync('current.example.com');
+      expect(result.success).toBe(true);
+      expect(mockEngine.validate).toHaveBeenCalledTimes(1);
+      expect(mockEngine.verify).toHaveBeenCalledTimes(1);
+    });
+
+    it('persists a stable installation id and presents it to the engine', async () => {
+      mockEngine.validate.mockResolvedValue(validLicense);
+      await service.sync('current.example.com');
+      expect(mockPrisma.systemSetting.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { key: 'license_installation_id' },
+          create: expect.objectContaining({
+            key: 'license_installation_id',
+            value: expect.any(String),
+          }),
+        }),
+      );
+      expect(mockEngine.setInstallationId).toHaveBeenCalledWith(
+        expect.any(String),
+      );
+      // Second sync reuses the cached id: no second mint.
+      const minted = mockEngine.setInstallationId.mock.calls[0][0];
+      mockPrisma.systemSetting.upsert.mockClear();
+      await service.sync('current.example.com');
+      expect(mockPrisma.systemSetting.upsert).not.toHaveBeenCalled();
+      expect(mockEngine.setInstallationId).toHaveBeenLastCalledWith(minted);
     });
 
     it('tries the current domain first and falls back to the stored domain on mismatch', async () => {
-      mockEngine.verify
+      mockEngine.validate
         .mockResolvedValueOnce({ valid: false, code: 'domain_mismatch' })
         .mockResolvedValueOnce(validLicense);
 
       const result = await service.sync('current.example.com');
 
       expect(result.success).toBe(true);
-      expect(mockEngine.verify.mock.calls[0][1]).toBe('current.example.com');
-      expect(mockEngine.verify.mock.calls[1][1]).toBe('licensed.example.com');
+      expect(mockEngine.validate.mock.calls[0][1]).toBe('current.example.com');
+      expect(mockEngine.validate.mock.calls[1][1]).toBe('licensed.example.com');
     });
 
     it('persists only terminal failures; transient codes leave the row untouched', async () => {
-      mockEngine.verify.mockResolvedValue({
+      mockEngine.validate.mockResolvedValue({
         valid: false,
         code: 'unreachable',
       });
@@ -191,7 +231,7 @@ describe('LicenseService', () => {
     });
 
     it('persists terminal failures like expired', async () => {
-      mockEngine.verify.mockResolvedValue({ valid: false, code: 'expired' });
+      mockEngine.validate.mockResolvedValue({ valid: false, code: 'expired' });
       const result = await service.sync('current.example.com');
 
       expect(result.success).toBe(false);
@@ -204,7 +244,7 @@ describe('LicenseService', () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('not_found');
-      expect(mockEngine.verify).not.toHaveBeenCalled();
+      expect(mockEngine.validate).not.toHaveBeenCalled();
     });
   });
 
@@ -382,7 +422,7 @@ describe('LicenseService', () => {
         licenseInfo: info,
         status: 'active',
       });
-      mockEngine.verify.mockResolvedValue({
+      mockEngine.validate.mockResolvedValue({
         valid: false,
         code: 'unreachable',
       });
@@ -467,17 +507,17 @@ describe('LicenseService', () => {
         status: 'active',
       });
       mockActivation.updateLicenseInfo.mockResolvedValue({});
-      mockEngine.verify.mockResolvedValue({
+      mockEngine.validate.mockResolvedValue({
         ...info,
         nextValidationAfter: new Date(Date.now() + 3600 * 1000).toISOString(),
       });
 
       await service.onModuleInit();
-      expect(mockEngine.verify).toHaveBeenCalledTimes(1);
+      expect(mockEngine.validate).toHaveBeenCalledTimes(1);
       expect(service.getStatus().state).toBe('active');
 
       await jest.advanceTimersByTimeAsync(3600 * 1000);
-      expect(mockEngine.verify).toHaveBeenCalledTimes(2);
+      expect(mockEngine.validate).toHaveBeenCalledTimes(2);
     });
   });
 

@@ -23,7 +23,9 @@ interface StoredCredentials {
 }
 
 function failureCodeFor(response: StackMateResponse): string {
-  if (response.code) return response.code;
+  // StackMate error codes are SCREAMING_SNAKE (ACTIVATION_LIMIT_REACHED);
+  // consumers compare lowercase codes, so normalise once here.
+  if (response.code) return response.code.toLowerCase();
   if (response.status === 404) return 'not_found';
   if (response.status === 401 || response.status === 403) return 'unauthorized';
   // 5xx is a server-side/transient failure, not a verdict on the licence:
@@ -53,6 +55,11 @@ export class LicenseEngine {
         fetchFn: options?.fetchFn,
       });
     }
+  }
+
+  /** Persisted installation identity from the host app (see ApiClient). */
+  setInstallationId(installationId: string): void {
+    this.apiClient?.setInstallationId(installationId);
   }
 
   getLicense(): LicenseInfo | null {

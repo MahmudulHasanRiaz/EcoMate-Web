@@ -5,6 +5,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { FeatureFlagsService } from '@ecomate/feature-flags';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
@@ -41,6 +42,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   // Legacy code emitted by older builds; kept so stored rows still render.
   keymate_unreachable:
     'Cannot reach StackMate server. Check STACKMATE_API_URL, server status, and network.',
+  activation_limit_reached:
+    'License activation limit reached. Deactivate the old installation in StackMate, then sync again.',
+  installation_not_active:
+    'This installation is not active for the license. Please reactivate.',
   offline_cache:
     'StackMate unreachable — using cached license in read-only grace mode.',
 };
@@ -80,6 +85,7 @@ const TRANSIENT_CODES = new Set([
 ]);
 
 export const TRIAL_SETTING_KEY = 'license_trial_started_at';
+export const INSTALLATION_SETTING_KEY = 'license_installation_id';
 export const TRIAL_DAYS = 30;
 export const GRACE_DAYS = 7;
 export const DEMO_URL = 'demo://local';
@@ -177,6 +183,7 @@ export function computeGraceUntil(
 export class LicenseService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(LicenseService.name);
   private revalidateTimer: NodeJS.Timeout | null = null;
+  private installationId: string | null = null;
 
   constructor(
     private prisma: PrismaService,
@@ -231,6 +238,79 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
    * Boot validation, also re-run by the periodic timer. Licence state is
    * decided here (and in activate/sync/demo-provision) — never per request.
    */
+  /**
+   * Stable installation identity, persisted in SystemSetting (same pattern
+   * as the trial clock). The engine's fallback machine-id file lives on
+   * ephemeral container storage, so every redeploy minted a new
+   * installation_id; re-activating then consumed a new StackMate seat and
+   * failed ACTIVATION_LIMIT_REACHED at limit 1. Backend and worker share
+   * this row, so both present the same installation. Env override wins.
+   */
+  private async ensureInstallationId(): Promise<void> {
+    const fromEnv = this.env('LICENSE_INSTALLATION_ID');
+    if (fromEnv) {
+      this.installationId = fromEnv;
+      this.featureFlags.setInstallationId(fromEnv);
+      return;
+    }
+    if (this.installationId) {
+      this.featureFlags.setInstallationId(this.installationId);
+      return;
+    }
+    try {
+      const row = await this.prisma.systemSetting?.findUnique({
+        where: { key: INSTALLATION_SETTING_KEY },
+      });
+      let id = row?.value?.trim() || null;
+      if (!id && !(await this.prisma.isRestoreWriteBlocked())) {
+        const minted = randomUUID();
+        await this.prisma.systemSetting?.upsert({
+          where: { key: INSTALLATION_SETTING_KEY },
+          create: { key: INSTALLATION_SETTING_KEY, value: minted },
+          update: {},
+        });
+        // Re-read: a concurrent backend/worker may have won the insert;
+        // adopt the stored winner so every process shares one seat.
+        const stored = await this.prisma.systemSetting?.findUnique({
+          where: { key: INSTALLATION_SETTING_KEY },
+        });
+        id = stored?.value?.trim() || minted;
+      }
+      if (id) {
+        this.installationId = id;
+        this.featureFlags.setInstallationId(id);
+      }
+    } catch (err: any) {
+      this.logger.warn(
+        '[License] Could not load/persist installation id:',
+        err?.message || err,
+      );
+    }
+  }
+
+  /**
+   * Revalidate a stored licence: validate-only against StackMate (latest
+   * entitlement snapshot, no seat consumption). Only when StackMate says
+   * this installation is not active (seat deactivated / never activated
+   * under the persisted id) fall back to one activate, which reclaims the
+   * same installation's seat idempotently.
+   */
+  private async revalidateStoredLicense(
+    licenseKey: string,
+    domain?: string,
+    apiKey?: string,
+  ): Promise<void> {
+    await this.ensureInstallationId();
+    await this.featureFlags.revalidateWithEngine(licenseKey, domain, apiKey);
+    const lic = this.featureFlags.getLicense();
+    if (!lic?.valid && lic?.code === 'installation_not_active') {
+      this.logger.warn(
+        '[License] Installation not active on StackMate — reactivating same installation',
+      );
+      await this.featureFlags.initializeWithEngine(licenseKey, domain, apiKey);
+    }
+  }
+
   async validateOnBoot(): Promise<void> {
     if (await this.prisma.isRestoreWriteBlocked()) {
       this.logger.warn(
@@ -278,7 +358,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
       }
 
       const { licenseKey, domain, apiKey } = creds;
-      await this.featureFlags.initializeWithEngine(
+      await this.revalidateStoredLicense(
         licenseKey,
         domain ?? undefined,
         apiKey ?? undefined,
@@ -848,7 +928,12 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
     opts: { revalidation?: boolean } = {},
   ) {
     try {
-      await this.featureFlags.initializeWithEngine(licenseKey, domain, apiKey);
+      if (opts.revalidation) {
+        await this.revalidateStoredLicense(licenseKey, domain, apiKey);
+      } else {
+        await this.ensureInstallationId();
+        await this.featureFlags.initializeWithEngine(licenseKey, domain, apiKey);
+      }
       const lic = this.featureFlags.getLicense();
 
       if (lic?.valid) {

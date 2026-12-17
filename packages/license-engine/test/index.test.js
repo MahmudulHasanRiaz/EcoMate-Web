@@ -325,6 +325,30 @@ describe('validate heartbeat + deactivate', () => {
     expect(heartbeat[0].headers['X-API-Key']).toBe('api-key-1');
   });
 
+  test('setInstallationId overrides the machine id on validate', async () => {
+    const demo = demoForShop();
+    const { fetchFn, calls } = fakeStackMate(demo);
+    const engine = engineFor(fetchFn);
+    engine.setInstallationId('persisted-install-1');
+    await engine.validate('KEY-1', 'shop.example.com');
+    expect(calls[0].body.installation_id).toBe('persisted-install-1');
+    expect(calls[0].url.endsWith('/licenses/validate')).toBe(true);
+    expect(calls.some((c) => c.url.endsWith('/licenses/activate'))).toBe(false);
+  });
+
+  test('StackMate SCREAMING_SNAKE codes are normalised to lowercase', async () => {
+    const demo = demoForShop();
+    const { fetchFn } = fakeStackMate(demo, {
+      validate: () =>
+        jsonResponse(409, {
+          error: { code: 'ACTIVATION_LIMIT_REACHED', message: 'limit' },
+        }),
+    });
+    const result = await engineFor(fetchFn).validate('KEY-1', 'shop.example.com');
+    expect(result.valid).toBe(false);
+    expect(result.code).toBe('activation_limit_reached');
+  });
+
   test('validate() before any verify reports not_verified', async () => {
     const demo = demoForShop();
     const { fetchFn } = fakeStackMate(demo);
