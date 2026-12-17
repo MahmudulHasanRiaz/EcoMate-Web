@@ -52,14 +52,14 @@ export function DailyOverview({ date }: { date: Date }) {
             <Card>
               <CardContent className='p-3'>
                 <p className='text-xs font-medium text-muted-foreground'>Total Records</p>
-                <p className='mt-0.5 text-2xl font-bold tabular-nums'>{data?.total ?? 0}</p>
+                <p className='mt-0.5 text-xl font-bold tabular-nums'>{data?.total ?? 0}</p>
               </CardContent>
             </Card>
             {ATTENDANCE_STATUSES.map((s) => (
               <Card key={s}>
                 <CardContent className={`p-3 ${STATUS_COUNT_BADGE[s]}`}>
                   <p className='text-xs font-medium opacity-80'>{ATTENDANCE_STATUS_LABELS[s]}</p>
-                  <p className='mt-0.5 text-2xl font-bold tabular-nums'>{counts[s] ?? 0}</p>
+                  <p className='mt-0.5 text-xl font-bold tabular-nums'>{counts[s] ?? 0}</p>
                 </CardContent>
               </Card>
             ))}
@@ -68,7 +68,7 @@ export function DailyOverview({ date }: { date: Date }) {
                 <p className='text-xs font-medium text-[var(--color-warning-ink)]/80'>
                   Overtime
                 </p>
-                <p className='mt-0.5 text-2xl font-bold tabular-nums text-[var(--color-warning-ink)]'>
+                <p className='mt-0.5 text-xl font-bold tabular-nums text-[var(--color-warning-ink)]'>
                   {formatDuration(data?.overtimeMinutes ?? 0)}
                 </p>
               </CardContent>
@@ -79,7 +79,7 @@ export function DailyOverview({ date }: { date: Date }) {
 
       {/* Live Session State Chips (if data available) */}
       {data && (
-        <div className='flex flex-wrap items-center gap-3 px-3 py-2 rounded-xl border border-border/60 bg-muted/20 text-xs'>
+        <div className='flex flex-wrap items-center gap-3 px-3 py-2 rounded-lg border border-border/60 bg-muted/20 text-xs'>
           <span className='font-semibold text-muted-foreground'>Live Shift Telemetry:</span>
           <div className='flex items-center gap-1.5'>
             <span className='h-2 w-2 rounded-full bg-emerald-500 animate-pulse' />

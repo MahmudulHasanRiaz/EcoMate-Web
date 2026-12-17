@@ -44,7 +44,7 @@ export function BackupTable({
   if (isLoading) return <div className="p-4 text-muted-foreground">Loading...</div>
 
   return (
-    <Card className="chart-card rounded-2xl">
+    <Card className="chart-card rounded-lg">
       <CardHeader>
         <CardTitle>Backups</CardTitle>
       </CardHeader>

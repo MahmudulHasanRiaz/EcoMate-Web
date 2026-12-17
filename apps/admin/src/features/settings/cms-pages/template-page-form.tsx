@@ -24,7 +24,7 @@ export function TemplatePageForm({ schema, config, onChange }: Props) {
   const set = (key: string, value: any) => onChange({ ...config, [key]: value })
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-4'>
       {schema.fields.map(field => (
         <FieldRenderer key={field.key} field={field} value={config[field.key]} onChange={(v) => set(field.key, v)} />
       ))}

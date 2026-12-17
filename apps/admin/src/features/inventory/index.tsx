@@ -459,10 +459,10 @@ export function Inventory() {
   return (
     <>
       <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-center justify-between'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Stock</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Stock</h2>
             <p className='text-muted-foreground text-sm'>
               {viewMode === 'PHYSICAL'
                 ? 'Physical inventory — actual warehouse stock with bin locations.'
@@ -594,13 +594,13 @@ export function Inventory() {
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={viewMode === 'PHYSICAL' ? 8 : 7} className="text-center py-12">
+                    <TableCell colSpan={viewMode === 'PHYSICAL' ? 8 : 7} className="text-center py-8">
                       <EcoMateLoader size="md" className="mx-auto text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 ) : isError ? (
                   <TableRow>
-                    <TableCell colSpan={viewMode === 'PHYSICAL' ? 8 : 7} className="text-center py-12">
+                    <TableCell colSpan={viewMode === 'PHYSICAL' ? 8 : 7} className="text-center py-8">
                       <p className="text-sm text-destructive mb-2">Failed to load stock data.</p>
                       <Button
                         variant="outline"
@@ -613,7 +613,7 @@ export function Inventory() {
                   </TableRow>
                 ) : stockLevels.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={viewMode === 'PHYSICAL' ? 8 : 7} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={viewMode === 'PHYSICAL' ? 8 : 7} className="text-center py-8 text-muted-foreground">
                       {search ? 'No products match your search.' : 'No stock levels found.'}
                     </TableCell>
                   </TableRow>

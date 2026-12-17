@@ -383,9 +383,9 @@ export function LeavePage() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Leave Management</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Leave Management</h2>
         </div>
 
         <Tabs defaultValue='types'>

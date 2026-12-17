@@ -53,7 +53,7 @@ export function InvoicesTable({ onResumeDraft }: { onResumeDraft?: (id: string) 
   const meta = data?.meta
 
   return (
-    <Card className="chart-card rounded-2xl animate-rise">
+    <Card className="chart-card rounded-lg animate-rise">
       <CardContent className="p-0">
         <div className="flex flex-wrap items-center gap-2 border-b p-3">
           <Input

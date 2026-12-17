@@ -139,7 +139,7 @@ export function PaymentVerificationPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-semibold tracking-tight">Payments</h2>
         <Badge
@@ -151,7 +151,7 @@ export function PaymentVerificationPage() {
         </Badge>
       </div>
 
-      <div className="flex items-start gap-6">
+      <div className="flex items-start gap-4">
         <div className="space-y-1.5">
           <Button size="sm" variant={tab === 'verify' ? 'default' : 'ghost'} onClick={() => setTab('verify')}>
             Verify{verifyQueueCount ? ` (${verifyQueueCount})` : ''}
@@ -176,7 +176,7 @@ export function PaymentVerificationPage() {
         <>
       {(!orders || orders.length === 0) && (
         <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
+          <CardContent className="py-8 text-center text-muted-foreground">
             No orders awaiting payment verification
           </CardContent>
         </Card>
@@ -426,7 +426,7 @@ function AllPaymentsLedger() {
         </div>
       ) : rows.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
+          <CardContent className="py-8 text-center text-muted-foreground">
             No payments found
           </CardContent>
         </Card>

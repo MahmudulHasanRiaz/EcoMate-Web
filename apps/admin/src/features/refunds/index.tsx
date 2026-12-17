@@ -59,9 +59,9 @@ export function Refunds() {
   return (
     <>
       <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between gap-4'>
-          <div><h2 className='text-2xl font-bold tracking-tight'>Refunds</h2><p className='text-muted-foreground'>Refund ledger — new refunds are recorded from the payment list.</p></div>
+          <div><h2 className='text-xl font-bold tracking-tight'>Refunds</h2><p className='text-muted-foreground'>Refund ledger — new refunds are recorded from the payment list.</p></div>
           <div className='flex items-center gap-2'>
             <Input
               value={orderPrefill}

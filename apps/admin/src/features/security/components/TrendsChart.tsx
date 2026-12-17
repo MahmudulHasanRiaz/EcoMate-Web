@@ -27,7 +27,7 @@ export const severityColors: Record<string, string> = {
 
 export function TrendsChart({ data, isLoading, interval }: TrendsChartProps) {
   return (
-    <Card className="chart-card rounded-2xl">
+    <Card className="chart-card rounded-lg">
       <CardHeader>
         <CardTitle className="text-lg">Event Trends ({interval})</CardTitle>
       </CardHeader>

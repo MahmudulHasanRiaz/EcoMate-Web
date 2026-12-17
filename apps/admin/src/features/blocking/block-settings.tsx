@@ -29,7 +29,7 @@ export function BlockSettingsPage() {
           <div className='me-auto' />
           <ThemeSwitch /><ProfileDropdown />
         </Header>
-        <Main><div className='flex justify-center py-12'><EcoMateLoader size="md" /></div></Main>
+        <Main><div className='flex justify-center py-8'><EcoMateLoader size="md" /></div></Main>
       </>
     )
   }
@@ -63,7 +63,7 @@ export function BlockSettingsPage() {
         <ThemeSwitch /><ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <Card>
           <CardHeader><CardTitle className='text-sm font-medium'>Phone Order Restriction</CardTitle></CardHeader>
           <CardContent className='grid grid-cols-3 gap-4'>
@@ -128,7 +128,7 @@ export function BlockSettingsPage() {
 
         <Card>
           <CardHeader><CardTitle className='text-sm font-medium'>Block Messages</CardTitle></CardHeader>
-          <CardContent className='space-y-6'>
+          <CardContent className='space-y-4'>
             {msgKeys.map((key) => (
               <div key={key} className='space-y-3 rounded-md border p-4'>
                 <h4 className='text-sm font-semibold capitalize'>{key.replace(/([A-Z])/g, ' $1').trim()}</h4>

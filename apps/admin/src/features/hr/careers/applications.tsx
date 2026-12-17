@@ -57,7 +57,7 @@ export function CareersApplicationsPage() {
       </Header>
       <Main>
         <div className="mb-4">
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
+          <h1 className="flex items-center gap-2 text-xl font-bold">
             Careers — Applications
             <PageInfo text="Every application moves NEW → SHORTLISTED → INTERVIEW → HIRED, or is rejected. Each change records who made it and when." />
           </h1>
@@ -97,18 +97,18 @@ export function CareersApplicationsPage() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-16">
+              <div className="flex items-center justify-center py-8">
                 <EcoMateLoader size="md" className="text-muted-foreground" />
               </div>
             ) : isError ? (
-              <div className="py-16 text-center">
+              <div className="py-8 text-center">
                 <p className="text-sm text-muted-foreground">Could not load applications.</p>
                 <Button variant="outline" className="mt-4" onClick={() => refetch()}>
                   <RotateCcw className="mr-2 h-4 w-4" /> Retry
                 </Button>
               </div>
             ) : rows.length === 0 ? (
-              <div className="py-16 text-center">
+              <div className="py-8 text-center">
                 <p className="font-medium">No applications yet</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Applications appear here once visitors apply to a published role.

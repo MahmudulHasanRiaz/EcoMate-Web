@@ -296,14 +296,14 @@ export function CourierSettings() {
     onError: (e: unknown) => { toast.error((e as Error).message || 'Failed to generate secret') },
   })
 
-  if (isLoading) return <div className='flex justify-center py-12'><EcoMateLoader size="md" /></div>
+  if (isLoading) return <div className='flex justify-center py-8'><EcoMateLoader size="md" /></div>
 
   if (isError) {
     return (
       <div>
         <div className='flex items-center justify-between mb-6'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Courier Integrations</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Courier Integrations</h2>
           </div>
         </div>
         <div className='flex flex-col items-center justify-center p-8 border border-dashed rounded-lg bg-red-50/50 border-red-200 text-center max-w-lg mx-auto mt-8'>
@@ -325,7 +325,7 @@ export function CourierSettings() {
       <div>
         <div className='flex items-center justify-between mb-6'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Courier Integrations</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Courier Integrations</h2>
           </div>
         </div>
         <div className='flex flex-col items-center justify-center p-8 border border-dashed rounded-lg bg-muted/30 text-center max-w-lg mx-auto mt-8'>
@@ -360,7 +360,7 @@ export function CourierSettings() {
     <div>
       <div className='flex items-center justify-between mb-6'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Courier Integrations</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Courier Integrations</h2>
         </div>
       </div>
 

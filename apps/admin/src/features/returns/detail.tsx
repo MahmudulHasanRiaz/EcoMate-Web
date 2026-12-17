@@ -359,7 +359,7 @@ export function ReturnDetail() {
         </div>
 
         <div className='flex flex-wrap items-center gap-2'>
-          <h2 className='text-2xl font-bold tracking-tight font-mono'>{ret.displayId}</h2>
+          <h2 className='text-xl font-bold tracking-tight font-mono'>{ret.displayId}</h2>
           <Badge variant='outline' className={TYPE_BADGE_CLASS[ret.type as string] ?? undefined}>{ret.type}</Badge>
           <Badge variant='outline'>{ret.status}</Badge>
           <Badge variant='outline'>{ret.source}</Badge>

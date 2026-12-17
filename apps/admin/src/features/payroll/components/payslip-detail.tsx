@@ -53,7 +53,7 @@ export function PayslipDetail({ payslipId }: { payslipId: string }) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className='py-16 flex justify-center'>
+        <CardContent className='py-8 flex justify-center'>
           <EcoMateLoader size="md" className='text-muted-foreground' />
         </CardContent>
       </Card>
@@ -63,7 +63,7 @@ export function PayslipDetail({ payslipId }: { payslipId: string }) {
   if (!payslip) {
     return (
       <Card>
-        <CardContent className='py-16 text-center text-sm text-muted-foreground'>
+        <CardContent className='py-8 text-center text-sm text-muted-foreground'>
           Could not load payslip.
         </CardContent>
       </Card>

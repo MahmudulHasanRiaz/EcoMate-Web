@@ -149,8 +149,8 @@ function OrderRowSkeleton() {
  */
 export function EmptyState({ hasActiveFilters, showTrashed, onClear }: { hasActiveFilters: boolean; showTrashed?: boolean; onClear: () => void }) {
   return (
-    <div className='flex flex-col items-center justify-center py-20 px-4 text-center'>
-      <div className='h-14 w-14 rounded-2xl bg-surface-raised border border-border/70 flex items-center justify-center mb-3.5 shadow-2xs text-muted-foreground'>
+    <div className='flex flex-col items-center justify-center py-8 px-4 text-center'>
+      <div className='h-14 w-14 rounded-lg bg-surface-raised border border-border/70 flex items-center justify-center mb-3.5 shadow-2xs text-muted-foreground'>
         <Inbox className='h-7 w-7' />
       </div>
       <h3 className='text-base font-semibold mb-1 text-foreground'>{showTrashed ? 'No trashed orders' : 'No orders found'}</h3>
@@ -296,7 +296,7 @@ function CourierQuickView({ phone }: { phone: string }) {
           {isDummy && <span className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 px-1.5 py-0.5 rounded-[4px] text-[9px] lowercase tracking-normal">dummy preview</span>}
         </div>
         
-        <div className={`rounded-xl border border-border/70 dark:border-border/60 bg-card text-card-foreground shadow-2xs overflow-hidden ${isDummy ? 'opacity-90' : ''}`}>
+        <div className={`rounded-lg border border-border/70 dark:border-border/60 bg-card text-card-foreground shadow-2xs overflow-hidden ${isDummy ? 'opacity-90' : ''}`}>
           <div className='bg-muted/40 dark:bg-muted/20 px-3 py-2 border-b border-border/60 flex items-center justify-between'>
              <div className='text-xs font-bold uppercase tracking-wider text-muted-foreground'>Overall Success Rate</div>
              <div className='text-[10px] font-semibold text-muted-foreground bg-background px-1.5 py-0.5 rounded border border-border/60 shadow-2xs'>Total Parcels: <span className='text-foreground'>{overallTotal}</span></div>
@@ -895,7 +895,7 @@ export function Orders() {
         <div className='flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'>
           <div>
             <div className='flex items-center gap-2.5'>
-              <h2 className='text-2xl font-bold tracking-tight'>Orders</h2>
+              <h2 className='text-xl font-bold tracking-tight'>Orders</h2>
               {isFetching ? (
                 <div className='inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary'>
                   <EcoMateLoader size="sm" />
@@ -945,7 +945,7 @@ export function Orders() {
           setPage={setPage}
         />
 
-        <div className='rounded-xl border border-border/70 bg-card/60 backdrop-blur-md p-2.5 shadow-2xs space-y-2'>
+        <div className='rounded-lg border border-border/70 bg-card/60 backdrop-blur-md p-2.5 shadow-2xs space-y-2'>
           <div className='flex flex-wrap items-center gap-2'>
             <div className='relative flex-1 min-w-[240px] max-w-md'>
               <SearchIcon className='absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/70' />
@@ -1080,7 +1080,7 @@ export function Orders() {
           )}
         </div>
 
-        <Card className='rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden'>
+        <Card className='rounded-lg border border-border/70 bg-card shadow-2xs overflow-hidden'>
           <CardContent className='p-0'>
             <div className='overflow-x-auto'>
               <Table>
@@ -1346,7 +1346,7 @@ export function Orders() {
                                 <MoreHorizontal className='h-3.5 w-3.5 text-muted-foreground' />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align='end' className='min-w-44 rounded-xl border-border/80 shadow-pop'>
+                            <DropdownMenuContent align='end' className='min-w-44 rounded-lg border-border/80 shadow-pop'>
                               <DropdownMenuItem asChild><Link to='/op/orders/$id' params={{ id: o.id }} className='text-xs font-medium cursor-pointer'><Eye className='h-3.5 w-3.5 mr-2 text-muted-foreground' />View Details</Link></DropdownMenuItem>
                               <DropdownMenuItem onClick={() => copyToClipboard(o.displayId, 'Order ID')} className='text-xs cursor-pointer'><ClipboardCopy className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Copy Order ID</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => copyToClipboard(getCustomerPhone(o) || '', 'Phone')} className='text-xs cursor-pointer'><Phone className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Copy Phone</DropdownMenuItem>
@@ -1584,7 +1584,7 @@ export function Orders() {
         )}
 
         {selected.length > 0 && (
-          <div className='fixed bottom-5 left-1/2 -translate-x-1/2 bg-popover/95 backdrop-blur-md border border-border/80 shadow-2xl rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
+          <div className='fixed bottom-5 left-1/2 -translate-x-1/2 bg-popover/95 backdrop-blur-md border border-border/80 shadow-pop rounded-lg px-3.5 py-2 flex flex-wrap items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
             <Button variant='ghost' size='icon' className='h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground' onClick={() => setSelected([])}>
               <X className='h-3.5 w-3.5' />
             </Button>

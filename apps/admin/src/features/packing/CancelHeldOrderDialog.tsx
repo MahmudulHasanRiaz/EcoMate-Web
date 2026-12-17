@@ -56,7 +56,7 @@ export function CancelHeldOrderDialog({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border bg-white p-5 shadow-2xl dark:bg-zinc-900 dark:border-zinc-800 space-y-4"
+        className="w-full max-w-md rounded-lg border bg-white p-5 shadow-pop dark:bg-zinc-900 dark:border-zinc-800 space-y-4"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -87,7 +87,7 @@ export function CancelHeldOrderDialog({
           </p>
 
           {disabledReason ? (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200 space-y-2">
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200 space-y-2">
               <p>{disabledReason}</p>
               {blockedReason && canOpenOrderDetail ? (
                 <button
@@ -112,7 +112,7 @@ export function CancelHeldOrderDialog({
               onChange={(e) => setNote(e.target.value)}
               rows={2}
               placeholder="Why is this held order being cancelled?"
-              className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500"
+              className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500 bg-transparent text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500"
             />
           </label>
         </div>
@@ -122,7 +122,7 @@ export function CancelHeldOrderDialog({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="flex-1 rounded-xl border border-zinc-300 dark:border-zinc-700 py-2.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 cursor-pointer"
+            className="flex-1 rounded-lg border border-zinc-300 dark:border-zinc-700 py-2.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50 cursor-pointer"
           >
             Back
           </button>
@@ -130,7 +130,7 @@ export function CancelHeldOrderDialog({
             type="button"
             onClick={() => onConfirm(note.trim() || undefined)}
             disabled={confirmDisabled}
-            className="flex-1 rounded-xl bg-danger py-2.5 text-xs font-extrabold text-white hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
+            className="flex-1 rounded-lg bg-danger py-2.5 text-xs font-extrabold text-white hover:opacity-90 transition-opacity disabled:opacity-50 cursor-pointer flex items-center justify-center gap-1.5"
           >
             {isSubmitting ? (
               <EcoMateLoader size="sm" className='text-white dark:text-white' />

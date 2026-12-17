@@ -193,7 +193,7 @@ function ClockBody() {
       <PopoverContent
         align='end'
         sideOffset={6}
-        className='w-80 sm:w-[360px] p-0 overflow-hidden rounded-2xl border border-border/80 shadow-2xl backdrop-blur-xl bg-popover/95'
+        className='w-80 sm:w-[360px] p-0 overflow-hidden rounded-lg border border-border/80 shadow-pop backdrop-blur-xl bg-popover/95'
       >
         {/* Dynamic State Header */}
         <div
@@ -258,7 +258,7 @@ function ClockBody() {
         <div className='p-4 space-y-3.5'>
           {/* Metrics Grid */}
           <div className='grid grid-cols-2 gap-2.5'>
-            <div className='p-2.5 rounded-xl border border-border/60 bg-muted/30 flex items-center gap-2.5'>
+            <div className='p-2.5 rounded-lg border border-border/60 bg-muted/30 flex items-center gap-2.5'>
               <div className='size-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0'>
                 <Timer className='size-4' />
               </div>
@@ -272,7 +272,7 @@ function ClockBody() {
               </div>
             </div>
 
-            <div className='p-2.5 rounded-xl border border-border/60 bg-muted/30 flex items-center gap-2.5'>
+            <div className='p-2.5 rounded-lg border border-border/60 bg-muted/30 flex items-center gap-2.5'>
               <div className='size-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0'>
                 <Coffee className='size-4' />
               </div>
@@ -353,7 +353,7 @@ function ClockBody() {
               })}
             </div>
           ) : (
-            <div className='rounded-xl border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground flex items-center gap-2.5'>
+            <div className='rounded-lg border border-border/60 bg-muted/30 p-3 text-xs text-muted-foreground flex items-center gap-2.5'>
               <CheckCircle2 className='size-4 text-emerald-600 dark:text-emerald-400 shrink-0' />
               <span>Your attendance for today is complete.</span>
             </div>

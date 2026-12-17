@@ -182,9 +182,9 @@ export function Tags() {
         </div>
         <ThemeSwitch /><ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between'>
-          <div><h2 className='text-2xl font-bold tracking-tight'>Tags</h2><p className='text-muted-foreground'>Manage product tags.</p></div>
+          <div><h2 className='text-xl font-bold tracking-tight'>Tags</h2><p className='text-muted-foreground'>Manage product tags.</p></div>
           <div className='flex gap-2'>
             {selectedIds.length >= 2 && (
               <Button variant='outline' size='sm' onClick={() => { setMergeKeep(''); setMergeRemove(''); setMergeOpen(true) }}>

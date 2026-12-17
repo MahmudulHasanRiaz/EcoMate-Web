@@ -92,13 +92,13 @@ export function MyPayslipDialog({
 
         {isLoading ? (
           <Card>
-            <CardContent className='py-16 flex justify-center'>
+            <CardContent className='py-8 flex justify-center'>
               <EcoMateLoader size="md" className='text-muted-foreground' />
             </CardContent>
           </Card>
         ) : isError ? (
           <Card>
-            <CardContent className='py-16 text-center text-sm text-muted-foreground'>
+            <CardContent className='py-8 text-center text-sm text-muted-foreground'>
               Could not load your payslip. Please try again.
               <button
                 type='button'
@@ -111,7 +111,7 @@ export function MyPayslipDialog({
           </Card>
         ) : !payslip ? (
           <Card>
-            <CardContent className='py-16 text-center text-sm text-muted-foreground'>
+            <CardContent className='py-8 text-center text-sm text-muted-foreground'>
               Payslip not found.
             </CardContent>
           </Card>

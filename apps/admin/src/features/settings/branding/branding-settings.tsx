@@ -77,9 +77,9 @@ export function BrandingSettings() {
   if (isLoading) return <div className='flex items-center justify-center min-h-[400px]'><EcoMateLoader size="md" className='text-primary' /></div>
 
   return (
-    <div className='space-y-6 w-full pb-8'>
+    <div className='space-y-4 w-full pb-8'>
       <div className='flex items-center gap-1.5'>
-        <h2 className='text-2xl font-bold tracking-tight'>Branding</h2>
+        <h2 className='text-xl font-bold tracking-tight'>Branding</h2>
       </div>
       <Separator className='my-6' />
 
@@ -93,8 +93,8 @@ export function BrandingSettings() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className='space-y-6'>
-          <div className='grid gap-6 md:grid-cols-2'>
+        <CardContent className='space-y-4'>
+          <div className='grid gap-4 md:grid-cols-2'>
             <div className='space-y-2'>
               <Label htmlFor='admin-title'>Browser Tab Title</Label>
               <Input
@@ -157,7 +157,7 @@ export function BrandingSettings() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className='space-y-6'>
+        <CardContent className='space-y-4'>
           <div className='space-y-2'>
             <Label>Storefront Favicon</Label>
             <div className='flex items-start gap-3'>
@@ -295,7 +295,7 @@ export function BrandingSettings() {
         </CardContent>
       </Card>
 
-      <div className='flex items-center justify-between p-4 bg-muted/40 rounded-xl border border-dashed border-muted-foreground/20'>
+      <div className='flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20'>
         <div className='text-sm text-muted-foreground'>
           Branding changes take effect after refreshing the affected pages.
         </div>

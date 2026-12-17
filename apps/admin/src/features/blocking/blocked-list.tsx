@@ -142,9 +142,9 @@ export function BlockedListPage() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Blocked Items</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Blocked Items</h2>
           </div>
 
         <div className='flex items-center gap-2'>
@@ -161,7 +161,7 @@ export function BlockedListPage() {
         </div>
 
         {isLoading ? (
-          <div className='flex justify-center py-12'>
+          <div className='flex justify-center py-8'>
             <EcoMateLoader size="md" />
           </div>
         ) : (

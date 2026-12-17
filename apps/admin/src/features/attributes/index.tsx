@@ -164,10 +164,10 @@ export function Attributes() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Attributes</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Attributes</h2>
             </div>
           <form onSubmit={handleCreate} className='flex gap-2'>
             <Input
@@ -185,7 +185,7 @@ export function Attributes() {
         </div>
 
         {isLoading ? (
-          <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+          <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
         ) : attributes && attributes.length > 0 ? (
           <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-3'>
             {attributes.map(attr => (
@@ -227,7 +227,7 @@ export function Attributes() {
             ))}
           </div>
         ) : (
-          <div className='flex flex-col items-center justify-center py-16 border-2 border-dashed rounded-lg text-muted-foreground'>
+          <div className='flex flex-col items-center justify-center py-8 border-2 border-dashed rounded-lg text-muted-foreground'>
             <p className='mb-1'>No attributes yet</p>
             <p className='text-sm'>Add your first attribute above</p>
           </div>

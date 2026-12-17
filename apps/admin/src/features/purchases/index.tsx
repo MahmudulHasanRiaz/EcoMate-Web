@@ -43,7 +43,7 @@ function fmt(v: number | string) {
 
 function EmptyState() {
   return (
-    <div className='flex flex-col items-center justify-center py-16 px-4'>
+    <div className='flex flex-col items-center justify-center py-8 px-4'>
       <div className='h-16 w-16 rounded-full bg-muted flex items-center justify-center mb-4'>
         <Package className='h-8 w-8 text-muted-foreground' />
       </div>
@@ -1163,7 +1163,7 @@ export function Purchases() {
         <div className='flex items-end justify-between'>
           <div>
             <div className='flex items-center gap-3'>
-              <h2 className='text-2xl font-bold tracking-tight'>Purchase Orders</h2>
+              <h2 className='text-xl font-bold tracking-tight'>Purchase Orders</h2>
             </div>
             <p className='text-muted-foreground text-sm'>
               {data?.meta?.total || 0} purchase orders found

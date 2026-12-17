@@ -133,10 +133,10 @@ export function TrackingMonitoring() {
   }
 
   return (
-    <div className='space-y-6 w-full pb-8'>
+    <div className='space-y-4 w-full pb-8'>
       <div className='flex items-start justify-between gap-4'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Tracking Monitoring</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Tracking Monitoring</h2>
         </div>
       </div>
 
@@ -203,22 +203,22 @@ export function TrackingMonitoring() {
           {reconciliation.isLoading ? (
             <EcoMateLoader size="sm" className='text-primary' />
           ) : reconciliation.data ? (
-            <div className='space-y-6'>
+            <div className='space-y-4'>
               {/* Business Orders */}
               <div>
                 <h4 className='text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3'>Business Orders</h4>
                 <div className='grid grid-cols-3 gap-4'>
                   <div className='rounded-md border p-3'>
                     <p className='text-sm text-muted-foreground'>New</p>
-                    <p className='text-2xl font-bold'>{reconciliation.data.reconciliation.newOrders}</p>
+                    <p className='text-xl font-bold'>{reconciliation.data.reconciliation.newOrders}</p>
                   </div>
                   <div className='rounded-md border p-3'>
                     <p className='text-sm text-muted-foreground'>Confirmed</p>
-                    <p className='text-2xl font-bold'>{reconciliation.data.reconciliation.confirmedOrders}</p>
+                    <p className='text-xl font-bold'>{reconciliation.data.reconciliation.confirmedOrders}</p>
                   </div>
                   <div className='rounded-md border p-3'>
                     <p className='text-sm text-muted-foreground'>Delivered</p>
-                    <p className='text-2xl font-bold'>{reconciliation.data.reconciliation.deliveredOrders}</p>
+                    <p className='text-xl font-bold'>{reconciliation.data.reconciliation.deliveredOrders}</p>
                   </div>
                 </div>
               </div>
@@ -251,16 +251,16 @@ export function TrackingMonitoring() {
                 <div className='grid grid-cols-3 gap-4'>
                   <div className='rounded-md border border-emerald-200 bg-emerald-50 p-3'>
                     <p className='text-sm text-emerald-700'>Eligible for Tracking</p>
-                    <p className='text-2xl font-bold text-emerald-700'>{reconciliation.data.reconciliation.eligibleConfirmed}</p>
+                    <p className='text-xl font-bold text-emerald-700'>{reconciliation.data.reconciliation.eligibleConfirmed}</p>
                   </div>
                   <div className='rounded-md border border-muted p-3'>
                     <p className='text-sm text-muted-foreground'>Configuration Excluded</p>
-                    <p className='text-2xl font-bold'>{reconciliation.data.reconciliation.configExcludedConfirmed}</p>
+                    <p className='text-xl font-bold'>{reconciliation.data.reconciliation.configExcludedConfirmed}</p>
                     <p className='text-xs text-muted-foreground'>Intentional skip</p>
                   </div>
                   <div className='rounded-md border border-primary/30 p-3'>
                     <p className='text-sm font-medium'>Expected Purchase</p>
-                    <p className='text-2xl font-bold'>{reconciliation.data.reconciliation.expectedPurchases}</p>
+                    <p className='text-xl font-bold'>{reconciliation.data.reconciliation.expectedPurchases}</p>
                     <p className='text-xs text-muted-foreground'>
                       Mode: {reconciliation.data.reconciliation.metaPurchaseMode}
                       {reconciliation.data.reconciliation.metaValidatedStatus
@@ -277,25 +277,25 @@ export function TrackingMonitoring() {
                 <div className='grid grid-cols-2 gap-4 md:grid-cols-5'>
                   <div className='rounded-md border p-3'>
                     <p className='text-sm text-muted-foreground'>Canonical Purchase</p>
-                    <p className='text-2xl font-bold'>{reconciliation.data.reconciliation.canonicalPurchases}</p>
+                    <p className='text-xl font-bold'>{reconciliation.data.reconciliation.canonicalPurchases}</p>
                   </div>
                   <div className='rounded-md border border-emerald-200 bg-emerald-50 p-3'>
                     <p className='text-sm text-emerald-700'>Matched</p>
-                    <p className='text-2xl font-bold text-emerald-700'>{reconciliation.data.reconciliation.matchedPurchases}</p>
+                    <p className='text-xl font-bold text-emerald-700'>{reconciliation.data.reconciliation.matchedPurchases}</p>
                   </div>
                   {(() => {
                     const hasUnexpected = reconciliation.data.reconciliation.unexpectedPurchases > 0
                     return (
                       <div className={hasUnexpected ? 'rounded-md border border-amber-300 bg-amber-50 p-3' : 'rounded-md border p-3'}>
                         <p className={hasUnexpected ? 'text-sm text-amber-700 font-semibold' : 'text-sm text-muted-foreground'}>Unexpected</p>
-                        <p className={hasUnexpected ? 'text-2xl font-bold text-amber-700' : 'text-2xl font-bold'}>{reconciliation.data.reconciliation.unexpectedPurchases}</p>
+                        <p className={hasUnexpected ? 'text-xl font-bold text-amber-700' : 'text-xl font-bold'}>{reconciliation.data.reconciliation.unexpectedPurchases}</p>
                         {hasUnexpected && <p className='text-xs text-amber-600 font-semibold'>ANOMALY</p>}
                       </div>
                     )
                   })()}
                   <div className='rounded-md border p-3'>
                     <p className='text-sm text-muted-foreground'>Deduped</p>
-                    <p className='text-2xl font-bold'>{reconciliation.data.reconciliation.dedupedPurchases}</p>
+                    <p className='text-xl font-bold'>{reconciliation.data.reconciliation.dedupedPurchases}</p>
                   </div>
                 </div>
               </div>
@@ -451,11 +451,11 @@ export function TrackingMonitoring() {
             <div className='grid grid-cols-2 gap-4'>
               <div>
                 <p className='text-sm text-muted-foreground'>DEAD events</p>
-                <p className='text-3xl font-bold'>{overview.data?.deadStats.deadCount ?? 0}</p>
+                <p className='text-xl font-bold'>{overview.data?.deadStats.deadCount ?? 0}</p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>DLQ depth</p>
-                <p className='text-3xl font-bold'>{overview.data?.deadStats.dlqDepth ?? 0}</p>
+                <p className='text-xl font-bold'>{overview.data?.deadStats.dlqDepth ?? 0}</p>
               </div>
             </div>
           </CardContent>
@@ -474,7 +474,7 @@ export function TrackingMonitoring() {
               <div>
                 <p className='text-sm text-muted-foreground'>Relay</p>
                 <p
-                  className={`text-2xl font-bold ${
+                  className={`text-xl font-bold ${
                     health.data?.relayHealth?.relayEnabled ? 'text-emerald-600' : 'text-rose-500'
                   }`}
                 >
@@ -483,15 +483,15 @@ export function TrackingMonitoring() {
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Pending</p>
-                <p className='text-2xl font-bold'>{health.data?.relayHealth?.pendingCount ?? 0}</p>
+                <p className='text-xl font-bold'>{health.data?.relayHealth?.pendingCount ?? 0}</p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Claimed</p>
-                <p className='text-2xl font-bold'>{health.data?.relayHealth?.claimedCount ?? 0}</p>
+                <p className='text-xl font-bold'>{health.data?.relayHealth?.claimedCount ?? 0}</p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Oldest pending</p>
-                <p className='text-2xl font-bold'>
+                <p className='text-xl font-bold'>
                   {health.data?.relayHealth?.oldestPendingAgeSec != null
                     ? `${health.data.relayHealth.oldestPendingAgeSec}s`
                     : '—'}
@@ -500,7 +500,7 @@ export function TrackingMonitoring() {
               <div>
                 <p className='text-sm text-muted-foreground'>Redis</p>
                 <p
-                  className={`text-2xl font-bold ${
+                  className={`text-xl font-bold ${
                     health.data?.redisHealth?.connected ? 'text-emerald-600' : 'text-rose-500'
                   }`}
                 >
@@ -509,7 +509,7 @@ export function TrackingMonitoring() {
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Queue</p>
-                <p className='text-2xl font-bold'>
+                <p className='text-xl font-bold'>
                   {health.data?.queueHealth?.reachable
                     ? `wait ${health.data.queueHealth.waiting} · act ${health.data.queueHealth.active}`
                     : 'DOWN'}
@@ -517,11 +517,11 @@ export function TrackingMonitoring() {
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Queue failed</p>
-                <p className='text-2xl font-bold'>{health.data?.queueHealth?.failed ?? 0}</p>
+                <p className='text-xl font-bold'>{health.data?.queueHealth?.failed ?? 0}</p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Dispatcher sending</p>
-                <p className='text-2xl font-bold'>{health.data?.dispatcherHealth?.sending ?? 0}</p>
+                <p className='text-xl font-bold'>{health.data?.dispatcherHealth?.sending ?? 0}</p>
               </div>
             </div>
           </CardContent>
@@ -536,21 +536,21 @@ export function TrackingMonitoring() {
             <div className='grid grid-cols-2 gap-4'>
               <div>
                 <p className='text-sm text-muted-foreground'>Browser-origin</p>
-                <p className='text-2xl font-bold'>{mirrorCapture.data?.mirrorCapture?.browserOrigin ?? 0}</p>
+                <p className='text-xl font-bold'>{mirrorCapture.data?.mirrorCapture?.browserOrigin ?? 0}</p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Server-origin</p>
-                <p className='text-2xl font-bold'>{mirrorCapture.data?.mirrorCapture?.serverOrigin ?? 0}</p>
+                <p className='text-xl font-bold'>{mirrorCapture.data?.mirrorCapture?.serverOrigin ?? 0}</p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Mirror ratio</p>
-                <p className='text-2xl font-bold'>
+                <p className='text-xl font-bold'>
                   {((mirrorCapture.data?.mirrorCapture?.browserMirrorRatio ?? 0) * 100).toFixed(1)}%
                 </p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>Total captures</p>
-                <p className='text-2xl font-bold'>{mirrorCapture.data?.mirrorCapture?.totalSnapshots ?? 0}</p>
+                <p className='text-xl font-bold'>{mirrorCapture.data?.mirrorCapture?.totalSnapshots ?? 0}</p>
               </div>
             </div>
           </CardContent>
@@ -641,13 +641,13 @@ export function TrackingMonitoring() {
           <div className='grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4'>
             <div>
               <p className='text-sm text-muted-foreground'>Dedup rate</p>
-              <p className='text-2xl font-bold'>
+              <p className='text-xl font-bold'>
                 {((quality.data?.quality.dedupRate ?? 0) * 100).toFixed(1)}%
               </p>
             </div>
             <div>
               <p className='text-sm text-muted-foreground'>Deduped captures</p>
-              <p className='text-2xl font-bold'>
+              <p className='text-xl font-bold'>
                 {quality.data?.quality.dedupedCaptures ?? 0}
               </p>
               <p className='text-xs text-muted-foreground'>
@@ -657,7 +657,7 @@ export function TrackingMonitoring() {
             <div>
               <p className='text-sm text-muted-foreground'>Retry rate</p>
               <p
-                className={`text-2xl font-bold ${
+                className={`text-xl font-bold ${
                   (quality.data?.quality.retryRate ?? 0) > 0.2 ? 'text-amber-600' : ''
                 }`}
               >
@@ -666,18 +666,18 @@ export function TrackingMonitoring() {
             </div>
             <div>
               <p className='text-sm text-muted-foreground'>Replayed</p>
-              <p className='text-2xl font-bold'>{quality.data?.quality.replayed ?? 0}</p>
+              <p className='text-xl font-bold'>{quality.data?.quality.replayed ?? 0}</p>
             </div>
             <div>
               <p className='text-sm text-muted-foreground'>FAILED / DEAD</p>
-              <p className='text-2xl font-bold'>
+              <p className='text-xl font-bold'>
                 {quality.data?.quality.failed ?? 0} / {quality.data?.quality.dead ?? 0}
               </p>
             </div>
             <div>
               <p className='text-sm text-muted-foreground'>EMQ match-key gap</p>
               <p
-                className={`text-2xl font-bold ${
+                className={`text-xl font-bold ${
                   (quality.data?.quality.emq.noEmPhShare ?? 0) >= 0.5 ? 'text-amber-600' : ''
                 }`}
               >
@@ -686,15 +686,15 @@ export function TrackingMonitoring() {
             </div>
             <div>
               <p className='text-sm text-muted-foreground'>EMQ-flagged dispatches</p>
-              <p className='text-2xl font-bold'>{quality.data?.quality.emq.qualityFlagged ?? 0}</p>
+              <p className='text-xl font-bold'>{quality.data?.quality.emq.qualityFlagged ?? 0}</p>
             </div>
             <div>
               <p className='text-sm text-muted-foreground'>Sent</p>
-              <p className='text-2xl font-bold'>{quality.data?.quality.sent ?? 0}</p>
+              <p className='text-xl font-bold'>{quality.data?.quality.sent ?? 0}</p>
             </div>
             <div>
               <p className='text-sm text-muted-foreground'>Windowed dispatches</p>
-              <p className='text-2xl font-bold'>{quality.data?.quality.windowedDispatches ?? 0}</p>
+              <p className='text-xl font-bold'>{quality.data?.quality.windowedDispatches ?? 0}</p>
             </div>
           </div>
         </CardContent>
@@ -849,13 +849,13 @@ export function TrackingMonitoring() {
             <div className='grid grid-cols-2 gap-4'>
               <div>
                 <p className='text-sm text-muted-foreground'>Average</p>
-                <p className='text-2xl font-bold'>
+                <p className='text-xl font-bold'>
                   {(freshness.data?.avgCaptureToDispatchSec ?? 0).toFixed(1)}s
                 </p>
               </div>
               <div>
                 <p className='text-sm text-muted-foreground'>P95</p>
-                <p className='text-2xl font-bold'>
+                <p className='text-xl font-bold'>
                   {(freshness.data?.p95CaptureToDispatchSec ?? 0).toFixed(1)}s
                 </p>
               </div>

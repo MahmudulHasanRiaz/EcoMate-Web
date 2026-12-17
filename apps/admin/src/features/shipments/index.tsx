@@ -44,8 +44,8 @@ export function Shipments() {
   return (
     <>
       <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
-      <Main className='flex flex-1 flex-col gap-6'>
-        <div><h2 className='text-2xl font-bold tracking-tight'>Shipments</h2><p className='text-muted-foreground'>Manage order shipments.</p></div>
+      <Main className='flex flex-1 flex-col gap-4'>
+        <div><h2 className='text-xl font-bold tracking-tight'>Shipments</h2><p className='text-muted-foreground'>Manage order shipments.</p></div>
         <Card><CardContent className='p-0'>
           <Table>
             <TableHeader><TableRow><TableHead>Order</TableHead><TableHead>Courier</TableHead><TableHead>Tracking #</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>

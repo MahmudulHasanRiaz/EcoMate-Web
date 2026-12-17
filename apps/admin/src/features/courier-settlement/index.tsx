@@ -39,7 +39,7 @@ export function CourierSettlementPage() {
       {/* This page used to render a bare div with no <Main> — the app shell
           gives pages no padding of its own, so every card sat flush
           against the viewport edges (owner report, 2026-11-02). */}
-      <Main className="flex flex-col gap-4 sm:gap-6">
+      <Main className="flex flex-col gap-4 sm:gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="chart-card-header-icon bg-success-soft text-success border border-success/25">

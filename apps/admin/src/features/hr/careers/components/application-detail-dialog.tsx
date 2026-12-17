@@ -79,7 +79,7 @@ export function ApplicationDetailDialog({ application, onOpenChange }: Props) {
           <DialogTitle>{application.fullName}</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Status stepper */}
           <div>
             <div className="flex items-center gap-1">

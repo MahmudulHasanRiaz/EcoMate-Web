@@ -44,10 +44,10 @@ export function SupportEnquiries() {
           <ThemeSwitch /><ProfileDropdown />
         </div>
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Support Enquiries</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Support Enquiries</h2>
             <p className='text-muted-foreground text-sm mt-1'>
               Messages sent from the storefront support page. Mark each one replied once you have answered it.
             </p>
@@ -82,10 +82,10 @@ export function SupportEnquiries() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={7} className='text-center py-12'><EcoMateLoader size="md" className='mx-auto' /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={7} className='text-center py-8'><EcoMateLoader size="md" className='mx-auto' /></TableCell></TableRow>
               ) : list.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className='text-center py-12'>
+                  <TableCell colSpan={7} className='text-center py-8'>
                     <MailOpen className='h-8 w-8 mx-auto mb-2 text-muted-foreground' />
                     <p className='text-muted-foreground text-sm'>No enquiries{tab === 'all' ? '' : ` with status ${tab === 'NEW' ? 'New' : 'Replied'}`} yet.</p>
                   </TableCell>

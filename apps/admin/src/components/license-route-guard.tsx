@@ -24,7 +24,7 @@ export function LicenseRouteGuard({
   if (!loaded) return null
   if (!hasFeature(feature)) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+      <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
         <p className="text-lg font-medium">{title}</p>
         <p className="text-sm">This feature is not available in your current plan.</p>
         <a

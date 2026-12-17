@@ -142,14 +142,14 @@ export function InventoryDetailDrawer({ open, onOpenChange, productDetails, onAd
               </p>
             </div>
             <div className="text-right">
-              <div className="text-2xl font-bold">{onHand}</div>
+              <div className="text-xl font-bold">{onHand}</div>
               <div className="text-xs text-muted-foreground">On Hand</div>
             </div>
           </div>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto bg-muted/10">
-          <div className="p-6 space-y-6">
+          <div className="p-6 space-y-4">
             
             {/* Quick Actions */}
             <div className="flex flex-wrap gap-2">

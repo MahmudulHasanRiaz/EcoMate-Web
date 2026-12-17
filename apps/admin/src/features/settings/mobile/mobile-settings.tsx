@@ -176,13 +176,13 @@ export function MobileSettings() {
 
   if (!isLicensed) {
     return (
-      <div className='space-y-6 w-full'>
+      <div className='space-y-4 w-full'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Publish Mobile App</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Publish Mobile App</h2>
           </div>
         <Separator />
         <Card>
-          <CardContent className='flex flex-col items-center justify-center py-12 text-center'>
+          <CardContent className='flex flex-col items-center justify-center py-8 text-center'>
             <Smartphone className='h-12 w-12 text-muted-foreground/50 mb-4' />
             <h3 className='text-lg font-semibold mb-2'>Mobile Distribution Not Available</h3>
             <p className='text-muted-foreground max-w-md'>
@@ -195,9 +195,9 @@ export function MobileSettings() {
   }
 
   return (
-    <div className='space-y-6 w-full'>
+    <div className='space-y-4 w-full'>
       <div className='flex items-center gap-1.5'>
-        <h2 className='text-2xl font-bold tracking-tight'>Publish Mobile App</h2>
+        <h2 className='text-xl font-bold tracking-tight'>Publish Mobile App</h2>
         </div>
       <Separator />
 
@@ -246,7 +246,7 @@ export function MobileSettings() {
           </CardTitle>
           <CardDescription>Select app and platform, then publish.</CardDescription>
         </CardHeader>
-        <CardContent className='space-y-6'>
+        <CardContent className='space-y-4'>
           {/* App Selection */}
           <div>
             <p className='text-sm font-medium mb-3'>Application</p>
@@ -288,7 +288,7 @@ export function MobileSettings() {
           </div>
 
           {/* Publish Button */}
-          <div className='flex items-center justify-between p-4 bg-muted/40 rounded-xl border border-dashed'>
+          <div className='flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed'>
             <div className='text-sm text-muted-foreground'>
               {ready?.ready
                 ? `Ready to publish ${selectedApp} for ${selectedPlatform}.`
@@ -322,7 +322,7 @@ export function MobileSettings() {
             Configure per-app store links. When set, the download page will redirect to the store instead of serving direct APK/IPA. Leave blank to use the generic fallback or direct download.
           </CardDescription>
         </CardHeader>
-        <CardContent className='space-y-6'>
+        <CardContent className='space-y-4'>
           {[
             { label: 'Generic (fallback)', fields: [
               { id: 'play-store-url', key: 'play_store_url', val: playStoreUrl, set: setPlayStoreUrl },

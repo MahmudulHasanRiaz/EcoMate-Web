@@ -23,7 +23,7 @@ export function BackupStats({ backups, isLoading }: Props) {
     return (
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <Card key={i} className="chart-card rounded-2xl"><CardHeader><CardTitle className="text-sm skeleton-shimmer bg-muted h-4 w-20 rounded" /></CardHeader></Card>
+          <Card key={i} className="chart-card rounded-lg"><CardHeader><CardTitle className="text-sm skeleton-shimmer bg-muted h-4 w-20 rounded" /></CardHeader></Card>
         ))}
       </div>
     )

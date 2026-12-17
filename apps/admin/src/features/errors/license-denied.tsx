@@ -135,7 +135,7 @@ export function LicenseDeniedError() {
         <div className='rounded-full bg-amber-100 dark:bg-amber-900/30 p-4'>
           <FileX className='h-10 w-10 text-amber-600 dark:text-amber-400' />
         </div>
-        <h1 className='text-2xl font-bold'>Feature Not Available</h1>
+        <h1 className='text-xl font-bold'>Feature Not Available</h1>
         <p className='text-muted-foreground'>
           {errorMessage
             ? errorMessage

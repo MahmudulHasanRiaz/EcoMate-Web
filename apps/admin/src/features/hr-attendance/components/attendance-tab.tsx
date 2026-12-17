@@ -48,7 +48,7 @@ export function AttendanceTab({ employeeId }: { employeeId: string }) {
           Today's live state and the full history for this employee.
         </p>
       </CardHeader>
-      <CardContent className='grid gap-6'>
+      <CardContent className='grid gap-4'>
         <div className='rounded-lg border p-4'>
           <div className='flex items-center justify-between gap-3'>
             <div>

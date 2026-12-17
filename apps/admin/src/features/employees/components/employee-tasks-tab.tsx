@@ -43,7 +43,7 @@ export function EmployeeTasksTab({ employeeId }: EmployeeTasksTabProps) {
             <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
               Assigned Tasks
             </span>
-            <p className='mt-1 text-2xl font-bold tabular-nums'>{meta?.total ?? tasks.length}</p>
+            <p className='mt-1 text-xl font-bold tabular-nums'>{meta?.total ?? tasks.length}</p>
           </CardContent>
         </Card>
         <Card className='border-border/60 bg-card'>
@@ -51,7 +51,7 @@ export function EmployeeTasksTab({ employeeId }: EmployeeTasksTabProps) {
             <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
               Completed
             </span>
-            <p className='mt-1 text-2xl font-bold tabular-nums text-emerald-600'>{doneCount}</p>
+            <p className='mt-1 text-xl font-bold tabular-nums text-emerald-600'>{doneCount}</p>
           </CardContent>
         </Card>
         <Card className='border-border/60 bg-card'>
@@ -59,7 +59,7 @@ export function EmployeeTasksTab({ employeeId }: EmployeeTasksTabProps) {
             <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
               In Progress / Pending
             </span>
-            <p className='mt-1 text-2xl font-bold tabular-nums text-amber-600'>{pendingCount}</p>
+            <p className='mt-1 text-xl font-bold tabular-nums text-amber-600'>{pendingCount}</p>
           </CardContent>
         </Card>
         <Card className='border-border/60 bg-card'>
@@ -67,7 +67,7 @@ export function EmployeeTasksTab({ employeeId }: EmployeeTasksTabProps) {
             <span className='text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
               Tracked Time
             </span>
-            <p className='mt-1 text-2xl font-bold tabular-nums text-purple-600'>
+            <p className='mt-1 text-xl font-bold tabular-nums text-purple-600'>
               {Math.ceil(tasks.reduce((s, t) => s + (t.actualMinutes || 0), 0) / 60)}h
             </p>
           </CardContent>

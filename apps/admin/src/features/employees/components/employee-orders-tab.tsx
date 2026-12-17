@@ -39,7 +39,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
                 <ShoppingBag className='h-4 w-4' />
               </div>
             </div>
-            <p className='mt-2 text-2xl font-bold tabular-nums'>
+            <p className='mt-2 text-xl font-bold tabular-nums'>
               {isLoading ? <Skeleton className='h-8 w-16' /> : (metrics?.ordersHandled ?? 0)}
             </p>
             <p className='text-[10px] text-muted-foreground mt-0.5'>Orders handled this month</p>
@@ -57,7 +57,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
               </div>
             </div>
             <div className='mt-2 flex items-baseline gap-1.5'>
-              <span className='text-2xl font-bold tabular-nums text-emerald-600'>
+              <span className='text-xl font-bold tabular-nums text-emerald-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : (metrics?.confirmed ?? 0)}
               </span>
               {metrics && (
@@ -81,7 +81,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
               </div>
             </div>
             <div className='mt-2 flex items-baseline gap-1.5'>
-              <span className='text-2xl font-bold tabular-nums text-purple-600'>
+              <span className='text-xl font-bold tabular-nums text-purple-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : (metrics?.delivered ?? 0)}
               </span>
               {metrics && (
@@ -105,7 +105,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
               </div>
             </div>
             <div className='mt-2 flex items-baseline gap-1.5'>
-              <span className='text-2xl font-bold tabular-nums text-rose-600'>
+              <span className='text-xl font-bold tabular-nums text-rose-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : (metrics?.returned ?? 0)}
               </span>
               {metrics && (
@@ -129,7 +129,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
               </div>
             </div>
             <div className='mt-2 flex items-baseline gap-1.5'>
-              <span className='text-2xl font-bold tabular-nums text-amber-600'>
+              <span className='text-xl font-bold tabular-nums text-amber-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : (metrics?.cancelled ?? 0)}
               </span>
               {metrics && (
@@ -178,7 +178,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
             </p>
           ) : (
             <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-              <div className='p-4 rounded-xl border border-border/50 bg-muted/20'>
+              <div className='p-4 rounded-lg border border-border/50 bg-muted/20'>
                 <p className='text-xs text-muted-foreground'>End-to-End Conversion</p>
                 <p className='text-xl font-bold tabular-nums mt-1 text-primary'>
                   {metrics.endToEndDeliveryRate}%
@@ -188,7 +188,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
                 </p>
               </div>
 
-              <div className='p-4 rounded-xl border border-border/50 bg-muted/20'>
+              <div className='p-4 rounded-lg border border-border/50 bg-muted/20'>
                 <p className='text-xs text-muted-foreground'>Gross Revenue Handled</p>
                 <p className='text-xl font-bold tabular-nums mt-1'>
                   ৳{metrics.totalRevenue?.toLocaleString() ?? 0}
@@ -198,7 +198,7 @@ export function EmployeeOrdersTab({ employeeId, employeeName }: EmployeeOrdersTa
                 </p>
               </div>
 
-              <div className='p-4 rounded-xl border border-border/50 bg-muted/20'>
+              <div className='p-4 rounded-lg border border-border/50 bg-muted/20'>
                 <p className='text-xs text-muted-foreground'>End-to-End Delivery</p>
                 <p className='text-xl font-bold tabular-nums mt-1 text-emerald-600'>
                   {metrics.endToEndDeliveryRate}%

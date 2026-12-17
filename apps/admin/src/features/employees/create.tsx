@@ -336,11 +336,11 @@ export default function CreateEmployeePage() {
       <Header fixed>
         <GlobalSearchBar /><ThemeSwitch /><ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6 max-w-3xl mx-auto w-full'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4 max-w-3xl mx-auto w-full'>
         <Button variant='ghost' className='w-fit' onClick={() => navigate({ to: '/hr/employees' })}>
           <ArrowLeft className='mr-2 h-4 w-4' /> Back to Employees
         </Button>
-        <h2 className='text-2xl font-bold tracking-tight'>Register New Employee</h2>
+        <h2 className='text-xl font-bold tracking-tight'>Register New Employee</h2>
 
         {step === 'search' && (
           <Card>

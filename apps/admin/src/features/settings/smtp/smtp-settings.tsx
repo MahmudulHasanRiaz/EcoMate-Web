@@ -109,7 +109,7 @@ export function SmtpSettings() {
   }
 
   return (
-    <div className='space-y-6'>
+    <div className='space-y-4'>
       <SectionShell
         id='smtp'
         title='SMTP Settings'

@@ -327,9 +327,9 @@ export function HelpPage() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div>
-          <h2 className='flex items-center gap-2 text-2xl font-bold tracking-tight'>
+          <h2 className='flex items-center gap-2 text-xl font-bold tracking-tight'>
             <LifeBuoy className='h-6 w-6 text-muted-foreground' /> HR Help
           </h2>
           <p className='mt-1 text-sm text-muted-foreground'>

@@ -31,7 +31,7 @@ export function BackupSettingsForm({ settings, onSave, isPending }: Props) {
       <CardHeader>
         <CardTitle>Backup Settings</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
           <Label htmlFor="schedule_enabled">Automatic Backups</Label>
           <Switch

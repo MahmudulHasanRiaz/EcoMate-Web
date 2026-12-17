@@ -252,9 +252,9 @@ export function MenuSettings() {
   }
 
   return (
-    <div className="space-y-6 w-full pb-8">
+    <div className="space-y-4 w-full pb-8">
       <div className="space-y-0.5">
-        <h2 className="text-2xl font-bold tracking-tight">Menu Configuration</h2>
+        <h2 className="text-xl font-bold tracking-tight">Menu Configuration</h2>
         <p className="text-muted-foreground">
           Configure header navigation, mobile menu, and footer columns.
         </p>
@@ -288,7 +288,7 @@ export function MenuSettings() {
         </TabsContent>
       </Tabs>
 
-      <div className="flex items-center justify-between p-4 bg-muted/40 rounded-xl border border-dashed border-muted-foreground/20">
+      <div className="flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20">
         <div className="text-sm text-muted-foreground">
           Changes affect the storefront immediately after saving.
         </div>

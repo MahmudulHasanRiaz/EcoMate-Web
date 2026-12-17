@@ -249,11 +249,11 @@ export function Products() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex flex-wrap items-end justify-between gap-3'>
           <div>
             <div className='flex items-center gap-2.5'>
-              <h2 className='text-2xl font-bold tracking-tight'>Products</h2>
+              <h2 className='text-xl font-bold tracking-tight'>Products</h2>
               {isFetching ? (
                 <div className='inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary'>
                   <EcoMateLoader size="sm" />
@@ -318,7 +318,7 @@ export function Products() {
         </div>
 
         {/* Search & Filters Toolbar */}
-        <div className='rounded-xl border border-border/70 bg-card/60 backdrop-blur-md p-2.5 shadow-2xs space-y-2'>
+        <div className='rounded-lg border border-border/70 bg-card/60 backdrop-blur-md p-2.5 shadow-2xs space-y-2'>
           <div className='flex flex-wrap items-center gap-2'>
             <div className='relative flex-1 min-w-[260px] max-w-md'>
               <SearchIcon className='absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/70' />
@@ -402,7 +402,7 @@ export function Products() {
 
         {/* Floating Bulk Action Bar */}
         {selectedIds.length > 0 && (
-          <div className='fixed bottom-5 left-1/2 -translate-x-1/2 bg-popover/95 dark:bg-card/95 backdrop-blur-md border border-border/80 dark:border-border shadow-2xl rounded-2xl px-3.5 py-2 flex items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
+          <div className='fixed bottom-5 left-1/2 -translate-x-1/2 bg-popover/95 dark:bg-card/95 backdrop-blur-md border border-border/80 dark:border-border shadow-pop rounded-lg px-3.5 py-2 flex items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
             <Button variant='ghost' size='icon' className='h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground' onClick={() => setSelectedIds([])} disabled={isBulkPending}>
               <X className='h-3.5 w-3.5' />
             </Button>

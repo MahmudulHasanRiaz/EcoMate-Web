@@ -19,7 +19,7 @@ interface TopOffendersProps {
 
 export function TopOffenders({ data, isLoading, window }: TopOffendersProps) {
   return (
-    <Card className="chart-card rounded-2xl">
+    <Card className="chart-card rounded-lg">
       <CardHeader>
         <div className="flex items-center gap-2.5">
           <span className="chart-card-header-icon bg-danger-soft text-danger border border-danger/25">

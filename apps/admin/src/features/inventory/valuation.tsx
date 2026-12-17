@@ -91,9 +91,9 @@ export function InventoryValuation() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Inventory Valuation</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Inventory Valuation</h2>
         </div>
 
         <Tabs defaultValue="physical" className="w-full">
@@ -107,7 +107,7 @@ export function InventoryValuation() {
           </TabsList>
 
           {/* Physical Inventory Valuation */}
-          <TabsContent value="physical" className="space-y-6 pt-4">
+          <TabsContent value="physical" className="space-y-4 pt-4">
             <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
               <Card className="bg-primary/5 border-primary/20">
                 <CardHeader className='flex flex-row items-center justify-between pb-2'>
@@ -115,7 +115,7 @@ export function InventoryValuation() {
                   <span className='text-base font-bold leading-none text-primary'>৳</span>
                 </CardHeader>
                 <CardContent>
-                  <div className='text-3xl font-bold text-primary'>
+                  <div className='text-xl font-bold text-primary'>
                     ৳{physTotalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </div>
                   <p className="text-xs text-primary/70 mt-1">FIFO costing basis</p>
@@ -127,7 +127,7 @@ export function InventoryValuation() {
                   <Package className='h-4 w-4 text-muted-foreground' />
                 </CardHeader>
                 <CardContent>
-                  <div className='text-3xl font-bold'>{physTotalQty.toLocaleString()}</div>
+                  <div className='text-xl font-bold'>{physTotalQty.toLocaleString()}</div>
                   <p className="text-xs text-muted-foreground mt-1">Units on hand</p>
                 </CardContent>
               </Card>
@@ -137,7 +137,7 @@ export function InventoryValuation() {
                   <Package className='h-4 w-4 text-muted-foreground' />
                 </CardHeader>
                 <CardContent>
-                  <div className='text-3xl font-bold'>{physTotalLotQty.toLocaleString()}</div>
+                  <div className='text-xl font-bold'>{physTotalLotQty.toLocaleString()}</div>
                   <p className="text-xs text-muted-foreground mt-1">Lot remaining units</p>
                 </CardContent>
               </Card>
@@ -151,7 +151,7 @@ export function InventoryValuation() {
                   )}
                 </CardHeader>
                 <CardContent>
-                  <div className='text-3xl font-bold'>
+                  <div className='text-xl font-bold'>
                     {reconciliationNeeded > 0 ? (
                       <span className="text-amber-600">{reconciliationNeeded}</span>
                     ) : (
@@ -246,7 +246,7 @@ export function InventoryValuation() {
           </TabsContent>
 
           {/* Managed Stock Value */}
-          <TabsContent value="managed" className="space-y-6 pt-4">
+          <TabsContent value="managed" className="space-y-4 pt-4">
             <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
               <Card>
                 <CardHeader className='flex flex-row items-center justify-between pb-2'>
@@ -254,7 +254,7 @@ export function InventoryValuation() {
                   <span className='text-base font-bold leading-none text-muted-foreground'>৳</span>
                 </CardHeader>
                 <CardContent>
-                  <div className='text-3xl font-bold'>
+                  <div className='text-xl font-bold'>
                     ৳{managedTotalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">Based on standard cost</p>
@@ -266,7 +266,7 @@ export function InventoryValuation() {
                   <Package className='h-4 w-4 text-muted-foreground' />
                 </CardHeader>
                 <CardContent>
-                  <div className='text-3xl font-bold'>{managedTotalStock.toLocaleString()}</div>
+                  <div className='text-xl font-bold'>{managedTotalStock.toLocaleString()}</div>
                 </CardContent>
               </Card>
               <Card>
@@ -274,7 +274,7 @@ export function InventoryValuation() {
                   <CardTitle className='text-sm font-medium text-muted-foreground'>Avg Cost/Unit</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className='text-3xl font-bold'>
+                  <div className='text-xl font-bold'>
                     ৳{(managedTotalValue / (managedTotalStock || 1)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
                   </div>
                 </CardContent>

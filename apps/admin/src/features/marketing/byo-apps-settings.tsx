@@ -163,7 +163,7 @@ export function ByoAppsSettings({ canManage }: { canManage: boolean }) {
           credentials here. Secrets are encrypted and never shown again.
         </p>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4">
         {isLoading ? (
           <EcoMateLoader />
         ) : isError ? (

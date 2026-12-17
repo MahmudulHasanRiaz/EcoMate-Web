@@ -43,7 +43,7 @@ function TrialBalanceTab({ periodId }: { periodId: string }) {
 
   if (!periodId) {
     return (
-      <div className='flex flex-col items-center justify-center py-12 text-muted-foreground'>
+      <div className='flex flex-col items-center justify-center py-8 text-muted-foreground'>
         <FileSpreadsheet className='h-10 w-10 mb-2' />
         <p>Select a period to view trial balance</p>
       </div>
@@ -51,7 +51,7 @@ function TrialBalanceTab({ periodId }: { periodId: string }) {
   }
 
   if (isLoading) {
-    return <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+    return <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
   }
 
   if (error) {
@@ -64,7 +64,7 @@ function TrialBalanceTab({ periodId }: { periodId: string }) {
 
   return (
     <div className='space-y-4'>
-      <Card className='chart-card rounded-2xl'>
+      <Card className='chart-card rounded-lg'>
         <CardContent className='p-0'>
           <Table className='dash-table'>
             <TableHeader>
@@ -121,7 +121,7 @@ function ProfitLossTab({ periodId }: { periodId: string }) {
 
   if (!periodId) {
     return (
-      <div className='flex flex-col items-center justify-center py-12 text-muted-foreground'>
+      <div className='flex flex-col items-center justify-center py-8 text-muted-foreground'>
         <FileSpreadsheet className='h-10 w-10 mb-2' />
         <p>Select a period to view profit & loss</p>
       </div>
@@ -129,7 +129,7 @@ function ProfitLossTab({ periodId }: { periodId: string }) {
   }
 
   if (isLoading) {
-    return <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+    return <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
   }
 
   const income = data?.incomeAccounts || []
@@ -140,7 +140,7 @@ function ProfitLossTab({ periodId }: { periodId: string }) {
 
   return (
     <div className='space-y-4'>
-      <Card className='chart-card rounded-2xl'>
+      <Card className='chart-card rounded-lg'>
         <CardHeader><CardTitle className='text-base'>Income</CardTitle></CardHeader>
         <CardContent className='p-0'>
           <Table className='dash-table'>
@@ -170,7 +170,7 @@ function ProfitLossTab({ periodId }: { periodId: string }) {
         </CardContent>
       </Card>
 
-      <Card className='chart-card rounded-2xl'>
+      <Card className='chart-card rounded-lg'>
         <CardHeader><CardTitle className='text-base'>Expenses</CardTitle></CardHeader>
         <CardContent className='p-0'>
           <Table className='dash-table'>
@@ -200,7 +200,7 @@ function ProfitLossTab({ periodId }: { periodId: string }) {
         </CardContent>
       </Card>
 
-      <Card className={netProfit >= 0 ? 'chart-card rounded-2xl border-success/30' : 'chart-card rounded-2xl border-danger/30'}>
+      <Card className={netProfit >= 0 ? 'chart-card rounded-lg border-success/30' : 'chart-card rounded-lg border-danger/30'}>
         <CardContent className='py-4'>
           <div className='flex justify-between items-center'>
             <span className='font-semibold text-lg'>Net {netProfit >= 0 ? 'Profit' : 'Loss'}</span>
@@ -223,7 +223,7 @@ function BalanceSheetTab({ periodId }: { periodId: string }) {
 
   if (!periodId) {
     return (
-      <div className='flex flex-col items-center justify-center py-12 text-muted-foreground'>
+      <div className='flex flex-col items-center justify-center py-8 text-muted-foreground'>
         <FileSpreadsheet className='h-10 w-10 mb-2' />
         <p>Select a period to view balance sheet</p>
       </div>
@@ -231,7 +231,7 @@ function BalanceSheetTab({ periodId }: { periodId: string }) {
   }
 
   if (isLoading) {
-    return <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+    return <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
   }
 
   const assets = data?.assetAccounts || []
@@ -243,7 +243,7 @@ function BalanceSheetTab({ periodId }: { periodId: string }) {
 
   return (
     <div className='space-y-4'>
-      <Card className='chart-card rounded-2xl'>
+      <Card className='chart-card rounded-lg'>
         <CardHeader><CardTitle className='text-base'>Assets</CardTitle></CardHeader>
         <CardContent className='p-0'>
           <Table className='dash-table'>
@@ -273,7 +273,7 @@ function BalanceSheetTab({ periodId }: { periodId: string }) {
         </CardContent>
       </Card>
 
-      <Card className='chart-card rounded-2xl'>
+      <Card className='chart-card rounded-lg'>
         <CardHeader><CardTitle className='text-base'>Liabilities</CardTitle></CardHeader>
         <CardContent className='p-0'>
           <Table className='dash-table'>
@@ -303,7 +303,7 @@ function BalanceSheetTab({ periodId }: { periodId: string }) {
         </CardContent>
       </Card>
 
-      <Card className='chart-card rounded-2xl'>
+      <Card className='chart-card rounded-lg'>
         <CardHeader><CardTitle className='text-base'>Equity</CardTitle></CardHeader>
         <CardContent className='p-0'>
           <Table className='dash-table'>
@@ -333,7 +333,7 @@ function BalanceSheetTab({ periodId }: { periodId: string }) {
         </CardContent>
       </Card>
 
-      <Card className='chart-card rounded-2xl border-success/30'>
+      <Card className='chart-card rounded-lg border-success/30'>
         <CardContent className='py-4'>
           <div className='flex justify-between items-center'>
             <span className='font-semibold'>Total Liabilities & Equity</span>
@@ -360,7 +360,7 @@ function AccountLedgerTab({ periodId, accountId: selectedAccountId }: { periodId
 
   if (!selectedAccountId) {
     return (
-      <div className='flex flex-col items-center justify-center py-12 text-muted-foreground'>
+      <div className='flex flex-col items-center justify-center py-8 text-muted-foreground'>
         <FileText className='h-10 w-10 mb-2' />
         <p>Select an account above to view ledger</p>
       </div>
@@ -368,7 +368,7 @@ function AccountLedgerTab({ periodId, accountId: selectedAccountId }: { periodId
   }
 
   if (isLoading) {
-    return <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+    return <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
   }
 
   const entries = data?.entries || []
@@ -384,7 +384,7 @@ function AccountLedgerTab({ periodId, accountId: selectedAccountId }: { periodId
         <Badge variant='secondary' className='ml-2'>{data?.account?.type}</Badge>
       </div>
 
-      <Card className='chart-card rounded-2xl'>
+      <Card className='chart-card rounded-lg'>
         <CardContent className='p-0'>
           <Table className='dash-table'>
             <TableHeader>
@@ -457,10 +457,10 @@ export function Reports() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Accounting Reports</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Accounting Reports</h2>
             </div>
         </div>
 

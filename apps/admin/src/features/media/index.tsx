@@ -416,7 +416,7 @@ export function Media() {
       <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex flex-col md:flex-row md:items-end justify-between gap-3'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>Media Gallery</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Media Gallery</h2>
             <p className='text-muted-foreground'>{`${data?.meta?.total || 0} files`}</p>
           </div>
           <div className='flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin'>
@@ -589,7 +589,7 @@ export function Media() {
           )}
 
           {isLoading ? (
-            <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+            <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
           ) : data?.data?.length || pending.length ? (
             <div className='flex flex-col h-full'>
               {(data?.data?.length ?? 0) > 0 && (
@@ -752,7 +752,7 @@ export function Media() {
               )}
             </div>
           ) : (
-            <div className='flex flex-col items-center justify-center py-16 border-2 border-dashed rounded-lg'>
+            <div className='flex flex-col items-center justify-center py-8 border-2 border-dashed rounded-lg'>
               <ImageIcon className='h-12 w-12 text-muted-foreground mb-3' />
               <p className='text-muted-foreground'>No media files yet</p>
               <p className='text-xs text-muted-foreground mt-1'>Drop files, paste from clipboard, or fetch a URL</p>
@@ -771,8 +771,8 @@ export function Media() {
             {detailOpen && (
               <div className='fixed inset-0 z-40 bg-black/40' onClick={() => { setDetailOpen(false); setSelected(null); }} />
             )}
-            <div className={`fixed bottom-0 left-0 right-0 z-50 bg-background border-t shadow-2xl transition-all duration-300 ${detailOpen ? 'h-64 sm:h-80' : 'h-auto'}`}>
-              <div className='max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-start gap-3 sm:gap-6'>
+            <div className={`fixed bottom-0 left-0 right-0 z-50 bg-background border-t shadow-pop transition-all duration-300 ${detailOpen ? 'h-64 sm:h-80' : 'h-auto'}`}>
+              <div className='max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-start gap-3 sm:gap-4'>
                 <button className='absolute top-2 right-3 sm:right-4 text-muted-foreground hover:text-foreground' onClick={() => { setDetailOpen(false); setSelected(null); }}>
                   <X className='h-5 w-5' />
                 </button>

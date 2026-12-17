@@ -99,7 +99,7 @@ export function LeaveTab({
   const requests = requestsData?.data || []
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Leave Balances Grid */}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -148,7 +148,7 @@ export function LeaveTab({
 
                     <div className="mt-2.5 flex items-baseline justify-between">
                       <div>
-                        <span className="text-2xl font-bold tracking-tight text-foreground">
+                        <span className="text-xl font-bold tracking-tight text-foreground">
                           {b.remaining}
                         </span>
                         <span className="text-xs text-muted-foreground ml-1">days left</span>
@@ -187,11 +187,11 @@ export function LeaveTab({
         </CardHeader>
         <CardContent>
           {requestsLoading ? (
-            <div className="py-12 flex justify-center">
+            <div className="py-8 flex justify-center">
               <EcoMateLoader size="md" className="text-muted-foreground" />
             </div>
           ) : requests.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">
+            <div className="py-8 text-center text-sm text-muted-foreground">
               You haven't submitted any leave requests yet.
             </div>
           ) : (

@@ -22,7 +22,7 @@ export function OrderStatusSettings() {
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['order-statuses'] }); toast.success('Saved') },
   })
 
-  if (isLoading) return <div className='flex justify-center py-12'><EcoMateLoader size="md" /></div>
+  if (isLoading) return <div className='flex justify-center py-8'><EcoMateLoader size="md" /></div>
 
   const sorted = (statuses || []).sort((a, b) => a.sortOrder - b.sortOrder)
 

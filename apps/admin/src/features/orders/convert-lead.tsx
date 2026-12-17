@@ -187,7 +187,7 @@ export function ConvertLead({ id }: { id: string }) {
     return (
       <>
         <Header fixed><Link to='/op/orders/incomplete-leads' className='me-auto'><Button variant='ghost'><ArrowLeft className='h-4 w-4 mr-1' /> Back</Button></Link><ThemeSwitch /><ProfileDropdown /></Header>
-        <Main><div className='flex justify-center py-12'><EcoMateLoader size="md" /></div></Main>
+        <Main><div className='flex justify-center py-8'><EcoMateLoader size="md" /></div></Main>
       </>
     )
   }
@@ -227,10 +227,10 @@ export function ConvertLead({ id }: { id: string }) {
         </Link>
         <ThemeSwitch /><ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-center justify-between gap-4'>
           <div className='flex items-center gap-3'>
-            <h2 className='text-2xl font-bold tracking-tight'>{lead.displayId}</h2>
+            <h2 className='text-xl font-bold tracking-tight'>{lead.displayId}</h2>
             <p className='text-muted-foreground'>{customerName}</p>
             <Badge style={{ backgroundColor: statusColors.PENDING, color: '#fff' }}>{lead.status}</Badge>
           </div>
@@ -242,8 +242,8 @@ export function ConvertLead({ id }: { id: string }) {
 
         {validationErrors.items && <p className='text-sm text-destructive'>{validationErrors.items}</p>}
 
-        <div className='grid grid-cols-3 gap-6'>
-          <div className='col-span-2 space-y-6'>
+        <div className='grid grid-cols-3 gap-4'>
+          <div className='col-span-2 space-y-4'>
             <Card>
               <CardHeader className='pb-2'><CardTitle className='text-base'>Items</CardTitle></CardHeader>
               <CardContent className='p-0'>
@@ -368,7 +368,7 @@ export function ConvertLead({ id }: { id: string }) {
             </Card>
           </div>
 
-          <div className='space-y-6'>
+          <div className='space-y-4'>
             <Card>
               <CardHeader className='pb-2'><CardTitle className='text-base'>Customer Info</CardTitle></CardHeader>
               <CardContent className='space-y-3'>

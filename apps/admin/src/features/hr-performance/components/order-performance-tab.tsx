@@ -85,7 +85,7 @@ export function OrderPerformanceTab({
               </div>
             </div>
             <div className='mt-2'>
-              <span className='text-2xl font-bold tabular-nums'>
+              <span className='text-xl font-bold tabular-nums'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : (summary?.totalOrdersHandled ?? 0)}
               </span>
               <p className='text-[11px] text-muted-foreground mt-0.5'>
@@ -107,7 +107,7 @@ export function OrderPerformanceTab({
             </div>
             <div className='mt-2'>
               <div className='flex items-baseline gap-1.5'>
-                <span className='text-2xl font-bold tabular-nums'>
+                <span className='text-xl font-bold tabular-nums'>
                   {isLoading ? <Skeleton className='h-8 w-16' /> : (summary?.totalConfirmed ?? 0)}
                 </span>
                 {summary && (
@@ -135,7 +135,7 @@ export function OrderPerformanceTab({
             </div>
             <div className='mt-2'>
               <div className='flex items-baseline gap-1.5'>
-                <span className='text-2xl font-bold tabular-nums'>
+                <span className='text-xl font-bold tabular-nums'>
                   {isLoading ? <Skeleton className='h-8 w-16' /> : (summary?.totalDelivered ?? 0)}
                 </span>
                 {summary && (
@@ -163,7 +163,7 @@ export function OrderPerformanceTab({
             </div>
             <div className='mt-2'>
               <div className='flex items-baseline gap-1.5'>
-                <span className='text-2xl font-bold tabular-nums text-rose-600'>
+                <span className='text-xl font-bold tabular-nums text-rose-600'>
                   {isLoading ? <Skeleton className='h-8 w-16' /> : (summary?.totalReturned ?? 0)}
                 </span>
                 {summary && (
@@ -191,7 +191,7 @@ export function OrderPerformanceTab({
             </div>
             <div className='mt-2'>
               <div className='flex items-baseline gap-1.5'>
-                <span className='text-2xl font-bold tabular-nums text-amber-600'>
+                <span className='text-xl font-bold tabular-nums text-amber-600'>
                   {isLoading ? <Skeleton className='h-8 w-16' /> : (summary?.totalCancelled ?? 0)}
                 </span>
                 {summary && (

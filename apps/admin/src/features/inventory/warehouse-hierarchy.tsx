@@ -141,11 +141,11 @@ export function WarehouseHierarchy() {
   const activeWarehouses = warehouses?.filter(w => w.isActive) ?? []
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-4">
         <Building2 className="h-6 w-6 text-muted-foreground" />
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Warehouse Hierarchy</h1>
+          <h1 className="text-xl font-bold tracking-tight">Warehouse Hierarchy</h1>
           <p className="text-muted-foreground">Manage Zone → Rack → Shelf structure.</p>
         </div>
       </div>

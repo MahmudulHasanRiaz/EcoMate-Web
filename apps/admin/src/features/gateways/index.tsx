@@ -360,7 +360,7 @@ export function GatewaySettings() {
   }
 
   return (
-    <div className='space-y-6 w-full pb-10'>
+    <div className='space-y-4 w-full pb-10'>
       <div className='space-y-0.5'>
         <h2 className='text-xl font-bold tracking-tight'>Payment Gateways</h2>
         <p className='text-sm text-muted-foreground'>

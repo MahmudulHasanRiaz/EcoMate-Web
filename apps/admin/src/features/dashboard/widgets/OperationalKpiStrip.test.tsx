@@ -495,9 +495,7 @@ describe('OperationalKpiStrip', () => {
       await vi.waitFor(() => {
         const grid = view.container.querySelector('.grid') as HTMLElement
         expect(grid).toBeTruthy()
-        expect(grid.className).toContain('grid-cols-2')
-        expect(grid.className).toContain('min-[480px]:grid-cols-3')
-        expect(grid.className).toContain('xl:grid-cols-5')
+        expect(grid.className).toContain('auto-fit')
       })
     })
   })

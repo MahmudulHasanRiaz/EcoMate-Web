@@ -122,7 +122,7 @@ function TemplatesTab() {
     <>
       <div className='flex items-end justify-between'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Email Templates</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Email Templates</h2>
           </div>
         <Button size='sm' onClick={openCreate}>
           <Plus className='h-4 w-4 mr-1' /> Add Template
@@ -358,7 +358,7 @@ function CampaignsTab() {
     <>
       <div className='flex flex-wrap items-end justify-between gap-2'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Campaigns</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Campaigns</h2>
           </div>
         <Button size='sm' onClick={openCreate}>
           <Plus className='h-4 w-4 mr-1' /> Create Campaign
@@ -564,7 +564,7 @@ export function Campaigns() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <Tabs defaultValue='campaigns'>
           <TabsList>
             <TabsTrigger value='campaigns'><Mail className='h-4 w-4 mr-2' />Campaigns</TabsTrigger>

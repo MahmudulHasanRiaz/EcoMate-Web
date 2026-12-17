@@ -63,15 +63,15 @@ export function Payroll() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Payroll</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Payroll</h2>
             </div>
         </div>
 
         {isLoading ? (
-          <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+          <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
         ) : (
           <>
             <PayrollSummaryBar summary={data?.meta?.summary} />
@@ -109,7 +109,7 @@ export function Payroll() {
             </CardHeader>
             <CardContent>
               {payslips.length === 0 ? (
-                <div className='text-center py-12 text-muted-foreground'>No payslips generated yet</div>
+                <div className='text-center py-8 text-muted-foreground'>No payslips generated yet</div>
               ) : (
                 <Table>
                   <TableHeader>

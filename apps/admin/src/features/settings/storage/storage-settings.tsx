@@ -59,9 +59,9 @@ export function StorageSettings() {
   if (isLoading) return <div className='flex items-center justify-center min-h-[400px]'><EcoMateLoader size="md" className='text-primary' /></div>
 
   return (
-    <div className='space-y-6 w-full pb-8'>
+    <div className='space-y-4 w-full pb-8'>
       <div className='flex items-center gap-1.5'>
-        <h2 className='text-2xl font-bold tracking-tight'>Media Storage</h2>
+        <h2 className='text-xl font-bold tracking-tight'>Media Storage</h2>
       </div>
       <Separator className='my-6' />
       <Card className='overflow-hidden'>
@@ -89,8 +89,8 @@ export function StorageSettings() {
               </div>
             </TabsContent>
 
-            <TabsContent value='r2' className='space-y-6 animate-in fade-in slide-in-from-right-2 duration-300'>
-              <div className='grid gap-6 sm:grid-cols-2'>
+            <TabsContent value='r2' className='space-y-4 animate-in fade-in slide-in-from-right-2 duration-300'>
+              <div className='grid gap-4 sm:grid-cols-2'>
                 <div className='space-y-2'>
                   <Label htmlFor='r2-endpoint'>Endpoint URL</Label>
                   <Input id='r2-endpoint' value={r2Endpoint} onChange={e => setR2Endpoint(e.target.value)} placeholder='https://<accountid>.r2.cloudflarestorage.com' className='bg-background/50' />
@@ -118,7 +118,7 @@ export function StorageSettings() {
         </CardContent>
       </Card>
 
-      <div className='flex items-center justify-between p-4 bg-muted/40 rounded-xl border border-dashed border-muted-foreground/20'>
+      <div className='flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20'>
         <div className='text-sm text-muted-foreground'>Changes will take effect immediately upon saving.</div>
         <Button onClick={handleSave} size='lg' className='px-8 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]' disabled={setMut.isPending}>
           {setMut.isPending ? <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' /> : <Save className='h-4 w-4 mr-2' />}

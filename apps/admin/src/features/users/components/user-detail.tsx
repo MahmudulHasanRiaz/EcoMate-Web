@@ -39,7 +39,7 @@ export function UserDetail({ userId }: { userId: string }) {
 
   if (isLoading) {
     return (
-      <div className='flex justify-center py-12'>
+      <div className='flex justify-center py-8'>
         <EcoMateLoader size="md" />
       </div>
     )
@@ -71,10 +71,10 @@ export function UserDetail({ userId }: { userId: string }) {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-center justify-between gap-4'>
           <div>
-            <h2 className='text-2xl font-bold tracking-tight'>
+            <h2 className='text-xl font-bold tracking-tight'>
               {user.firstName} {user.lastName}
             </h2>
             <p className='text-muted-foreground'>@{user.username}</p>
@@ -113,7 +113,7 @@ export function UserDetail({ userId }: { userId: string }) {
           </div>
         </div>
 
-        <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
+        <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
           <Card>
             <CardHeader className='pb-2'>
               <CardTitle className='text-base flex items-center gap-2'>
@@ -188,7 +188,7 @@ export function UserDetail({ userId }: { userId: string }) {
             <CardTitle className='text-base'>User Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-6 text-sm'>
+            <div className='grid grid-cols-1 md:grid-cols-2 gap-4 text-sm'>
               <div className='space-y-1'>
                 <p className='text-xs text-muted-foreground'>User ID</p>
                 <p className='font-mono text-xs'>{user.id}</p>

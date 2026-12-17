@@ -67,7 +67,7 @@ export function TaskProductivityTab({
               </div>
             </div>
             <div className='mt-2'>
-              <span className='text-2xl font-bold tabular-nums'>
+              <span className='text-xl font-bold tabular-nums'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : totalAssigned}
               </span>
               <p className='text-[11px] text-muted-foreground mt-0.5'>
@@ -88,7 +88,7 @@ export function TaskProductivityTab({
               </div>
             </div>
             <div className='mt-2'>
-              <span className='text-2xl font-bold tabular-nums text-emerald-600'>
+              <span className='text-xl font-bold tabular-nums text-emerald-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : totalCompleted}
               </span>
               <p className='text-[11px] text-muted-foreground mt-0.5'>
@@ -109,7 +109,7 @@ export function TaskProductivityTab({
               </div>
             </div>
             <div className='mt-2'>
-              <span className='text-2xl font-bold tabular-nums text-amber-600'>
+              <span className='text-xl font-bold tabular-nums text-amber-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : totalPending}
               </span>
               <p className='text-[11px] text-muted-foreground mt-0.5'>
@@ -130,7 +130,7 @@ export function TaskProductivityTab({
               </div>
             </div>
             <div className='mt-2'>
-              <span className='text-2xl font-bold tabular-nums text-purple-600'>
+              <span className='text-xl font-bold tabular-nums text-purple-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : `${overallCompletionRate}%`}
               </span>
               {/* Show the counts, not just the label — a bare rate hides both
@@ -154,7 +154,7 @@ export function TaskProductivityTab({
               </div>
             </div>
             <div className='mt-2'>
-              <span className='text-2xl font-bold tabular-nums text-cyan-600'>
+              <span className='text-xl font-bold tabular-nums text-cyan-600'>
                 {isLoading ? <Skeleton className='h-8 w-16' /> : formatMins(totalTimeMins)}
               </span>
               <p className='text-[11px] text-muted-foreground mt-0.5'>

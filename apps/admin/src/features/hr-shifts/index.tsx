@@ -39,10 +39,10 @@ export function ShiftsPage() {
         <div className='me-auto' />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Shift Presets</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Shift Presets</h2>
             <PageInfo text="Reusable working-hours templates. Assign them to employees per weekday from their Schedule tab; overtime is measured against the scheduled hours." />
           </div>
           <div className='flex items-center gap-3'>
@@ -69,7 +69,7 @@ export function ShiftsPage() {
         </div>
 
         {isLoading ? (
-          <div className='flex justify-center py-12'>
+          <div className='flex justify-center py-8'>
             <EcoMateLoader size="md" className='text-muted-foreground' />
           </div>
         ) : isError ? (
@@ -82,7 +82,7 @@ export function ShiftsPage() {
             </Button>
           </div>
         ) : presets.length === 0 ? (
-          <div className='py-12 text-center text-sm text-muted-foreground'>
+          <div className='py-8 text-center text-sm text-muted-foreground'>
             No shift presets yet. Create one to start tracking overtime.
           </div>
         ) : (

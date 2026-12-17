@@ -160,7 +160,7 @@ export function Warehouses() {
         <div className='flex items-end justify-between'>
           <div>
             <div className='flex items-center gap-3'>
-              <h2 className='text-2xl font-bold tracking-tight'>Warehouses</h2>
+              <h2 className='text-xl font-bold tracking-tight'>Warehouses</h2>
             </div>
             <p className='text-muted-foreground text-sm'>
               {list.length} warehouses
@@ -266,7 +266,7 @@ export function Warehouses() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={8} className='text-center py-12 text-muted-foreground'>
+                    <TableCell colSpan={8} className='text-center py-8 text-muted-foreground'>
                       {search ? 'No warehouses match your search.' : 'No warehouses found. Create your first warehouse.'}
                     </TableCell>
                   </TableRow>

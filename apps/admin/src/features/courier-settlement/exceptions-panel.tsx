@@ -33,7 +33,7 @@ export function ExceptionsPanel() {
   const rows = Array.isArray(data) ? data : (data as unknown as { data?: unknown[] })?.data ?? []
 
   return (
-    <Card className="chart-card rounded-2xl animate-rise">
+    <Card className="chart-card rounded-lg animate-rise">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2.5">
           <span className="chart-card-header-icon bg-warning-soft text-warning border border-warning/25">
@@ -70,7 +70,7 @@ export function ExceptionsPanel() {
         {isLoading ? (
           <div className="py-10 text-center text-muted-foreground">Loading exceptions…</div>
         ) : isError ? (
-          <div className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+          <div className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
             Failed to load the exception queue. Nothing is shown rather than a partial list that
             could hide a blocking issue.
           </div>
@@ -81,7 +81,7 @@ export function ExceptionsPanel() {
               : 'No exceptions match this filter.'}
           </div>
         ) : (
-          <ul className="divide-y rounded-xl border border-border/50">
+          <ul className="divide-y rounded-lg border border-border/50">
             {rows.map((e: any) => (
               <li key={e.id} className="flex flex-wrap items-start gap-3 p-3 text-sm transition-colors duration-150 hover:bg-surface-hover">
                 <ExceptionBadge severity={e.severity} status={e.status} />

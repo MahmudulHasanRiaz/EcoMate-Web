@@ -165,7 +165,7 @@ export function CatalogDisplaySection({ hook }: Props) {
       onSave={() => hook.saveSection(sectionId)}
       onReset={() => hook.resetSection(sectionId)}
     >
-      <div className='grid gap-6 lg:grid-cols-2'>
+      <div className='grid gap-4 lg:grid-cols-2'>
         <RadioGroup
           value={mode === 'custom' ? 'custom' : preset}
           onValueChange={setModeAndPreset}

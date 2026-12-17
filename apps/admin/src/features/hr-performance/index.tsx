@@ -120,13 +120,13 @@ export function HrPerformancePage() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6 pb-12'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4 pb-12'>
         {/* Title & Banner */}
         <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
           <div>
             <div className='flex items-center gap-2'>
               <TrendingUp className='h-6 w-6 text-primary' />
-              <h1 className='text-2xl font-bold tracking-tight'>HR &amp; Staff Performance</h1>
+              <h1 className='text-xl font-bold tracking-tight'>HR &amp; Staff Performance</h1>
             </div>
             <p className='text-xs text-muted-foreground mt-0.5'>
               Workforce productivity, task time tracking, and e-commerce order conversion funnels
@@ -135,7 +135,7 @@ export function HrPerformancePage() {
         </div>
 
         {/* Global Filter Bar */}
-        <div className='flex flex-wrap items-center gap-3 p-4 rounded-xl border border-border/60 bg-card'>
+        <div className='flex flex-wrap items-center gap-3 p-4 rounded-lg border border-border/60 bg-card'>
           {/* Preset Buttons */}
           <div className='flex items-center gap-1 overflow-x-auto'>
             {[

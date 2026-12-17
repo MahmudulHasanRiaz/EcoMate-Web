@@ -18,7 +18,7 @@ interface BlockActivityProps {
 
 export function BlockActivity({ data, isLoading }: BlockActivityProps) {
   return (
-    <Card className="chart-card rounded-2xl">
+    <Card className="chart-card rounded-lg">
       <CardHeader>
         <CardTitle className="text-lg">Block Activity (Daily)</CardTitle>
       </CardHeader>

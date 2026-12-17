@@ -149,7 +149,7 @@ function CustomerDetail({ customer }: { customer: CustomerResponse }) {
           <Package className='h-4 w-4 text-muted-foreground' />
         </CardHeader>
         <CardContent>
-          <div className='text-2xl font-bold'>
+          <div className='text-xl font-bold'>
             {orderSummary?.summary?.totalOrders ?? 0}
           </div>
         </CardContent>
@@ -171,7 +171,7 @@ function CustomerDetail({ customer }: { customer: CustomerResponse }) {
           </svg>
         </CardHeader>
         <CardContent>
-          <div className='text-2xl font-bold'>
+          <div className='text-xl font-bold'>
             ৳{Number(orderSummary?.summary?.totalSpent ?? 0).toFixed(2)}
           </div>
         </CardContent>
@@ -196,7 +196,7 @@ function CustomerDetail({ customer }: { customer: CustomerResponse }) {
           </svg>
         </CardHeader>
         <CardContent>
-          <div className='text-2xl font-bold'>
+          <div className='text-xl font-bold'>
             {orderSummary?.summary?.lastOrderDate
               ? format(new Date(orderSummary.summary.lastOrderDate), 'MMM d, yyyy')
               : 'N/A'}
@@ -311,9 +311,9 @@ export function Customers() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex items-center gap-1.5'>
-          <h2 className='text-2xl font-bold tracking-tight'>Customers</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Customers</h2>
           </div>
 
         <div className='flex flex-1 flex-col gap-4'>

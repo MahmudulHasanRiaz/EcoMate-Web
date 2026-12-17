@@ -189,10 +189,10 @@ export function StoreLocationsSettings() {
   const canSave = form.name.trim().length > 0 && form.address.trim().length > 0
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="text-xl font-bold flex items-center gap-2">
             <MapPin className="h-6 w-6" /> Store Locations
           </h1>
           <p className="text-sm text-muted-foreground mt-1">

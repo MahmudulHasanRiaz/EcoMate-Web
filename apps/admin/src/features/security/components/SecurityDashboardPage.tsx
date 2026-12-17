@@ -33,21 +33,21 @@ export function SecurityDashboardPage() {
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Security Dashboard</h1>
+            <h1 className="text-xl font-bold tracking-tight">Security Dashboard</h1>
             <p className="text-sm text-muted-foreground">
               Real-time security event monitoring, rate limiting insights, and threat intelligence.
             </p>
           </div>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div className="animate-rise" style={riseStyle(0)}>
             <SummaryCards data={summary.data} isLoading={summary.isLoading} />
           </div>
 
           <Separator />
 
-          <div className="grid gap-6 lg:grid-cols-2 animate-rise" style={riseStyle(1)}>
+          <div className="grid gap-4 lg:grid-cols-2 animate-rise" style={riseStyle(1)}>
             <TrendsChart data={trends.data?.data} isLoading={trends.isLoading} interval={trends.data?.interval ?? 'hourly'} />
             <BlockActivity data={blockActivity.data?.data} isLoading={blockActivity.isLoading} />
           </div>

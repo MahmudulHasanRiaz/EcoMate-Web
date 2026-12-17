@@ -24,13 +24,13 @@ export function PersonalSettings() {
   const notifMut = useMutation({ mutationFn: settingsApi.updateNotifications, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['settings'] }); toast.success('Notifications updated') } })
   const displayMut = useMutation({ mutationFn: settingsApi.updateDisplay, onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['settings'] }); toast.success('Display updated') } })
 
-  if (isLoading) return <div className='flex justify-center py-12'><EcoMateLoader size="md" /></div>
+  if (isLoading) return <div className='flex justify-center py-8'><EcoMateLoader size="md" /></div>
 
   const s = data || {} as any
 
   return (
     <div>
-      <h2 className='text-2xl font-bold tracking-tight mb-6'>Personal Settings</h2>
+      <h2 className='text-xl font-bold tracking-tight mb-6'>Personal Settings</h2>
       <Tabs defaultValue='profile'>
         <TabsList className='mb-6'>
           <TabsTrigger value='profile'><User className='h-4 w-4 mr-1' /> Profile</TabsTrigger>

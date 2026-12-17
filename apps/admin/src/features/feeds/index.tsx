@@ -178,7 +178,7 @@ export function FeedsPage() {
       </Header>
       {/* Same missing-<Main> fix as Courier Settlement (2026-11-02): the
           shell gives pages no padding, so this page also sat edge-flush. */}
-      <Main className="flex flex-col gap-4 sm:gap-6">
+      <Main className="flex flex-col gap-4 sm:gap-4">
       <div className="flex items-center gap-1.5">
         <h2 className="text-2xl font-semibold tracking-tight">Product Catalogs</h2>
         <PageInfo text="Auto-generated product feeds for Meta, Google Merchant, and TikTok" />

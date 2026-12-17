@@ -41,7 +41,7 @@ export function SupportEnquiryDetail({ id }: { id: string }) {
           <ThemeSwitch /><ProfileDropdown />
         </div>
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <Link to='/op/support-enquiries'>
           <Button variant='ghost' size='sm'>
             <ArrowLeft size={16} className='me-1' /> Back to enquiries
@@ -55,10 +55,10 @@ export function SupportEnquiryDetail({ id }: { id: string }) {
         ) : isError || !data ? (
           <p className='text-muted-foreground'>Enquiry not found.</p>
         ) : (
-          <div className='space-y-6 max-w-3xl'>
+          <div className='space-y-4 max-w-3xl'>
             <div className='flex items-start justify-between gap-4'>
               <div>
-                <h2 className='text-2xl font-bold tracking-tight'>{data.subject || 'Support enquiry'}</h2>
+                <h2 className='text-xl font-bold tracking-tight'>{data.subject || 'Support enquiry'}</h2>
                 <p className='text-muted-foreground text-sm mt-1'>
                   From {data.name} · {formatDateTime(data.createdAt)}
                 </p>

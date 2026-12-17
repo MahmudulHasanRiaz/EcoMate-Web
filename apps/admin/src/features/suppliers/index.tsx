@@ -95,15 +95,15 @@ export function Suppliers() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Suppliers</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Suppliers</h2>
             </div>
           <Button size='sm' onClick={() => setShowCreate(true)}><Plus className='h-4 w-4' /> Add Supplier</Button>
         </div>
 
-        {isLoading ? <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div> : (
+        {isLoading ? <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div> : (
           <Card>
             <CardContent className='pt-0'>
               <Table>
@@ -121,7 +121,7 @@ export function Suppliers() {
                 <TableBody>
                   {allSuppliers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className='text-center py-12 text-muted-foreground'>No suppliers found</TableCell>
+                      <TableCell colSpan={7} className='text-center py-8 text-muted-foreground'>No suppliers found</TableCell>
                     </TableRow>
                   ) : (
                     allSuppliers.map((supplier: SupplierResponse) => (

@@ -31,11 +31,11 @@ export function DuplicationReviewPage() {
   });
 
   if (isLoading) {
-    return <div className="flex justify-center py-12"><EcoMateLoader size="md" /></div>;
+    return <div className="flex justify-center py-8"><EcoMateLoader size="md" /></div>;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center gap-2">
         <AlertTriangle className="h-5 w-5 text-warning" />
         <h2 className="text-2xl font-semibold tracking-tight">Duplication Review</h2>
@@ -43,11 +43,11 @@ export function DuplicationReviewPage() {
       </div>
 
       {(!flagged || flagged.length === 0) && (
-        <Card><CardContent className="py-12 text-center text-muted-foreground">No flagged duplicates</CardContent></Card>
+        <Card><CardContent className="py-8 text-center text-muted-foreground">No flagged duplicates</CardContent></Card>
       )}
 
       {flagged?.map((d: any) => (
-        <Card key={d.id} className="chart-card rounded-2xl border-warning/30">
+        <Card key={d.id} className="chart-card rounded-lg border-warning/30">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base flex items-center gap-2">

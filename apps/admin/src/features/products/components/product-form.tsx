@@ -1299,11 +1299,11 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
           </TabsList>
 
           <div className='flex-1 overflow-y-auto px-8 py-6'>
-            <TabsContent value='general' className='mt-0 space-y-8'>
+            <TabsContent value='general' className='mt-0 space-y-4'>
               {/* Product Type + Status Row */}
               <section className='bg-muted/20 rounded-lg p-5 space-y-4'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Product Settings</h3>
-                <div className='grid grid-cols-2 gap-6'>
+                <div className='grid grid-cols-2 gap-4'>
                   <div className='space-y-1.5'>
                     <Label>Product Type</Label>
                     <select
@@ -1353,7 +1353,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               {/* Basic Info */}
               <section className='bg-muted/20 rounded-lg p-5 space-y-4'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Basic Information</h3>
-                <div className='grid grid-cols-2 gap-6'>
+                <div className='grid grid-cols-2 gap-4'>
                   <div className='space-y-1.5'>
                     <Label>Product Name *</Label>
                     <Input id='product-field-name' value={name} onChange={e => { clearFieldError('name'); setName(e.target.value); if (!isEdit && !isDuplicate && !slugTouchedRef.current) { const d = slugifyLatin(e.target.value); setSlug(slugHasChars(d) ? d : '') } }} placeholder='Product name' className={fieldErrors.name ? 'border-destructive' : ''} />
@@ -1374,7 +1374,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                     {!slugError && slugAvailable === true && <p className='text-xs text-green-600'>Available</p>}
                   </div>
                 </div>
-                <div className='grid grid-cols-4 gap-6'>
+                <div className='grid grid-cols-4 gap-4'>
                   <div className='space-y-1.5'>
                     <Label>Categories</Label>
                     <MultiSearchableSelect
@@ -1510,7 +1510,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               {/* Pricing */}
               <section className='bg-muted/20 rounded-lg p-5 space-y-4'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Pricing</h3>
-                <div className='grid grid-cols-3 gap-6'>
+                <div className='grid grid-cols-3 gap-4'>
                   <div className='space-y-1.5'>
                     <Label>Regular Price *</Label>
                     <Input id='product-field-basePrice' type='number' step='0.01' value={basePrice} onChange={e => { clearFieldError('basePrice'); clearFieldError('salePrice'); setBasePrice(e.target.value) }} placeholder='0.00' className={fieldErrors.basePrice ? 'border-destructive' : ''} />
@@ -1588,7 +1588,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                       </div>
                     </div>
                   ) : isDuplicate ? (
-                    <div className='flex flex-col sm:flex-row items-start sm:items-center gap-6'>
+                    <div className='flex flex-col sm:flex-row items-start sm:items-center gap-4'>
                       <div className='space-y-1.5 w-full sm:w-40'>
                         <Label>Low Stock Alert</Label>
                         <Input type='number' value={lowStockQty} onChange={e => setLowStockQty(e.target.value)} placeholder='5' />
@@ -1600,7 +1600,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                       </div>
                     </div>
                   ) : (
-                    <div className='flex flex-col sm:flex-row items-start sm:items-center gap-6'>
+                    <div className='flex flex-col sm:flex-row items-start sm:items-center gap-4'>
                       <div className='space-y-1.5 w-full sm:w-40'>
                         <Label>Low Stock Alert</Label>
                         <Input type='number' value={lowStockQty} onChange={e => setLowStockQty(e.target.value)} placeholder='5' />
@@ -1656,7 +1656,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               </section>
             </TabsContent>
 
-            <TabsContent value='images' className='mt-0 space-y-6'>
+            <TabsContent value='images' className='mt-0 space-y-4'>
               <div className='bg-muted/20 rounded-lg p-5 space-y-4'>
                 <div className='flex items-center justify-between'>
                   <div>
@@ -1680,7 +1680,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                         />
                       ))}
                       {images.length === 0 && (
-                        <div className='col-span-6 flex flex-col items-center justify-center py-12 text-muted-foreground border-2 border-dashed rounded-lg'>
+                        <div className='col-span-6 flex flex-col items-center justify-center py-8 text-muted-foreground border-2 border-dashed rounded-lg'>
                           <Package className='h-10 w-10 mb-3' />
                           <p className='text-sm'>No images selected</p>
                           <Button variant='outline' size='sm' className='mt-3' onClick={() => setGalleryOpen(true)}>Browse Library</Button>
@@ -1699,7 +1699,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               />
             </TabsContent>
 
-            <TabsContent value='variants' className='mt-0 space-y-6'>
+            <TabsContent value='variants' className='mt-0 space-y-4'>
               {isDuplicate && type === 'variable' && (
                 <div className='bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-md px-4 py-3'>
                   <p className='text-sm text-blue-700 dark:text-blue-300'>
@@ -1952,7 +1952,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               )}
             </TabsContent>
 
-            <TabsContent value='payments' className='mt-0 space-y-6'>
+            <TabsContent value='payments' className='mt-0 space-y-4'>
               <div className='bg-muted/20 rounded-lg p-5 space-y-4'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Payment Options</h3>
                 <p className='text-xs text-muted-foreground'>Override global payment option settings for this product.</p>
@@ -2011,10 +2011,10 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               </div>
             </TabsContent>
 
-            <TabsContent value='seo' className='mt-0 space-y-6'>
+            <TabsContent value='seo' className='mt-0 space-y-4'>
               <div className='bg-muted/20 rounded-lg p-5 space-y-5'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Search Engine Optimization</h3>
-                <div className='grid grid-cols-2 gap-6'>
+                <div className='grid grid-cols-2 gap-4'>
                   <div className='space-y-1.5'>
                     <Label>Meta Title</Label>
                     <Input id='product-field-seoTitle' value={seoTitle} onChange={e => { clearFieldError('seoTitle'); setSeoTitle(e.target.value) }} placeholder='SEO title...' className={fieldErrors.seoTitle ? 'border-destructive' : ''} />
@@ -2035,7 +2035,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
             </TabsContent>
 
             {hasCustomizationFeature && (
-              <TabsContent value='customization' className='mt-0 space-y-6'>
+              <TabsContent value='customization' className='mt-0 space-y-4'>
                 <div className='bg-muted/20 rounded-lg p-5'>
                   <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4'>Customization Options</h3>
                   <CustomizationEditor value={customizationGroups} onChange={setCustomizationGroups} />

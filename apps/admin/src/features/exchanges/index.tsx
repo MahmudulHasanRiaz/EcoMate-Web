@@ -168,11 +168,11 @@ export function ExchangesList() {
       <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-center gap-2.5'>
           <ArrowRightLeft className='h-5 w-5 text-muted-foreground' />
-          <h2 className='text-2xl font-bold tracking-tight'>Exchanges</h2>
+          <h2 className='text-xl font-bold tracking-tight'>Exchanges</h2>
           <span className='text-xs text-muted-foreground'>{total} total</span>
         </div>
 
-        <div className='rounded-xl border border-border/70 bg-card/60 p-2.5 shadow-2xs'>
+        <div className='rounded-lg border border-border/70 bg-card/60 p-2.5 shadow-2xs'>
           <div className='flex flex-wrap items-center gap-2'>
             <Input
               placeholder='Search exchanges…'
@@ -215,7 +215,7 @@ export function ExchangesList() {
           </div>
         </div>
 
-        <Card className='rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden'>
+        <Card className='rounded-lg border border-border/70 bg-card shadow-2xs overflow-hidden'>
           <CardContent className='p-0'>
             <div className='overflow-x-auto'>
               <Table>

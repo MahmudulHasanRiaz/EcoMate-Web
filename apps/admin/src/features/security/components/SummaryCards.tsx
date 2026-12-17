@@ -62,7 +62,7 @@ export function SummaryCards({ data, isLoading }: SummaryCardsProps) {
     return (
       <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
         {cards.map((c) => (
-          <Card key={c.key} className="chart-card rounded-2xl">
+          <Card key={c.key} className="chart-card rounded-lg">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">{c.label}</CardTitle>
             </CardHeader>
@@ -80,7 +80,7 @@ export function SummaryCards({ data, isLoading }: SummaryCardsProps) {
   return (
     <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
       {cards.map((c) => (
-        <Card key={c.key} className={`chart-card rounded-2xl border ${c.border}`}>
+        <Card key={c.key} className={`chart-card rounded-lg border ${c.border}`}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">{c.label}</CardTitle>
           </CardHeader>

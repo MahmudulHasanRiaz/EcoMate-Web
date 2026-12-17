@@ -107,11 +107,11 @@ export function Adjustments() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-col gap-6'>
+      <Main className='flex flex-col gap-4'>
         <div className='flex items-center justify-between'>
           <div>
             <div className='flex items-center gap-1.5'>
-              <h1 className='text-2xl font-bold tracking-tight'>Adjustment History</h1>
+              <h1 className='text-xl font-bold tracking-tight'>Adjustment History</h1>
             </div>
           </div>
         </div>
@@ -169,7 +169,7 @@ export function Adjustments() {
                 </TableRow>
               ) : logs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className='text-center py-12 text-muted-foreground'>
+                  <TableCell colSpan={9} className='text-center py-8 text-muted-foreground'>
                     No adjustments found.
                   </TableCell>
                 </TableRow>

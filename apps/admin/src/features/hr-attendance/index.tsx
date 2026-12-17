@@ -51,10 +51,10 @@ export function AttendancePage({ initialTab }: { initialTab?: string }) {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Attendance Management</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Attendance Management</h2>
           </div>
           <AddDayAction canAdd={canAdjustDays} />
         </div>

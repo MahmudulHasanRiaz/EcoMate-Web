@@ -39,7 +39,7 @@ export function PerformanceTab({
           ))}
         </div>
         <Card>
-          <CardContent className="py-12">
+          <CardContent className="py-8">
             <Skeleton className="h-32 w-full" />
           </CardContent>
         </Card>
@@ -50,7 +50,7 @@ export function PerformanceTab({
   const { orders, leads, tasks, attendance } = performance
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* KPI Metric Cards */}
       <div className="grid gap-3 grid-cols-2 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-border/60 bg-card">
@@ -62,7 +62,7 @@ export function PerformanceTab({
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight">{orders.deliveryRate}%</span>
+              <span className="text-xl font-bold tracking-tight">{orders.deliveryRate}%</span>
               <span className="text-xs text-muted-foreground">
                 ({orders.deliveredOrders}/{orders.totalAssignedOrders})
               </span>
@@ -82,7 +82,7 @@ export function PerformanceTab({
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight">{leads.conversionRate}%</span>
+              <span className="text-xl font-bold tracking-tight">{leads.conversionRate}%</span>
               <span className="text-xs text-muted-foreground">
                 ({leads.convertedLeads}/{leads.assignedLeads})
               </span>
@@ -102,7 +102,7 @@ export function PerformanceTab({
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight">{tasks.completionRate}%</span>
+              <span className="text-xl font-bold tracking-tight">{tasks.completionRate}%</span>
               <span className="text-xs text-muted-foreground">
                 ({tasks.completedTasks}/{tasks.totalTasks})
               </span>
@@ -122,7 +122,7 @@ export function PerformanceTab({
               </div>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold tracking-tight">{attendance.workedHours}h</span>
+              <span className="text-xl font-bold tracking-tight">{attendance.workedHours}h</span>
               <span className="text-xs text-muted-foreground">
                 ({attendance.presentDays} days present)
               </span>

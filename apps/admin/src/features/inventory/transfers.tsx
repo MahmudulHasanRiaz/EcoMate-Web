@@ -308,11 +308,11 @@ export function Transfers() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-col gap-6'>
+      <Main className='flex flex-col gap-4'>
         <div className='flex items-center justify-between'>
           <div>
             <div className='flex items-center gap-1.5'>
-              <h1 className='text-2xl font-bold tracking-tight'>Stock Transfers</h1>
+              <h1 className='text-xl font-bold tracking-tight'>Stock Transfers</h1>
             </div>
           </div>
           <Button onClick={() => setNewTransferOpen(true)}>
@@ -429,7 +429,7 @@ export function Transfers() {
                     })
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={5} className='text-center py-12 text-muted-foreground'>
+                      <TableCell colSpan={5} className='text-center py-8 text-muted-foreground'>
                         No transfer requests from POS.
                       </TableCell>
                     </TableRow>
@@ -563,7 +563,7 @@ export function Transfers() {
                     })
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center py-12 text-muted-foreground">
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                         {historySearchInput || historyStatus !== 'all'
                           ? 'No transfers match your filters.'
                           : 'No transfers yet. Create your first transfer.'}
@@ -746,7 +746,7 @@ export function Transfers() {
               Select source and destination locations to begin transferring physical stock.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 sm:gap-6 py-2 sm:py-4">
+          <div className="grid gap-4 sm:gap-4 py-2 sm:py-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Source Warehouse</Label>
@@ -832,7 +832,7 @@ export function Transfers() {
 
             <div className="space-y-2">
               <Label>Stock Impact Preview</Label>
-              <div className="rounded-xl border bg-muted/20 p-3 sm:p-4 space-y-3">
+              <div className="rounded-lg border bg-muted/20 p-3 sm:p-4 space-y-3">
                 {selectedProduct ? (
                   <>
                     <div className="flex items-center justify-between text-sm">

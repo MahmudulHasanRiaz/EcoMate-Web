@@ -39,7 +39,7 @@ export function Referrals() {
     <>
       <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
       <Main className='flex flex-1 flex-col gap-4'>
-        <h2 className='text-2xl font-bold tracking-tight'>Referrals</h2>
+        <h2 className='text-xl font-bold tracking-tight'>Referrals</h2>
         <ReferralSettingsCard />
         <Card><CardContent className='p-0'>
           <Table>

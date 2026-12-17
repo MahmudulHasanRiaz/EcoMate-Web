@@ -91,7 +91,7 @@ export function Apps() {
       <Main fixed>
         <div>
           <div className='flex items-center gap-1.5'>
-            <h1 className='text-2xl font-bold tracking-tight'>
+            <h1 className='text-xl font-bold tracking-tight'>
             App Integrations
           </h1>
           </div>

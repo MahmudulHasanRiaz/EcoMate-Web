@@ -392,7 +392,7 @@ export function WarehouseWorkspaceDrawer({ open, onOpenChange, warehouse }: Ware
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto bg-muted/10">
-          <div className="p-6 space-y-6">
+          <div className="p-6 space-y-4">
 
             <div className="flex flex-wrap gap-2">
               <Button size="sm" asChild onClick={() => onOpenChange(false)}>

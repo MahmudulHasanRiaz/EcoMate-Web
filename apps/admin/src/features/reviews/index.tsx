@@ -109,10 +109,10 @@ export function Reviews() {
           <ThemeSwitch /><ProfileDropdown />
         </div>
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Reviews</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Reviews</h2>
             </div>
         </div>
 
@@ -148,7 +148,7 @@ export function Reviews() {
             </TableHeader>
             <TableBody>
               {isLoading ? (
-                <TableRow><TableCell colSpan={8} className='text-center py-12'><EcoMateLoader size="md" className='mx-auto' /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} className='text-center py-8'><EcoMateLoader size="md" className='mx-auto' /></TableCell></TableRow>
               ) : list.length ? list.map((r: ReviewItem) => (
                 <TableRow key={r.id}>
                   <TableCell>
@@ -192,7 +192,7 @@ export function Reviews() {
                   </TableCell>
                 </TableRow>
               )) : (
-                <TableRow><TableCell colSpan={7} className='text-center py-12 text-muted-foreground'>
+                <TableRow><TableCell colSpan={7} className='text-center py-8 text-muted-foreground'>
                   <MessageSquareText className='h-8 w-8 mx-auto mb-2 opacity-40' />
                   <p>No {tab !== 'all' ? tab : ''} reviews found</p>
                 </TableCell></TableRow>

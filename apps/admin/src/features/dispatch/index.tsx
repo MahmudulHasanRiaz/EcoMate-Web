@@ -82,10 +82,10 @@ export function DispatchPage() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex flex-wrap items-center justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Dispatch</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Dispatch</h2>
           </div>
           <Button className='space-x-1' onClick={() => setCreateOpen(true)}>
             <span>Create</span> <Plus size={18} />

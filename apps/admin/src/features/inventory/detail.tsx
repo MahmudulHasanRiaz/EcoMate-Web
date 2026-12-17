@@ -108,8 +108,8 @@ export function InventoryDetail() {
           <ThemeSwitch />
           <ProfileDropdown />
         </Header>
-        <Main className='flex flex-col gap-6'>
-          <div className="text-center py-20 text-muted-foreground">
+        <Main className='flex flex-col gap-4'>
+          <div className="text-center py-8 text-muted-foreground">
             No product selected. <Link to="/op/inventory" className="text-primary underline">Back to inventory</Link>
           </div>
         </Main>
@@ -130,8 +130,8 @@ export function InventoryDetail() {
           <ThemeSwitch />
           <ProfileDropdown />
         </Header>
-        <Main className='flex flex-col gap-6'>
-          <div className="flex items-center justify-center py-20">
+        <Main className='flex flex-col gap-4'>
+          <div className="flex items-center justify-center py-8">
             <EcoMateLoader size="md" />
           </div>
         </Main>
@@ -152,8 +152,8 @@ export function InventoryDetail() {
           <ThemeSwitch />
           <ProfileDropdown />
         </Header>
-        <Main className='flex flex-col gap-6'>
-          <div className="text-center py-20 text-muted-foreground">
+        <Main className='flex flex-col gap-4'>
+          <div className="text-center py-8 text-muted-foreground">
             Product not found.
           </div>
         </Main>
@@ -189,10 +189,10 @@ export function InventoryDetail() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-col gap-6'>
+      <Main className='flex flex-col gap-4'>
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold flex items-center gap-2">
+            <h1 className="text-xl font-bold flex items-center gap-2">
               <Package className="h-6 w-6 text-muted-foreground" />
               {product.name}
             </h1>
@@ -222,7 +222,7 @@ export function InventoryDetail() {
               <CardTitle className="text-sm font-medium text-muted-foreground">Available</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{product.availableStock === null ? '∞' : product.availableStock}</div>
+              <div className="text-xl font-bold">{product.availableStock === null ? '∞' : product.availableStock}</div>
             </CardContent>
           </Card>
           {imEnabled && (
@@ -231,7 +231,7 @@ export function InventoryDetail() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Reserved</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-orange-600">{product.reservedStock ?? 0}</div>
+                <div className="text-xl font-bold text-orange-600">{product.reservedStock ?? 0}</div>
               </CardContent>
             </Card>
           )}
@@ -241,7 +241,7 @@ export function InventoryDetail() {
                 <CardTitle className="text-sm font-medium text-primary">Managed On Hand</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-primary">{product.managedStockQuantity}</div>
+                <div className="text-xl font-bold text-primary">{product.managedStockQuantity}</div>
               </CardContent>
             </Card>
           )}
@@ -251,7 +251,7 @@ export function InventoryDetail() {
                 <CardTitle className="text-sm font-medium text-muted-foreground">Physical On Hand</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{product._physicalStock}</div>
+                <div className="text-xl font-bold">{product._physicalStock}</div>
               </CardContent>
             </Card>
           )}

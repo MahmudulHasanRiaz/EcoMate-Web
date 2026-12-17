@@ -339,7 +339,7 @@ export function MediaPicker({
               <EcoMateLoader size="md" className='text-muted-foreground' />
             </div>
           ) : allMedia.length === 0 && !pending.length ? (
-            <div className='flex flex-col items-center py-12 text-muted-foreground'>
+            <div className='flex flex-col items-center py-8 text-muted-foreground'>
               <ImageIcon className='h-10 w-10 mb-2' />
               <p>No media yet — drag files here or use Upload / URL import above.</p>
             </div>

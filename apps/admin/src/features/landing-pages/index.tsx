@@ -669,10 +669,10 @@ export function LandingPages() {
           <ThemeSwitch /><ProfileDropdown />
         </div>
       </Header>
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Landing Pages</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Landing Pages</h2>
             </div>
           <Button onClick={() => { reset(); setFormOpen(true); }}>
             <Plus className='h-4 w-4 mr-1' /> Add Landing Page
@@ -680,13 +680,13 @@ export function LandingPages() {
         </div>
 
         {/* List table */}
-        <div className='border rounded-lg overflow-hidden'>
+        <div className='border rounded-lg overflow-x-auto'>
           {isLoading ? (
-            <div className='flex items-center justify-center py-16 text-muted-foreground'>
+            <div className='flex items-center justify-center py-8 text-muted-foreground'>
               <EcoMateLoader size="sm" className='mr-2' /> Loading...
             </div>
           ) : pages.length === 0 ? (
-            <div className='text-center py-16 text-muted-foreground'>
+            <div className='text-center py-8 text-muted-foreground'>
               <Layout className='h-10 w-10 mx-auto mb-3 opacity-40' />
               <p className='text-sm'>No landing pages yet</p>
               <Button variant='outline' size='sm' className='mt-3' onClick={() => { reset(); setFormOpen(true); }}>
@@ -896,7 +896,7 @@ export function LandingPages() {
                       </div>
                     </div>
                     {sections.length === 0 ? (
-                      <div className='text-center py-12 text-muted-foreground border-2 border-dashed rounded-lg'>
+                      <div className='text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg'>
                         <p className='text-sm'>No sections configured</p>
                         <p className='text-xs mt-1'>Add sections to build your landing page.</p>
                       </div>
@@ -1009,7 +1009,7 @@ export function LandingPages() {
               </TabsContent>
 
               {/* Products Tab */}
-              <TabsContent value='products' className='mt-0 space-y-6'>
+              <TabsContent value='products' className='mt-0 space-y-4'>
                 <div className='space-y-1.5'>
                   <Label>Assigned Products</Label>
                   <div className='relative' ref={productSearchRef}>

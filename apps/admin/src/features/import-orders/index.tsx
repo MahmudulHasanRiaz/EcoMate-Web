@@ -168,7 +168,7 @@ export function ImportOrders() {
           {icon}
         </div>
         <div>
-          <p className='text-2xl font-bold'>{value}</p>
+          <p className='text-xl font-bold'>{value}</p>
           <p className='text-xs text-muted-foreground'>{label}</p>
         </div>
       </CardContent>
@@ -184,7 +184,7 @@ export function ImportOrders() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-6 max-w-4xl'>
+      <Main className='flex flex-1 flex-col gap-4 max-w-4xl'>
         <Card>
           <CardHeader>
             <CardTitle>WooCommerce Order Import</CardTitle>

@@ -185,9 +185,9 @@ export function CmsPagesSettings() {
   const isSaving = createMut.isPending || updateMut.isPending
 
   return (
-    <div className='space-y-6 w-full pb-8'>
+    <div className='space-y-4 w-full pb-8'>
       <div className='flex items-center gap-1.5'>
-        <h2 className='text-2xl font-bold tracking-tight'>CMS Pages</h2>
+        <h2 className='text-xl font-bold tracking-tight'>CMS Pages</h2>
         <PageInfo text="Manage content pages (rich text) and system pages (fixed-layout, each editable through its own settings fields). Toggle any system page on or off." />
       </div>
       <Separator className='my-6' />

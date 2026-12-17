@@ -10,7 +10,7 @@ function ProductFeedsPage() {
   if (!loaded) return null;
   if (!featureAvailable) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+      <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
         <p className="text-lg font-medium">Product Catalog Feeds</p>
         <p className="text-sm mt-2">This feature is not available in your current plan.</p>
       </div>

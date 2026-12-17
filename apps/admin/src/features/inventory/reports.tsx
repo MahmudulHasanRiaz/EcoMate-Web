@@ -354,14 +354,14 @@ export function Reports() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-col gap-6'>
+      <Main className='flex flex-col gap-4'>
         <div>
           <div className='flex items-center gap-1.5'>
-            <h1 className='text-2xl font-bold tracking-tight'>Inventory Reports</h1>
+            <h1 className='text-xl font-bold tracking-tight'>Inventory Reports</h1>
           </div>
         </div>
         <Tabs defaultValue='negative' className='w-full space-y-4'>
-          <TabsList className='grid grid-cols-5 w-[700px]'>
+          <TabsList className='grid grid-cols-5 w-full max-w-full overflow-x-auto no-scrollbar'>
             <TabsTrigger value='negative'><AlertCircle className='h-4 w-4 mr-2' /> Negative Stock</TabsTrigger>
             <TabsTrigger value='aging'><TrendingDown className='h-4 w-4 mr-2' /> Aging</TabsTrigger>
             <TabsTrigger value='fast'><TrendingUp className='h-4 w-4 mr-2' /> Fast Moving</TabsTrigger>
@@ -404,7 +404,7 @@ export function Reports() {
                         <TableBody>
                           {negativeStock.length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={3} className="text-center py-12 text-muted-foreground">
+                              <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
                                 No items with negative stock.
                               </TableCell>
                             </TableRow>
@@ -475,7 +475,7 @@ export function Reports() {
                         <TableBody>
                           {agingRows.length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
+                              <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                                 No aging data available.
                               </TableCell>
                             </TableRow>
@@ -540,7 +540,7 @@ export function Reports() {
                         <TableBody>
                           {fastRows.length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
+                              <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
                                 No sales data available.
                               </TableCell>
                             </TableRow>
@@ -620,7 +620,7 @@ export function Reports() {
                         <TableBody>
                           {deadRows.length === 0 ? (
                             <TableRow>
-                              <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
+                              <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                                 No dead stock items found.
                               </TableCell>
                             </TableRow>

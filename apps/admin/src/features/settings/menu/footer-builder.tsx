@@ -208,7 +208,7 @@ function FooterPreview({
       {groups.length === 0 ? (
         <p className="text-sm text-muted-foreground italic">No link groups will show.</p>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
           {groups.map((g) => (
             <div key={g.id}>
               {g.title && <p className="font-bold text-sm mb-2">{g.title}</p>}

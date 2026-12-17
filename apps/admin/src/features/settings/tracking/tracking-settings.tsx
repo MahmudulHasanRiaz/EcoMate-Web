@@ -217,9 +217,9 @@ export function TrackingSettings() {
   if (isLoading) return <div className='flex items-center justify-center min-h-[400px]'><EcoMateLoader size="md" className='text-primary' /></div>
 
   return (
-    <div className='space-y-6 w-full pb-8'>
+    <div className='space-y-4 w-full pb-8'>
       <div className='flex items-center gap-1.5'>
-        <h2 className='text-2xl font-bold tracking-tight'>Tracking Configuration</h2>
+        <h2 className='text-xl font-bold tracking-tight'>Tracking Configuration</h2>
         <PageInfo text="Configure Meta (Facebook) Conversions API and TikTok Events API for server-side event tracking." />
       </div>
       <TrackingTabs />
@@ -287,7 +287,7 @@ export function TrackingSettings() {
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value='meta' className='mt-6 space-y-6'>
+        <TabsContent value='meta' className='mt-6 space-y-4'>
           {/* Provider-level Meta delivery settings — always visible. These apply
               whether delivery runs through destinations or the legacy fallback:
               tracking_meta_enabled, tracking_meta_purchase_mode,
@@ -346,7 +346,7 @@ export function TrackingSettings() {
           </CardHeader>
           <CollapsibleContent>
             <CardContent>
-              <div className='grid gap-6 sm:grid-cols-2'>
+              <div className='grid gap-4 sm:grid-cols-2'>
                 <div className='space-y-2'>
                   <Label htmlFor='meta-pixel-id'>Pixel ID</Label>
                   <Input
@@ -370,7 +370,7 @@ export function TrackingSettings() {
                 </div>
               </div>
 
-              <div className='grid gap-6 sm:grid-cols-2 mt-4'>
+              <div className='grid gap-4 sm:grid-cols-2 mt-4'>
                 <div className='space-y-2'>
                   <Label htmlFor='meta-test-code'>Test Event Code (Optional)</Label>
                   <Input
@@ -415,7 +415,7 @@ export function TrackingSettings() {
             connection), but a SINGLE pixel connection: the backend and browser
             currently support one TikTok destination only, so there is no Add
             Destination control here. */}
-        <TabsContent value='tiktok' className='mt-6 space-y-6'>
+        <TabsContent value='tiktok' className='mt-6 space-y-4'>
           <Card className='overflow-hidden'>
             <CardHeader className='pb-4'>
               <ProviderHeader title='TikTok Events API' enabled={tiktokEnabled} onToggle={setTiktokEnabled} />
@@ -423,7 +423,7 @@ export function TrackingSettings() {
                 Server-side event tracking via TikTok Events API. Single pixel connection.
               </CardDescription>
             </CardHeader>
-            <CardContent className={tiktokEnabled ? 'space-y-6' : 'space-y-6 opacity-50 pointer-events-none'}>
+            <CardContent className={tiktokEnabled ? 'space-y-4' : 'space-y-4 opacity-50 pointer-events-none'}>
               <PurchaseTimingFields
                 idPrefix='tiktok'
                 mode={tiktokPurchaseMode}
@@ -495,7 +495,7 @@ export function TrackingSettings() {
 
         {/* GA4 — client-configured. Browser tracking is flat; server-side
             events are an opt-in toggle inside this feature. */}
-        <TabsContent value='ga4' className='mt-6 space-y-6'>
+        <TabsContent value='ga4' className='mt-6 space-y-4'>
           {!canGa4 ? (
             <LockedProviderPanel title='Google Analytics 4 (GA4)' feature='integration_ga4' />
           ) : (
@@ -548,7 +548,7 @@ export function TrackingSettings() {
         </TabsContent>
 
         {/* Google Ads — client-configured conversion tracking. */}
-        <TabsContent value='google-ads' className='mt-6 space-y-6'>
+        <TabsContent value='google-ads' className='mt-6 space-y-4'>
           {!canGoogleAds ? (
             <LockedProviderPanel title='Google Ads' feature='integration_google_ads' />
           ) : (
@@ -593,7 +593,7 @@ export function TrackingSettings() {
         </TabsContent>
 
         {/* Microsoft Clarity — browser-only heatmaps and session replay. */}
-        <TabsContent value='clarity' className='mt-6 space-y-6'>
+        <TabsContent value='clarity' className='mt-6 space-y-4'>
           {!canClarity ? (
             <LockedProviderPanel title='Microsoft Clarity' feature='integration_clarity' />
           ) : (
@@ -626,7 +626,7 @@ export function TrackingSettings() {
         </TabsContent>
       </Tabs>
 
-      <div className='sticky bottom-4 flex items-center justify-between gap-4 p-4 bg-muted/80 backdrop-blur rounded-xl border border-dashed border-muted-foreground/20 shadow-lg'>
+      <div className='sticky bottom-4 flex items-center justify-between gap-4 p-4 bg-muted/80 backdrop-blur rounded-lg border border-dashed border-muted-foreground/20 shadow-lg'>
         <div className='text-sm text-muted-foreground'>
           Changes will take effect immediately. Tracked events include PageView, AddToCart, Purchase, and more.
         </div>

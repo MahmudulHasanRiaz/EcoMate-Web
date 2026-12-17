@@ -99,9 +99,9 @@ export function BackupPage() {
   }, [trigger])
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Backup & Restore</h1>
+        <h1 className="text-xl font-bold">Backup & Restore</h1>
         <div className="flex flex-wrap gap-2">
           <UploadRestoreDialog onUpload={handleUploadBackup} isPending={uploadBackup.isPending} />
           <RunBackupDialog

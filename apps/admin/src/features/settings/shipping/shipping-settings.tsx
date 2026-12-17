@@ -171,8 +171,8 @@ export function ShippingSettings() {
   )
 
   return (
-    <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold">Shipping Settings</h1>
+    <div className="p-6 space-y-4">
+      <h1 className="text-xl font-bold">Shipping Settings</h1>
 
       <div className="flex gap-2 border-b pb-2">
         <button onClick={() => setActiveTab('general')} className={`px-4 py-2 text-sm font-medium rounded-t ${activeTab === 'general' ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground'}`}>General</button>

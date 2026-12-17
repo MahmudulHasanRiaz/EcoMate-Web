@@ -766,7 +766,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
     setShowCustomerSheet(false)
   }
 
-  if (isLoading) return <div className='flex justify-center py-12'><EcoMateLoader size="md" /></div>
+  if (isLoading) return <div className='flex justify-center py-8'><EcoMateLoader size="md" /></div>
 
   // Another staff member holds a live edit lock — view is blocked until the
   // viewer explicitly overrides (recorded in the order timeline).
@@ -782,7 +782,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
             <ProfileDropdown />
           </Header>
           <Main className='flex flex-1 items-center justify-center'>
-            <div className='max-w-md w-full rounded-xl border border-amber-500/25 bg-amber-500/5 p-8 text-center'>
+            <div className='max-w-md w-full rounded-lg border border-amber-500/25 bg-amber-500/5 p-8 text-center'>
               <Lock className='h-10 w-10 mx-auto mb-4 text-amber-500' />
               <h2 className='text-lg font-bold mb-2'>Order is being edited</h2>
               <p className='text-sm text-muted-foreground mb-6'>
@@ -890,7 +890,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
           <ProfileDropdown />
         </Header>
 
-        <Main className='flex flex-1 flex-col gap-3.5 sm:gap-6 p-2.5 sm:p-6 pb-24 sm:pb-32 max-w-[1600px] w-full mx-auto'>
+        <Main className='flex flex-1 flex-col gap-3.5 sm:gap-4 p-2.5 sm:p-6 pb-24 sm:pb-32 max-w-[1600px] w-full mx-auto'>
 
           <OrderEditLockGuard orderId={order.id} disabled={!!order.trashedAt} />
 
@@ -902,12 +902,12 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
           {order.kind === 'EXCHANGE' && <ExchangeOrderSection order={order} />}
 
           {/* ── Executive Order Header Banner ──────────────────────── */}
-          <div className='rounded-2xl border border-border/70 bg-card/75 backdrop-blur-md p-3 sm:p-6 shadow-2xs space-y-3 sm:space-y-4'>
+          <div className='rounded-lg border border-border/70 bg-card/75 backdrop-blur-md p-3 sm:p-6 shadow-2xs space-y-3 sm:space-y-4'>
             {/* Top context & identification row */}
             <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-border/50 pb-4'>
               <div className='flex items-center gap-2.5 flex-wrap'>
                 <div className='flex items-center gap-2'>
-                  <h1 className='text-xl sm:text-2xl lg:text-3xl font-bold font-mono tracking-tight text-foreground flex items-center gap-2'>
+                  <h1 className='text-xl sm:text-2xl lg:text-xl font-bold font-mono tracking-tight text-foreground flex items-center gap-2'>
                     <span className='break-all sm:break-normal'>{order.displayId}</span>
                     <CopyButton text={order.displayId} label='Order ID' />
                   </h1>
@@ -954,7 +954,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
             </div>
 
             {order.trashedAt && (
-              <div className='rounded-xl border border-destructive/30 bg-destructive/8 p-3.5 text-sm text-destructive flex items-center gap-2.5'>
+              <div className='rounded-lg border border-destructive/30 bg-destructive/8 p-3.5 text-sm text-destructive flex items-center gap-2.5'>
                 <AlertTriangle className='h-4 w-4 shrink-0' />
                 <span>This order was moved to trash on {new Date(order.trashedAt).toLocaleString()} and is excluded from regular reports.</span>
               </div>
@@ -1119,10 +1119,10 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
           </div>
 
           {/* ── Main Grid ────────────────────────────────────────── */}
-          <div className='grid grid-cols-1 xl:grid-cols-12 gap-3.5 sm:gap-6 items-start'>
+          <div className='grid grid-cols-1 xl:grid-cols-12 gap-3.5 sm:gap-4 items-start'>
 
             {/* ════ LEFT COLUMN ════ */}
-            <div className='xl:col-span-7 2xl:col-span-8 space-y-3.5 sm:space-y-6'>
+            <div className='xl:col-span-7 2xl:col-span-8 space-y-3.5 sm:space-y-4'>
 
               {/* Items Card */}
               <Card className='overflow-hidden border border-border/70 shadow-xs'>
@@ -2173,7 +2173,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
             </div>
 
             {/* ════ RIGHT COLUMN (5/12 or 4/12) ════ */}
-            <div className='xl:col-span-5 2xl:col-span-4 space-y-3.5 sm:space-y-6'>
+            <div className='xl:col-span-5 2xl:col-span-4 space-y-3.5 sm:space-y-4'>
 
               {/* Customer & Delivery Card (with Integrated Customer Lifetime Value) */}
               <Card className='overflow-hidden border border-border/70 shadow-xs'>

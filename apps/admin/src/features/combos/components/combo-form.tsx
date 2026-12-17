@@ -532,7 +532,7 @@ export function ComboForm({ open, onOpenChange, currentRow, mode }: Props) {
             {items.length > 0 && (
               <div className='border rounded-md p-3 bg-muted/50'>
                 <p className='text-sm font-medium mb-2'>Component Items Total</p>
-                <p className='text-2xl font-bold'>৳{items.reduce((s, i) => s + (i.price || 0) * i.quantity, 0).toFixed(2)}</p>
+                <p className='text-xl font-bold'>৳{items.reduce((s, i) => s + (i.price || 0) * i.quantity, 0).toFixed(2)}</p>
                 {basePrice && (
                   <p className='text-xs text-muted-foreground mt-1'>
                     Combo Price: ৳{parseFloat(basePrice || '0').toFixed(2)}

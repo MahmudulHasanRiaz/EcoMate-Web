@@ -144,10 +144,10 @@ export function StockOverview() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-col gap-6'>
+      <Main className='flex flex-col gap-4'>
         <div>
           <div className='flex items-center gap-1.5'>
-            <h1 className='text-2xl font-bold tracking-tight'>Inventory Overview</h1>
+            <h1 className='text-xl font-bold tracking-tight'>Inventory Overview</h1>
           </div>
         </div>
 
@@ -182,7 +182,7 @@ export function StockOverview() {
                 <Package className='h-4 w-4 text-muted-foreground' />
               </CardHeader>
               <CardContent>
-                <div className='text-2xl font-bold'>{totalProducts.toLocaleString()}</div>
+                <div className='text-xl font-bold'>{totalProducts.toLocaleString()}</div>
                 <p className='text-xs text-muted-foreground'>Active products in catalog</p>
               </CardContent>
             </Card>
@@ -193,7 +193,7 @@ export function StockOverview() {
                 <AlertTriangle className='h-4 w-4 text-amber-500' />
               </CardHeader>
               <CardContent>
-                <div className='text-2xl font-bold text-amber-600'>{lowStockCount}</div>
+                <div className='text-xl font-bold text-amber-600'>{lowStockCount}</div>
                 <p className='text-xs text-muted-foreground'>Distinct products below minimum threshold</p>
               </CardContent>
             </Card>
@@ -204,7 +204,7 @@ export function StockOverview() {
                 <TrendingDown className='h-4 w-4 text-emerald-500' />
               </CardHeader>
               <CardContent>
-                <div className='text-2xl font-bold text-emerald-600'>{inStockCount.toLocaleString()}</div>
+                <div className='text-xl font-bold text-emerald-600'>{inStockCount.toLocaleString()}</div>
                 <p className='text-xs text-muted-foreground'>Products with adequate stock</p>
               </CardContent>
             </Card>
@@ -215,7 +215,7 @@ export function StockOverview() {
                 <span className='text-base font-bold leading-none text-muted-foreground'>৳</span>
               </CardHeader>
               <CardContent>
-                <div className='text-2xl font-bold'>{formatCurrency(totalValue)}</div>
+                <div className='text-xl font-bold'>{formatCurrency(totalValue)}</div>
                 <p className='text-xs text-muted-foreground'>Aggregated across all warehouses</p>
               </CardContent>
             </Card>

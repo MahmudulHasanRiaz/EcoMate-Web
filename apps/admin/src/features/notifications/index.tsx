@@ -157,10 +157,10 @@ export function Notifications() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Notifications</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Notifications</h2>
             </div>
         </div>
 
@@ -170,7 +170,7 @@ export function Notifications() {
             <TabsTrigger value='logs'>Logs</TabsTrigger>
           </TabsList>
 
-          <TabsContent value='settings' className='space-y-6'>
+          <TabsContent value='settings' className='space-y-4'>
             <Card>
               <CardHeader className='flex flex-row items-center justify-between'>
                 <CardTitle className='text-lg'>Notification Settings</CardTitle>
@@ -180,7 +180,7 @@ export function Notifications() {
               </CardHeader>
               <CardContent>
                 {settingsLoading ? (
-                  <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+                  <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
                 ) : (
                   <Table>
                     <TableHeader>
@@ -213,7 +213,7 @@ export function Notifications() {
                       ))}
                       {allSettings.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={4} className='text-center py-12 text-muted-foreground'>No notification settings found</TableCell>
+                          <TableCell colSpan={4} className='text-center py-8 text-muted-foreground'>No notification settings found</TableCell>
                         </TableRow>
                       )}
                     </TableBody>
@@ -297,7 +297,7 @@ export function Notifications() {
                 </div>
 
                 {logsLoading ? (
-                  <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+                  <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
                 ) : (
                   <div className='space-y-4'>
                     <Table>
@@ -322,7 +322,7 @@ export function Notifications() {
                         ))}
                         {logsList.length === 0 && (
                           <TableRow>
-                            <TableCell colSpan={5} className='text-center py-12 text-muted-foreground'>No logs found</TableCell>
+                            <TableCell colSpan={5} className='text-center py-8 text-muted-foreground'>No logs found</TableCell>
                           </TableRow>
                         )}
                       </TableBody>

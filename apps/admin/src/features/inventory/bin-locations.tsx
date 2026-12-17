@@ -263,11 +263,11 @@ export function BinLocations() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-col gap-6'>
+      <Main className='flex flex-col gap-4'>
         <div className='flex items-center justify-between'>
           <div>
             <div className='flex items-center gap-1.5'>
-              <h1 className='text-2xl font-bold tracking-tight'>Bin Locations</h1>
+              <h1 className='text-xl font-bold tracking-tight'>Bin Locations</h1>
             </div>
           </div>
           <Button onClick={openCreate}>

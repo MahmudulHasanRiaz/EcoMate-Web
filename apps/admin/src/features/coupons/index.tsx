@@ -85,9 +85,9 @@ export function Coupons() {
   return (
     <>
       <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between'>
-          <div><h2 className='text-2xl font-bold tracking-tight'>Coupons & Discounts</h2><p className='text-muted-foreground'>Coupon codes and automatic campaign discounts.</p></div>
+          <div><h2 className='text-xl font-bold tracking-tight'>Coupons & Discounts</h2><p className='text-muted-foreground'>Coupon codes and automatic campaign discounts.</p></div>
           {tab === 'coupons' && <Button size='sm' onClick={() => { resetForm(); setEditing(null); setOpen(true) }}><Plus className='h-4 w-4 mr-1' /> Add Coupon</Button>}
         </div>
         <Tabs value={tab} onValueChange={setTab}>

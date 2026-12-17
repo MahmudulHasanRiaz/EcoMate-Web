@@ -125,10 +125,10 @@ export function ExpenseCategories() {
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-      <Main className='flex flex-1 flex-col gap-6'>
+      <Main className='flex flex-1 flex-col gap-4'>
         <div className='flex items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Expense Categories</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Expense Categories</h2>
             </div>
           <Button size='sm' onClick={openCreate}>
             <Plus className='h-4 w-4 mr-1' /> Add Category
@@ -138,9 +138,9 @@ export function ExpenseCategories() {
         <Card>
           <CardContent className='p-0'>
             {isLoading ? (
-              <div className='flex justify-center py-12'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
+              <div className='flex justify-center py-8'><EcoMateLoader size="md" className='text-muted-foreground' /></div>
             ) : categories.length === 0 ? (
-              <div className='text-center py-12 text-muted-foreground'>No expense categories yet.</div>
+              <div className='text-center py-8 text-muted-foreground'>No expense categories yet.</div>
             ) : (
               <Table>
                 <TableHeader>

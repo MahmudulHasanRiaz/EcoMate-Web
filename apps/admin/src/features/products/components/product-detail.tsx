@@ -73,7 +73,7 @@ export function ProductDetail() {
           <ThemeSwitch />
         </Header>
         <Main>
-          <div className='flex justify-center py-20'>
+          <div className='flex justify-center py-8'>
             <EcoMateLoader size="md" className='text-muted-foreground' />
           </div>
         </Main>
@@ -89,7 +89,7 @@ export function ProductDetail() {
           <ThemeSwitch />
         </Header>
         <Main>
-          <div className='text-center py-20'>
+          <div className='text-center py-8'>
             <p className='text-muted-foreground'>Product not found.</p>
             <Button variant='outline' className='mt-4' onClick={() => navigate({ to: '/op/products' })}>
               Back to products
@@ -119,7 +119,7 @@ export function ProductDetail() {
             <ArrowLeft className='h-5 w-5' />
           </Button>
           <div className='flex-1 min-w-[200px]'>
-            <h1 className='text-xl sm:text-2xl font-bold tracking-tight break-words'>{product.name}</h1>
+            <h1 className='text-xl sm:text-xl font-bold tracking-tight break-words'>{product.name}</h1>
             {product.sku && <p className='text-sm text-muted-foreground font-mono'>SKU: {product.sku}</p>}
           </div>
           <div className='flex gap-2 w-full sm:w-auto'>
@@ -132,8 +132,8 @@ export function ProductDetail() {
           </div>
         </div>
 
-        <div className='grid gap-6 lg:grid-cols-3'>
-          <div className='lg:col-span-2 space-y-6'>
+        <div className='grid gap-4 lg:grid-cols-3'>
+          <div className='lg:col-span-2 space-y-4'>
             <Card>
               <CardHeader><CardTitle className='text-base'>Images</CardTitle></CardHeader>
               <CardContent>
@@ -211,7 +211,7 @@ export function ProductDetail() {
             )}
           </div>
 
-          <div className='space-y-6'>
+          <div className='space-y-4'>
             <Card>
               <CardHeader><CardTitle className='text-base'>Details</CardTitle></CardHeader>
               <CardContent className='space-y-3 text-sm'>

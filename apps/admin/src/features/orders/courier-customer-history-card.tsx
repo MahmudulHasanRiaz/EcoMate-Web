@@ -139,7 +139,7 @@ export function CourierCustomerHistoryCard({
   }
 
   return (
-    <Card className='rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden'>
+    <Card className='rounded-lg border border-border/70 bg-card shadow-2xs overflow-hidden'>
       <CardHeader className='p-4 pb-2.5 space-y-1.5'>
         <div className='flex items-center justify-between gap-2'>
           <CardTitle className='text-sm font-semibold tracking-tight'>Customer History</CardTitle>

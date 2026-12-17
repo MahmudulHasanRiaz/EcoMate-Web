@@ -54,7 +54,7 @@ export function InboxGate({ children }: { children: ReactNode }) {
   if (!loaded) return null
   if (hasFeature(INBOX_FEATURE)) return <>{children}</>
   return (
-    <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
+    <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
       <span className="flex h-10 w-10 items-center justify-center rounded bg-muted text-muted-foreground">
         <Lock className="h-5 w-5" />
       </span>

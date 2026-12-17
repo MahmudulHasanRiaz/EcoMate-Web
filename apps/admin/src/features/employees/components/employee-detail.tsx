@@ -102,7 +102,7 @@ function PlaceholderTab({ icon: Icon, module }: { icon: ComponentType<{ classNam
   void Icon
   return (
     <Card>
-      <CardContent className='flex flex-col items-center justify-center py-16 text-center'>
+      <CardContent className='flex flex-col items-center justify-center py-8 text-center'>
         <Icon className='h-8 w-8 text-muted-foreground/60' />
         <p className='mt-3 text-sm font-medium text-muted-foreground'>
           This section arrives with the {module} module.
@@ -197,7 +197,7 @@ function CompensationTab({ employeeId, mirrorSalary }: { employeeId: string; mir
   if (isLoading) {
     return (
       <Card>
-        <CardContent className='py-16'>
+        <CardContent className='py-8'>
           <Skeleton className='h-40 w-full' />
         </CardContent>
       </Card>
@@ -207,7 +207,7 @@ function CompensationTab({ employeeId, mirrorSalary }: { employeeId: string; mir
   if (isError) {
     return (
       <Card>
-        <CardContent className='flex flex-col items-center gap-3 py-16 text-center'>
+        <CardContent className='flex flex-col items-center gap-3 py-8 text-center'>
           <p className='text-sm text-muted-foreground'>Could not load salary structure.</p>
           <Button variant='outline' size='sm' onClick={() => refetch()}>
             <RotateCcw className='h-4 w-4 mr-1' /> Retry
@@ -235,12 +235,12 @@ function CompensationTab({ employeeId, mirrorSalary }: { employeeId: string; mir
       </CardHeader>
       <CardContent>
         {!structure ? (
-          <div className='flex flex-col items-center gap-3 py-12 text-center'>
+          <div className='flex flex-col items-center gap-3 py-8 text-center'>
             <p className='text-sm text-muted-foreground'>No active salary structure yet.</p>
             <Button size='sm' onClick={openDialog}>Set Salary Structure</Button>
           </div>
         ) : (
-          <div className='grid gap-6 sm:grid-cols-2'>
+          <div className='grid gap-4 sm:grid-cols-2'>
             <div className='space-y-3'>
               <p className='text-xs font-semibold uppercase tracking-wide text-muted-foreground'>Earnings</p>
               <div className='grid grid-cols-2 gap-x-6 gap-y-3'>
@@ -267,7 +267,7 @@ function CompensationTab({ employeeId, mirrorSalary }: { employeeId: string; mir
           <div className='mt-6 rounded-lg border bg-muted/40 p-4'>
             <div className='flex items-center justify-between'>
               <p className='text-sm font-medium text-muted-foreground'>Net Salary</p>
-              <p className='text-2xl font-bold tabular-nums'>{Number(structure.netSalary).toLocaleString()} ৳</p>
+              <p className='text-xl font-bold tabular-nums'>{Number(structure.netSalary).toLocaleString()} ৳</p>
             </div>
           </div>
         )}
@@ -657,7 +657,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     return (
       <>
         <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
-        <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+        <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
           <Skeleton className='h-5 w-28' />
           <Skeleton className='h-9 w-64' />
           <Skeleton className='h-10 w-full' />
@@ -672,9 +672,9 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     return (
       <>
         <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
-        <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+        <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
           <Card>
-            <CardContent className='flex flex-col items-center gap-3 py-16 text-center'>
+            <CardContent className='flex flex-col items-center gap-3 py-8 text-center'>
               <p className='text-sm text-muted-foreground'>
                 {notFound
                   ? 'Employee not found. It may have been deleted or you do not have access.'
@@ -804,7 +804,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6 pb-12'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4 pb-12'>
         <Link
           to='/hr/employees'
           className='inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground'
@@ -818,18 +818,18 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
             <div className='flex flex-col gap-5 md:flex-row md:items-center md:justify-between'>
               {/* Identity & Avatar */}
               <div className='flex items-center gap-4 sm:gap-5'>
-                <Avatar className='h-16 w-16 sm:h-20 sm:w-20 rounded-2xl border-2 border-border/80 shadow-xs'>
+                <Avatar className='h-16 w-16 sm:h-20 sm:w-20 rounded-lg border-2 border-border/80 shadow-xs'>
                   {(employee.profilePictureUrl || employee.betterAuthUser?.image) && (
                     <AvatarImage src={(employee.profilePictureUrl || employee.betterAuthUser?.image) ?? undefined} alt={displayName} />
                   )}
-                  <AvatarFallback className='rounded-2xl bg-primary-soft text-primary-ink font-bold text-xl sm:text-2xl'>
+                  <AvatarFallback className='rounded-lg bg-primary-soft text-primary-ink font-bold text-xl sm:text-2xl'>
                     {initials}
                   </AvatarFallback>
                 </Avatar>
 
                 <div className='space-y-1.5 min-w-0'>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <h1 className='text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate'>
+                    <h1 className='text-xl sm:text-xl font-bold tracking-tight text-foreground truncate'>
                       {displayName}
                     </h1>
                     <Badge variant='outline' className='font-mono text-xs px-2 py-0.5 font-semibold'>
@@ -942,7 +942,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 </div>
               </div>
               <div className='mt-2'>
-                <span className='text-xl sm:text-2xl font-bold tracking-tight'>
+                <span className='text-xl sm:text-xl font-bold tracking-tight'>
                   {todayState?.workedMinutes != null && todayState.workedMinutes > 0
                     ? `${(todayState.workedMinutes / 60).toFixed(1)}h`
                     : (employee.attendanceMethod ? ATTENDANCE_METHOD_LABELS[employee.attendanceMethod] : 'Not Set')}
@@ -965,7 +965,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 </div>
               </div>
               <div className='mt-2'>
-                <span className='text-xl sm:text-2xl font-bold tracking-tight'>
+                <span className='text-xl sm:text-xl font-bold tracking-tight'>
                   {totalRemainingLeaves} Days
                 </span>
                 <p className='text-[11px] text-muted-foreground mt-0.5 truncate'>
@@ -1005,7 +1005,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 </div>
               </div>
               <div className='mt-2'>
-                <span className='text-xl sm:text-2xl font-bold tracking-tight'>
+                <span className='text-xl sm:text-xl font-bold tracking-tight'>
                   {formatSalary(calculatedNetSalary)}
                 </span>
                 <p className='text-[11px] text-muted-foreground mt-0.5 truncate'>

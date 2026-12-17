@@ -123,10 +123,10 @@ export default function AuthSettingsPage() {
         <ProfileDropdown />
       </Header>
 
-      <Main className='flex flex-1 flex-col gap-4 sm:gap-6'>
+      <Main className='flex flex-1 flex-col gap-4 sm:gap-4'>
         <div className='flex flex-wrap items-end justify-between gap-2'>
           <div className='flex items-center gap-1.5'>
-            <h2 className='text-2xl font-bold tracking-tight'>Auth & Integrations</h2>
+            <h2 className='text-xl font-bold tracking-tight'>Auth & Integrations</h2>
             </div>
         </div>
 
@@ -143,19 +143,19 @@ export default function AuthSettingsPage() {
         )}
 
         {isLoading ? (
-          <div className='flex justify-center py-16'>
+          <div className='flex justify-center py-8'>
             <EcoMateLoader size="md" className='text-muted-foreground' />
           </div>
         ) : (
           <>
           {/* Phase 3: login methods + BYO SMTP/SMS + own-account TOTP.
               Social OAuth provider cards below are unchanged. */}
-          <div className='grid gap-4 sm:gap-6 lg:grid-cols-2'>
+          <div className='grid gap-4 sm:gap-4 lg:grid-cols-2'>
             <LoginMethodsCard />
             <TwoFactorCard />
             <ByoProvidersCard />
           </div>
-          <div className='grid gap-4 sm:gap-6 lg:grid-cols-2'>
+          <div className='grid gap-4 sm:gap-4 lg:grid-cols-2'>
             {PROVIDERS.map(({ key, label }) => {
               const s = getSetting(key)
               // Saved state (what Better Auth reads): enabled / disabled /
