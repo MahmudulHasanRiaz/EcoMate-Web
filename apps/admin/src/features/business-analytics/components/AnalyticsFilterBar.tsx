@@ -120,7 +120,7 @@ function DimSelect({
 }) {
   return (
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-      {label}
+      <span>{label}</span>
       <Select value={value ?? '__all'} disabled={disabled || loading} onValueChange={(v) => onPick(v === '__all' ? undefined : v)}>
         <SelectTrigger className="tap-h h-10 w-36 cursor-pointer text-xs">
           <SelectValue placeholder={loading ? 'Loading…' : placeholder} />
@@ -151,7 +151,7 @@ function FreeInput({
 }) {
   return (
     <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-      {label}
+      <span>{label}</span>
       <input
         value={value ?? ''}
         onChange={(e) => onPick(e.target.value || undefined)}

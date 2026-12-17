@@ -496,7 +496,7 @@ describe('OperationalKpiStrip', () => {
         const grid = view.container.querySelector('.grid') as HTMLElement
         expect(grid).toBeTruthy()
         expect(grid.className).toContain('grid-cols-2')
-        expect(grid.className).toContain('sm:grid-cols-3')
+        expect(grid.className).toContain('min-[480px]:grid-cols-3')
         expect(grid.className).toContain('lg:grid-cols-5')
       })
     })
@@ -598,26 +598,42 @@ describe('OperationalKpiStrip', () => {
     it('states the counting basis for each view, excepting the creation tile', async () => {
       const activity = await wrap(makeClient(), RANGE_TODAY, 'today', 'activity')
 
+      // Basis text lives in the PageInfo tooltip (aria-label), period in
+      // the visible caption — no caption wall above the tiles.
       await expect
-        .element(activity.getByText(/tiles do not sum to a total/))
+        .element(activity.getByText(/Activity ·/))
         .toBeInTheDocument()
-      // G1: the caption must except the creation tile — creation is not a
+      const activityInfo = activity.container.querySelector(
+        'button[aria-label^="More information: Activity basis:"]',
+      )
+      expect(activityInfo).toBeTruthy()
+      // G1: the basis must except the creation tile — creation is not a
       // status-entry event — and name the total the two views share.
-      await expect
-        .element(activity.getByText(/except Created Today/))
-        .toBeInTheDocument()
-      await expect
-        .element(activity.getByText(/same total Pipeline calls Total Orders/))
-        .toBeInTheDocument()
+      expect(activityInfo?.getAttribute('aria-label')).toContain(
+        'tiles do not sum to a total',
+      )
+      expect(activityInfo?.getAttribute('aria-label')).toContain(
+        'except Created Today',
+      )
+      expect(activityInfo?.getAttribute('aria-label')).toContain(
+        'same total Pipeline calls Total Orders',
+      )
 
       const pipeline = await wrap(makeClient(), RANGE_TODAY, 'today', 'pipeline')
 
       await expect
-        .element(pipeline.getByText(/tiles sum to Total Orders/))
+        .element(pipeline.getByText(/Pipeline ·/))
         .toBeInTheDocument()
-      await expect
-        .element(pipeline.getByText(/same total the Activity view shows as created orders/))
-        .toBeInTheDocument()
+      const pipelineInfo = pipeline.container.querySelector(
+        'button[aria-label^="More information: Pipeline basis:"]',
+      )
+      expect(pipelineInfo).toBeTruthy()
+      expect(pipelineInfo?.getAttribute('aria-label')).toContain(
+        'tiles sum to Total Orders',
+      )
+      expect(pipelineInfo?.getAttribute('aria-label')).toContain(
+        'same total the Activity view shows as created orders',
+      )
     })
 
     it('clicking a status tile filters the order list to that status', async () => {

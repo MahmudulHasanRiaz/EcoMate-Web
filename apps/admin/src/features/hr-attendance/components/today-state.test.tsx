@@ -102,7 +102,7 @@ describe('TodayState', () => {
 
     await expect.element(getByText('Not Checked In')).toBeInTheDocument()
 
-    await userEvent.click(getByRole('button', { name: /Check In/i }))
+    await userEvent.click(getByRole('button', { name: 'Check In', exact: true }))
 
     await vi.waitFor(() => {
       expect(mockPost).toHaveBeenCalledWith('/hr/attendance/check-in', { employeeId: 'emp-1' })

@@ -154,7 +154,7 @@ describe('DevicesTab', () => {
   it('lists mappings, adds a new one and deletes one', async () => {
     const { getByRole, getByText, getByPlaceholder, getByTitle } = await wrap(<DevicesTab />)
 
-    await getByRole('button', { name: 'Mappings' }).first().click()
+    await getByRole('button', { name: 'Mappings', exact: true }).first().click()
 
     await expect.element(getByText('ENROLL-7', { exact: true })).toBeInTheDocument()
     await expect.element(getByText('EMP-001 · John Doe')).toBeInTheDocument()
