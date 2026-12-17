@@ -74,19 +74,59 @@ function describeActivationError(err: any): string {
  * the app redirects here automatically. It keeps the two security properties
  * the _authenticated placement provided:
  *
- *   1. A session is required (no token ⇒ sign-in with a return path).
+ *   1. A session is required (no session ⇒ sign-in with a return path).
  *      POST /license/activate stays @Roles('superadmin','admin') server-side.
  *   2. Anonymous visitors never see an activation form — the page was moved
  *      out of the (auth) group previously precisely because an anonymous
  *      visitor could replace a live deployment's license.
+ *
+ * Phase 3 note: new sign-ins are Better Auth cookie sessions and never set
+ * the legacy accessToken, so checking the token alone bounced every
+ * authenticated Super Admin to sign-in — which saw the live session and
+ * sent them straight back here (redirect loop on Change License Key).
+ * The session is therefore verified through /auth/me (license-guard exempt,
+ * accepts BA cookie and legacy token alike, and the api-client interceptor
+ * owns session recovery). Only a definitive 401/403 bounces to sign-in; a
+ * transient failure must not loop a signed-in admin — the page renders
+ * without the form unless an admin role is known, and the POST stays
+ * role-gated server-side either way.
  */
+export async function hasActivationSession(): Promise<boolean> {
+  const { accessToken, sessionState, user, setUser, setSessionState } =
+    useAuthStore.getState().auth
+  if (sessionState === 'anonymous' && !accessToken && !user) return false
+  try {
+    const res = await apiClient.get('/auth/me')
+    const u = res.data?.user || res.data
+    if (u && u.id) {
+      setUser({
+        id: u.id,
+        email: u.email,
+        role: u.role,
+        permissions: u.permissions || [],
+        firstName: u.firstName,
+        lastName: u.lastName,
+        username: u.username,
+      })
+      setSessionState('authenticated')
+      return true
+    }
+    return false
+  } catch (err: any) {
+    const status = err?.response?.status
+    if (status === 401 || status === 403) return false
+    // Transient failure: never bounce (that is the loop). A cached admin
+    // still sees the form; anyone else sees the contact-admin card.
+    return true
+  }
+}
+
 export const Route = createFileRoute('/license/activate')({
   validateSearch: z.object({
     redirect: z.string().optional(),
   }),
-  beforeLoad: ({ search }) => {
-    const { accessToken } = useAuthStore.getState().auth
-    if (!accessToken) {
+  beforeLoad: async ({ search }) => {
+    if (!(await hasActivationSession())) {
       throw redirect({
         to: '/sign-in',
         search: { redirect: search.redirect || '/license/activate' },
