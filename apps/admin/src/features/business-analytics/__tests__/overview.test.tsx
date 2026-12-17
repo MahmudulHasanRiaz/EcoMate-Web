@@ -565,8 +565,14 @@ describe('AnalyticsFilterBar', () => {
       <AnalyticsFilterBar value={{ preset: 'last_30_days', channel: 'WEBSITE' }} onChange={() => {}} />,
     )
     await expect.element(getByText('Channel', { exact: true })).toBeInTheDocument()
-    await expect.element(getByText('Platform', { exact: true })).toBeInTheDocument()
-    await expect.element(getByText('Website', { exact: true })).toBeInTheDocument()
+    // 'Website' is both the selected Channel value and the dependent
+    // select's label, so a bare getByText is strict-mode ambiguous.
+    // Pin the label spans in hierarchy order instead: Channel first,
+    // then Platform, then Website (Boss order).
+    const labels = Array.from(container.querySelectorAll('label > span')).map(
+      (el) => el.textContent,
+    )
+    expect(labels.slice(0, 3)).toEqual(['Channel', 'Platform', 'Website'])
     expect(container.textContent).not.toContain('Source System')
     expect(container.textContent).not.toContain('legacy')
     expect(container.textContent).not.toContain('Showroom')
