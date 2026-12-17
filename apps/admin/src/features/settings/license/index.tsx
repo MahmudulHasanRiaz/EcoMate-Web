@@ -75,15 +75,25 @@ export function LicenseSettings() {
     staleTime: 30_000,
   })
 
+  // After any licence change the cached feature set AND every cached
+  // feature page's data must be purged automatically — otherwise a
+  // removed feature stays usable from stale React Query cache / mounted
+  // shells until a manual reload. setFeatures overwrites the persisted
+  // feature cache (and fires the cross-tab storage event); clear()
+  // drops all query data, then license-status refetches fresh.
+  const purgeFeatureCache = (features: string[]) => {
+    useLicenseStore.getState().setFeatures(features)
+    queryClient.clear()
+    refetch()
+  }
+
   const syncMutation = useMutation({
     mutationFn: () => apiClient.post('/license/sync').then(r => r.data),
     onSuccess: (res) => {
       if (res.success) {
         toast.success('License synced and revalidated successfully!')
         const features: string[] = res.features ?? res.license?.features ?? []
-        useLicenseStore.getState().setFeatures(features)
-        queryClient.invalidateQueries({ queryKey: ['license-status'] })
-        refetch()
+        purgeFeatureCache(features)
       } else {
         toast.error(`Revalidation failed (${res.error || 'unknown'}): ${res.message || 'Please check your license key.'}`)
       }
@@ -108,10 +118,12 @@ export function LicenseSettings() {
         .then(r => r.data),
     onSuccess: (res) => {
       const features: string[] | undefined = res.features ?? res.license?.features
-      if (features) useLicenseStore.getState().setFeatures(features)
       toast.success('Demo licence provisioned.')
-      queryClient.invalidateQueries({ queryKey: ['license-status'] })
-      refetch()
+      if (features) purgeFeatureCache(features)
+      else {
+        queryClient.invalidateQueries({ queryKey: ['license-status'] })
+        refetch()
+      }
     },
     onError: (err: any) => {
       toast.error(`Demo provisioning failed: ${err.response?.data?.message || err.message || 'Server unreachable'}`)

@@ -170,6 +170,12 @@ describe('LicenseService', () => {
       // Revalidation is validate-only: activate (verify) would consume a
       // new StackMate seat and fail ACTIVATION_LIMIT_REACHED at limit 1.
       expect(mockEngine.verify).not.toHaveBeenCalled();
+      // Sync returns EFFECTIVE features top-level so the admin purges its
+      // cached feature set automatically (removed features must not stay
+      // usable from stale cache until reload).
+      expect((result as any).features).toEqual(
+        expect.arrayContaining(['admin_hr']),
+      );
     });
 
     it('falls back to activate only when installation is not active', async () => {

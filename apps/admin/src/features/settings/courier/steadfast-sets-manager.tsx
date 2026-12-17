@@ -8,8 +8,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Plus, Pencil, Trash2, Star, Eye, EyeOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, Star, Eye, EyeOff, Lock } from 'lucide-react'
 import { EcoMateLoader } from '@/assets/ecomate-loader'
+import { useLicenseStore } from '@/stores/license-store'
+import { MULTIPLE_COURIER_ACCOUNTS_FEATURE } from './courier-accounts-api'
 
 const setsApi = {
   create: (d: Record<string, unknown>) => apiClient.post('/couriers/credential-sets', d),
@@ -28,6 +30,13 @@ const setsApi = {
 export function SteadfastSetsManager() {
   const queryClient = useQueryClient()
   const { data: sets = [], isLoading } = useSteadfastSets()
+  const hasFeature = useLicenseStore((s) => s.hasFeature)
+  // Licence guard: without multiple_courier_accounts only the first
+  // (default) account may be added here — this legacy manager used to
+  // offer unlimited Add Account, bypassing the add-on entirely.
+  // Existing accounts stay editable/removable (grandfathered).
+  const canAddAccount =
+    hasFeature(MULTIPLE_COURIER_ACCOUNTS_FEATURE) || sets.length === 0
   const [dialog, setDialog] = useState<{ open: boolean; id?: string; label: string }>({
     open: false,
     label: '',
@@ -112,10 +121,24 @@ export function SteadfastSetsManager() {
     <div className='rounded-md border border-border/70 p-2.5 space-y-2'>
       <div className='flex items-center justify-between'>
         <Label className='text-xs font-medium'>Merchant Accounts</Label>
-        <Button size='sm' variant='outline' className='h-7 text-xs' onClick={openAdd}>
-          <Plus className='h-3 w-3 mr-1' /> Add Account
-        </Button>
+        {canAddAccount ? (
+          <Button size='sm' variant='outline' className='h-7 text-xs' onClick={openAdd}>
+            <Plus className='h-3 w-3 mr-1' /> Add Account
+          </Button>
+        ) : (
+          <a
+            href={`/license-denied?feature=${MULTIPLE_COURIER_ACCOUNTS_FEATURE}`}
+            className='inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline'
+          >
+            <Lock className='h-3 w-3' /> Add Account
+          </a>
+        )}
       </div>
+      {!canAddAccount && (
+        <p className='text-[11px] text-muted-foreground leading-relaxed'>
+          Multiple courier accounts are not included in your current plan.
+        </p>
+      )}
       <p className='text-[11px] text-muted-foreground leading-relaxed'>
         Multiple Steadfast merchant profiles (e.g. separate shops). The default books
         every order unless staff picks another account at dispatch. Keys stay hidden —

@@ -230,14 +230,17 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       }
     }
 
-    // Prefetched by the inline script during bundle download — apply instantly.
+    // Prefetched by the inline script during bundle download — apply
+    // instantly, but consume it and still fetch fresh status: reapplying
+    // a stale prefetch on every remount resurrected features removed by
+    // a licence sync in the same tab session.
     try {
       const raw = sessionStorage.getItem('admin_prefetch')
       if (raw) {
+        sessionStorage.removeItem('admin_prefetch')
         const parsed = JSON.parse(raw)
         if (parsed.licenseStatus) {
           applyLicenseStatus(parsed.licenseStatus)
-          return
         }
       }
     } catch { /* fall through to API call */ }
@@ -255,6 +258,13 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     const interval = setInterval(async () => {
       try {
         const res = await apiClient.get('/license/status')
+        // Purge/refresh the cached feature set on every periodic check,
+        // not only on expiry — a downgrade applied server-side (sync in
+        // another tab, StackMate amend + backend revalidation) must lock
+        // removed features here without a manual reload.
+        if (res.data?.active && Array.isArray(res.data?.features)) {
+          useLicenseStore.getState().setFeatures(res.data.features)
+        }
         if (res.data?.state === 'expired' || res.data?.state === 'invalid') {
           useLicenseStore.getState().setFeatures([])
           toast.error('Your license has expired. Redirecting to license page...')

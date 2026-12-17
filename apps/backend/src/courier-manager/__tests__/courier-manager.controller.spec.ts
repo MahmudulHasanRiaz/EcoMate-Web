@@ -107,4 +107,44 @@ describe('CourierManagerController', () => {
       );
     });
   });
+
+  describe('steadfast credential-sets licence guard', () => {
+    const makeSetsController = (existing: unknown[], feature: boolean) => {
+      const sets = {
+        listSets: jest.fn().mockResolvedValue(existing),
+        createSet: jest.fn().mockResolvedValue({ id: 'set-new' }),
+      };
+      const accounts = { featureEnabled: jest.fn().mockReturnValue(feature) };
+      const controller = new CourierManagerController(
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        sets as any,
+        accounts as any,
+      );
+      return { controller, sets };
+    };
+    const dto = { label: 'Second', apiKey: 'k', secretKey: 's' };
+
+    it('blocks adding a 2nd Steadfast account without multiple_courier_accounts', async () => {
+      const { controller, sets } = makeSetsController([{ id: 'set-1' }], false);
+      await expect(controller.createCredentialSet(dto)).rejects.toThrow(
+        /Multiple Courier Accounts/,
+      );
+      expect(sets.createSet).not.toHaveBeenCalled();
+    });
+
+    it('allows the first account without the add-on, and 2nd+ with it', async () => {
+      const first = makeSetsController([], false);
+      await expect(first.controller.createCredentialSet(dto)).resolves.toEqual({
+        id: 'set-new',
+      });
+      const second = makeSetsController([{ id: 'set-1' }], true);
+      await expect(second.controller.createCredentialSet(dto)).resolves.toEqual({
+        id: 'set-new',
+      });
+    });
+  });
 });

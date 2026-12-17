@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, Optional, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, Optional, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { CourierManagerService } from './courier-manager.service';
 import { CourierTrackingService } from './courier-tracking.service';
 import { CourierWebhookService } from './courier-webhook.service';
@@ -453,6 +453,17 @@ export class CourierManagerController {
       isDefault?: boolean;
     },
   ) {
+    // Licence leak guard: the legacy Steadfast sets manager bypassed
+    // multiple_courier_accounts (the accounts service gates 2nd+ per
+    // courier, this path did not). First set = the default account,
+    // always allowed; adding another needs the add-on. Existing sets
+    // keep working (grandfathered resolution/dispatch/webhooks).
+    const existing = await this.requireSets().listSets();
+    if (existing.length >= 1 && !this.accounts?.featureEnabled()) {
+      throw new ForbiddenException(
+        'Multiple steadfast accounts need the Multiple Courier Accounts add-on — without it one account per courier is the default.',
+      );
+    }
     return this.requireSets().createSet(dto);
   }
 

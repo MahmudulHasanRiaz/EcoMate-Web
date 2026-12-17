@@ -974,6 +974,12 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         });
         return {
           success: true,
+          // EFFECTIVE features (explicit + alias/grandfathered) so the
+          // admin purges its cached feature set to exactly what the
+          // backend guards now allow — raw licence.features would leave
+          // removed features usable from stale cache (or wrongly lock
+          // grandfathered ones) until a full reload.
+          features: this.featureFlags.getActiveFeatures(),
           license: enriched,
           state: this.featureFlags.getRuntimeStatus().state,
           readOnly: this.featureFlags.getRuntimeStatus().readOnly,
@@ -1103,6 +1109,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         ? {
             success: true,
             state: 'demo',
+            features: this.featureFlags.getActiveFeatures(),
             license: this.sanitizeLicense(this.featureFlags.getLicense()),
           }
         : {
