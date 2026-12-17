@@ -67,7 +67,7 @@ function Segmented<T extends string>({
             'disabled:opacity-50 disabled:cursor-not-allowed',
             value === o.value
               ? 'bg-primary text-primary-foreground font-medium'
-              : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+              : 'text-muted-foreground hover:bg-surface-hover hover:text-accent-foreground',
           )}
         >
           {o.label}

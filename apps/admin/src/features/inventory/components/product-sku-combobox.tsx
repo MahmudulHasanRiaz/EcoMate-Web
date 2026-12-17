@@ -473,7 +473,7 @@ export function ProductSkuCombobox({
                       onSelect(row)
                       close()
                     }}
-                    className='w-full p-2.5 sm:p-3 hover:bg-muted/60 transition-colors flex items-center gap-3 cursor-pointer'
+                    className='w-full p-2.5 sm:p-3 hover:bg-surface-hover transition-colors flex items-center gap-3 cursor-pointer'
                   >
                     {thumb(row)}
                     <div className='min-w-0 flex-1'>

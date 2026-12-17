@@ -620,14 +620,14 @@ export function Inventory() {
                 ) : (
                   stockLevels.map((p) => (
                     <span key={p.id} className="contents">
-                      <TableRow className={`cursor-pointer hover:bg-muted/50 transition-colors ${p.status === 'negative' ? 'bg-red-50/50 dark:bg-red-950/20' : ''}`} onClick={() => handleRowClick(p)}>
+                      <TableRow className={`cursor-pointer hover:bg-surface-hover transition-colors ${p.status === 'negative' ? 'bg-red-50/50 dark:bg-red-950/20' : ''}`} onClick={() => handleRowClick(p)}>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             {p.raw?.type === 'variable' || (p as any)._expandable ? (
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 shrink-0 text-muted-foreground hover:bg-muted"
+                                className="h-7 w-7 shrink-0 text-muted-foreground hover:bg-surface-hover"
                                 onClick={(e) => toggleRow(p.id, e)}
                               >
                                 {expandedRows[p.id] ? (
@@ -718,7 +718,7 @@ export function Inventory() {
                           const variantImg = v.image || p.image
                           const avail = v.availableStock ?? v.managedStockQuantity
                           return (
-                            <TableRow key={v.id} className="bg-muted/5 hover:bg-muted/10 transition-colors border-l-2 border-l-primary/40">
+                            <TableRow key={v.id} className="bg-muted/5 hover:bg-surface-hover transition-colors border-l-2 border-l-primary/40">
                               <TableCell className="pl-10">
                                 <div className="flex items-center gap-3">
                                   <div className="h-8 w-8 shrink-0 rounded border bg-muted flex items-center justify-center overflow-hidden">
@@ -788,7 +788,7 @@ export function Inventory() {
                           const variantImg = pv.variant?.image || p.image
                           const pvAvail = (pv.quantity || 0) - (pv.reservedQuantity || 0)
                           return (
-                            <TableRow key={pv.id} className="bg-muted/5 hover:bg-muted/10 transition-colors border-l-2 border-l-primary/40">
+                            <TableRow key={pv.id} className="bg-muted/5 hover:bg-surface-hover transition-colors border-l-2 border-l-primary/40">
                               <TableCell className="pl-10">
                                 <div className="flex items-center gap-3">
                                   <div className="h-8 w-8 shrink-0 rounded border bg-muted flex items-center justify-center overflow-hidden">

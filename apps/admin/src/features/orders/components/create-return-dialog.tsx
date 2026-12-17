@@ -229,7 +229,7 @@ export function CreateReturnDialog({
                 aria-label={o.t}
                 onClick={() => setKind(o.v)}
                 className={`rounded-xl border p-4 text-left transition-colors ${
-                  kind === o.v ? 'border-pink-500/60 bg-pink-500/5' : 'border-border hover:bg-muted/40'
+                  kind === o.v ? 'border-pink-500/60 bg-pink-500/5' : 'border-border hover:bg-surface-hover'
                 }`}
               >
                 <div className='text-sm font-semibold mb-1'>{o.t}</div>

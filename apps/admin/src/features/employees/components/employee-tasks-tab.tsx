@@ -130,7 +130,7 @@ export function EmployeeTasksTab({ employeeId }: EmployeeTasksTabProps) {
                 </TableRow>
               ) : (
                 tasks.map((task: any) => (
-                  <TableRow key={task.id} className='hover:bg-muted/30'>
+                  <TableRow key={task.id} className='hover:bg-surface-hover'>
                     <TableCell className='font-mono font-semibold text-xs'>
                       {task.displayId}
                     </TableCell>

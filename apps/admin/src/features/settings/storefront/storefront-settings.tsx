@@ -4,7 +4,6 @@ import { useBlocker } from '@tanstack/react-router'
 import { Separator } from '@/components/ui/separator'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { useStorefrontSettings } from '@/features/settings/storefront/hooks/use-storefront-settings'
-import { CategorySidebar } from '@/features/settings/storefront/components/category-sidebar'
 import { CommandPalette, useCommandPalette } from '@/features/settings/storefront/components/command-palette'
 import { IdentityStoreSection } from '@/features/settings/storefront/components/sections/identity-store'
 import { IdentityBrandsSection } from '@/features/settings/storefront/components/sections/identity-brands'
@@ -18,8 +17,6 @@ import { CommerceDeliveryInfoSection } from '@/features/settings/storefront/comp
 import { CommerceThankYouSection } from '@/features/settings/storefront/components/sections/commerce-thank-you'
 import { CatalogDisplaySection } from '@/features/settings/storefront/components/sections/catalog-display'
 import {
-  CATEGORIES,
-  SECTIONS,
   getAllSections,
   type SectionId,
 } from '@/features/settings/storefront/lib/categories'
@@ -87,13 +84,13 @@ export function StorefrontSettings() {
   }
 
   return (
-    <div className='space-y-6 w-full pb-8'>
+    <div className='space-y-3 w-full pb-6'>
       <div className='flex items-center gap-1.5'>
-        <h2 className='text-2xl font-bold tracking-tight'>Storefront Settings</h2>
+        <h2 className='text-lg font-bold tracking-tight'>Storefront Settings</h2>
       </div>
-      <Separator className='my-6' />
+      <Separator className='my-3' />
 
-      <div className='flex lg:hidden overflow-x-auto gap-2 pb-2 -mx-1 px-1 no-scrollbar snap-x snap-mandatory'>
+      <div className='sticky top-0 z-10 flex overflow-x-auto gap-1.5 rounded-[4px] border bg-card p-1.5 no-scrollbar'>
         {allSections.map(section => {
           const Icon = section.icon
           const isActive = section.id === activeSectionId
@@ -102,10 +99,10 @@ export function StorefrontSettings() {
             <button
               key={section.id}
               onClick={() => handleSectionClick(section.id)}
-              className={`snap-start shrink-0 flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-full border transition-colors ${
+              className={`snap-start shrink-0 flex items-center gap-1.5 px-2.5 h-8 text-xs rounded-[4px] border transition-colors ${
                 isActive
-                  ? 'bg-foreground text-background border-foreground'
-                  : 'border-border/60 text-foreground/70 hover:text-foreground hover:bg-muted/30'
+                  ? 'bg-primary-soft text-primary-ink border-primary/30 font-medium'
+                  : 'border-transparent text-foreground/70 hover:text-foreground hover:bg-surface-hover'
               }`}
             >
               <Icon className='h-3 w-3' />
@@ -116,19 +113,7 @@ export function StorefrontSettings() {
         })}
       </div>
 
-      <div className='flex flex-col gap-6 lg:flex-row lg:gap-8'>
-        <aside className='hidden lg:block w-full shrink-0 lg:w-64 lg:sticky lg:top-0 lg:self-start'>
-          <CategorySidebar
-            categories={CATEGORIES}
-            sections={SECTIONS}
-            activeSectionId={activeSectionId}
-            dirtySectionIds={dirtySectionIds}
-            onSectionClick={handleSectionClick}
-            onOpenPalette={() => palette.setOpen(true)}
-          />
-        </aside>
-
-        <div className='flex-1 min-w-0 space-y-8'>
+      <div className='min-w-0 space-y-4'>
           <IdentityStoreSection hook={hook} />
           <IdentityBrandsSection hook={hook} />
           <VisualsHeroSection hook={hook} />
@@ -141,7 +126,6 @@ export function StorefrontSettings() {
           <CatalogDisplaySection hook={hook} />
           <CommerceOrderSection hook={hook} />
           <CommerceDeliveryInfoSection hook={hook} />
-        </div>
       </div>
 
       <CommandPalette

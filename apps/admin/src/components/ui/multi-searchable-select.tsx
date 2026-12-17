@@ -133,7 +133,7 @@ export function MultiSearchableSelect({
                 type='button'
                 onClick={() => toggleOption(opt.id)}
                 className={cn(
-                  'w-full text-left rounded-sm px-2 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground',
+                  'w-full text-left rounded-sm px-2 py-2 text-sm transition-colors hover:bg-surface-hover hover:text-accent-foreground',
                   value.includes(opt.id) && 'bg-accent text-accent-foreground'
                 )}
               >

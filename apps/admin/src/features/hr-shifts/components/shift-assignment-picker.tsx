@@ -194,7 +194,7 @@ export function ShiftAssignmentPicker({ value, onChange, disabled }: ShiftAssign
                     className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
                       isSelected
                         ? 'bg-primary text-primary-foreground shadow-2xs'
-                        : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+                        : 'bg-muted/70 text-muted-foreground hover:bg-surface-hover hover:text-foreground'
                     }`}
                   >
                     {label}
@@ -273,7 +273,7 @@ export function ShiftAssignmentPicker({ value, onChange, disabled }: ShiftAssign
                     className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
                       isSelected
                         ? 'bg-primary text-primary-foreground shadow-2xs'
-                        : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+                        : 'bg-muted/70 text-muted-foreground hover:bg-surface-hover hover:text-foreground'
                     }`}
                   >
                     {label}

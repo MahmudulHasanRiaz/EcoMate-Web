@@ -466,7 +466,7 @@ export function ImportWizard({
                         </thead>
                         <tbody>
                           {previous.map((p) => (
-                            <tr key={p.orderId} className="transition-colors hover:bg-muted/50">
+                            <tr key={p.orderId} className="transition-colors hover:bg-surface-hover">
                               <td className="border-b px-3 py-2 font-medium">
                                 {p.orderDisplayId ?? p.orderId.slice(0, 8)}
                               </td>

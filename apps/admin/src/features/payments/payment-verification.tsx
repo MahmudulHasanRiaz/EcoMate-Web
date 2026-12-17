@@ -482,7 +482,7 @@ function AllPaymentsLedger() {
                       ? 'Already fully refunded'
                       : 'Select for refund';
                   return (
-                    <tr key={p.id} className="border-b last:border-0 hover:bg-muted/40">
+                    <tr key={p.id} className="border-b last:border-0 hover:bg-surface-hover">
                       <td className="px-4 py-2.5">
                         <input
                           type="checkbox"

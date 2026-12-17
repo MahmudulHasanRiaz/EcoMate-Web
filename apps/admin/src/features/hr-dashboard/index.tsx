@@ -121,7 +121,7 @@ export function HrDashboard() {
             </p>
             <button
               onClick={() => refetch()}
-              className="tap-h rounded-xl border px-3 text-xs font-semibold transition-colors duration-200 hover:bg-muted"
+              className="tap-h rounded-xl border px-3 text-xs font-semibold transition-colors duration-200 hover:bg-surface-hover"
             >
               Retry
             </button>
@@ -470,7 +470,7 @@ export function HrDashboard() {
                     data.recentPayments!.map((p) => (
                       <div
                         key={p.id}
-                        className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 px-3 py-2 transition-colors duration-200 hover:bg-muted/40"
+                        className="flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 px-3 py-2 transition-colors duration-200 hover:bg-surface-hover"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold">

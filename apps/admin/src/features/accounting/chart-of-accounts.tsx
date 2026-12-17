@@ -51,7 +51,7 @@ function AccountTreeRow({
 
   return (
     <>
-      <tr className='border-b last:border-0 hover:bg-muted/50 transition-colors'>
+      <tr className='border-b last:border-0 hover:bg-surface-hover transition-colors'>
         <td className='py-2 px-4 text-sm' style={{ paddingLeft: `${12 + depth * 24}px` }}>
           <div className='flex items-center gap-1'>
             {hasChildren ? (

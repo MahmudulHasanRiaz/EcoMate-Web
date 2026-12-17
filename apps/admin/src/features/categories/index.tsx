@@ -144,7 +144,7 @@ export function Categories() {
     return (
       <div key={cat.id} className="space-y-1">
         <div
-          className={`flex items-center gap-3 py-2 px-3 rounded-md hover:bg-muted/50 group transition-colors cursor-pointer ${
+          className={`flex items-center gap-3 py-2 px-3 rounded-md hover:bg-surface-hover group transition-colors cursor-pointer ${
             depth > 0 ? 'ml-6 border-l pl-4 border-muted' : ''
           }`}
           onClick={() => openEdit(cat)}
@@ -153,7 +153,7 @@ export function Categories() {
             <Button
               variant='ghost'
               size='icon'
-              className='h-6 w-6 p-0 hover:bg-muted shrink-0 text-muted-foreground'
+              className='h-6 w-6 p-0 hover:bg-surface-hover shrink-0 text-muted-foreground'
               onClick={(e) => toggleExpand(cat.id, e)}
             >
               <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
@@ -217,7 +217,7 @@ export function Categories() {
     return (
       <div
         key={cat.id}
-        className="flex items-center gap-3 py-2 px-3 rounded-md hover:bg-muted/50 group cursor-pointer transition-colors"
+        className="flex items-center gap-3 py-2 px-3 rounded-md hover:bg-surface-hover group cursor-pointer transition-colors"
         onClick={() => openEdit(cat)}
       >
         {cat.image ? (

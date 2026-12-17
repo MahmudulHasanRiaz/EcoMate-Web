@@ -85,9 +85,9 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
 
   return (
     <>
-      <div className='p-1 md:hidden'>
+      <div className='md:hidden'>
         <Select value={val} onValueChange={handleSelect}>
-          <SelectTrigger className='h-12 sm:w-48'>
+          <SelectTrigger className='h-9 w-full'>
             <SelectValue placeholder='Select setting' />
           </SelectTrigger>
           <SelectContent>
@@ -118,7 +118,7 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
       <ScrollArea
         orientation='horizontal'
         type='always'
-        className='hidden w-full min-w-40 bg-background px-1 py-2 md:block lg:hidden'
+        className='hidden w-full min-w-0 rounded-[4px] border bg-card px-1.5 py-1 md:block'
       >
         <nav
           className={cn(
@@ -129,7 +129,8 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
         >
           {groups
             ? groups.map(group => (
-                <div key={group.groupLabel} className='flex space-x-2'>
+                <div key={group.groupLabel} className='flex items-center gap-1 border-s border-border ps-2 first:border-s-0 first:ps-0'>
+                  <span className='whitespace-nowrap px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground'>{group.groupLabel}</span>
                   {group.items.map(item => (
                     <Link
                       key={item.href}
@@ -137,9 +138,9 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
                       className={cn(
                         buttonVariants({ variant: 'ghost' }),
                         pathname === item.href
-                          ? 'bg-muted hover:bg-accent'
-                          : 'hover:bg-accent hover:underline',
-                        'justify-start whitespace-nowrap'
+                          ? 'bg-primary-soft font-medium text-primary-ink hover:bg-primary-soft'
+                          : '',
+                        'h-8 justify-start whitespace-nowrap rounded-[4px] px-2.5 text-[13px] hover:bg-surface-hover active:bg-surface-active'
                       )}
                     >
                       <span className='me-2 shrink-0'>{item.icon}</span>
@@ -155,9 +156,9 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
                   className={cn(
                     buttonVariants({ variant: 'ghost' }),
                     pathname === item.href
-                      ? 'bg-muted hover:bg-accent'
-                      : 'hover:bg-accent hover:underline',
-                    'justify-start whitespace-nowrap'
+                      ? 'bg-primary-soft font-medium text-primary-ink hover:bg-primary-soft'
+                      : '',
+                    'h-8 justify-start whitespace-nowrap rounded-[4px] px-2.5 text-[13px] hover:bg-surface-hover active:bg-surface-active'
                   )}
                 >
                   <span className='me-2 shrink-0'>{item.icon}</span>
@@ -167,60 +168,6 @@ export function SidebarNav({ className, items: rawItems, groups: rawGroups, ...p
         </nav>
       </ScrollArea>
 
-      {/* Large screens (vertical scrollable sidebar) */}
-      <ScrollArea
-        orientation='vertical'
-        className='hidden lg:flex lg:flex-col min-h-0 w-full min-w-40 bg-background px-1 py-2 flex-1 pr-3'
-      >
-        <nav
-          className={cn(
-            'flex flex-col space-y-1',
-            className
-          )}
-          {...props}
-        >
-          {groups
-            ? groups.map(group => (
-                <div key={group.groupLabel} className='space-y-0.5'>
-                  <h4 className='px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60'>
-                    {group.groupLabel}
-                  </h4>
-                  {group.items.map(item => (
-                    <Link
-                      key={item.href}
-                      to={item.href}
-                      className={cn(
-                        buttonVariants({ variant: 'ghost' }),
-                        pathname === item.href
-                          ? 'bg-muted hover:bg-accent'
-                          : 'hover:bg-accent hover:underline',
-                        'justify-start w-full h-auto min-h-9 whitespace-normal text-left leading-snug rounded-[4px]'
-                      )}
-                    >
-                      <span className='me-2 shrink-0'>{item.icon}</span>
-                      {item.title}
-                    </Link>
-                  ))}
-                </div>
-              ))
-            : allItems.map(item => (
-                <Link
-                  key={item.href}
-                  to={item.href}
-                  className={cn(
-                    buttonVariants({ variant: 'ghost' }),
-                    pathname === item.href
-                      ? 'bg-muted hover:bg-accent'
-                      : 'hover:bg-accent hover:underline',
-                    'justify-start w-full h-auto min-h-9 whitespace-normal text-left leading-snug rounded-[4px]'
-                  )}
-                >
-                  <span className='me-2 shrink-0'>{item.icon}</span>
-                  {item.title}
-                </Link>
-              ))}
-        </nav>
-      </ScrollArea>
     </>
   )
 }

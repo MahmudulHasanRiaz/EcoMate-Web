@@ -173,7 +173,7 @@ export function ExchangeScopeDialog({
             <button
               type='button'
               onClick={goFull}
-              className='rounded-xl border border-border p-4 text-left hover:bg-muted/40 transition-colors'
+              className='rounded-xl border border-border p-4 text-left hover:bg-surface-hover transition-colors'
             >
               <div className='text-sm font-semibold mb-1'>Full exchange</div>
               <p className='text-xs text-muted-foreground leading-relaxed'>
@@ -184,7 +184,7 @@ export function ExchangeScopeDialog({
             <button
               type='button'
               onClick={() => setStep('partial')}
-              className='rounded-xl border border-border p-4 text-left hover:bg-muted/40 transition-colors'
+              className='rounded-xl border border-border p-4 text-left hover:bg-surface-hover transition-colors'
             >
               <div className='text-sm font-semibold mb-1'>Partial exchange</div>
               <p className='text-xs text-muted-foreground leading-relaxed'>
@@ -216,7 +216,7 @@ export function ExchangeScopeDialog({
                       key={p.id}
                       type='button'
                       onClick={() => addProduct(p)}
-                      className='w-full text-left px-3 py-2 text-sm hover:bg-muted/40 flex justify-between items-center gap-2'
+                      className='w-full text-left px-3 py-2 text-sm hover:bg-surface-hover flex justify-between items-center gap-2'
                     >
                       <span className='truncate'>{p.name}</span>
                       <span className='text-xs text-muted-foreground shrink-0'>৳{priceOf(p).toFixed(2)}</span>

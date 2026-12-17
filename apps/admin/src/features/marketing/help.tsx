@@ -37,7 +37,7 @@ function TokenGuide({ open, onToggle }: { open: boolean; onToggle: () => void })
     <div className="rounded-lg border bg-muted/30">
       <button
         onClick={onToggle}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-primary hover:bg-muted/60 transition-colors"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-primary hover:bg-surface-hover transition-colors"
       >
         <ChevronRight className={`h-4 w-4 shrink-0 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
         <span>Access Token কীভাবে পাবেন? (Facebook for Developers)</span>
@@ -97,7 +97,7 @@ export function MarketingHelp() {
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Link to="/op/marketing">
-            <Badge variant="outline" className="cursor-pointer hover:bg-muted">ড্যাশবোর্ডে ফিরুন</Badge>
+            <Badge variant="outline" className="cursor-pointer hover:bg-surface-hover">ড্যাশবোর্ডে ফিরুন</Badge>
           </Link>
           <ThemeSwitch />
           <ProfileDropdown />
@@ -224,35 +224,35 @@ export function MarketingHelp() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <div className="grid gap-2 sm:grid-cols-2">
-                <Link to="/op/marketing" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Dashboard</p>
                   <p className="text-xs text-muted-foreground">Verdict, break-even CPA, gross margin, financial position — সব কিছুর সারসংক্ষেপ</p>
                 </Link>
-                <Link to="/op/marketing/connections" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing/connections" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Connections</p>
                   <p className="text-xs text-muted-foreground">Ad platform connect করুন (Meta token)</p>
                 </Link>
-                <Link to="/op/marketing/ad-accounts" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing/ad-accounts" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Ad Accounts</p>
                   <p className="text-xs text-muted-foreground">Sync করা ad accounts দেখুন ও নতুন যোগ করুন</p>
                 </Link>
-                <Link to="/op/marketing/campaigns" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing/campaigns" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Campaigns</p>
                   <p className="text-xs text-muted-foreground">সব campaigns — status, spend, attributed orders</p>
                 </Link>
-                <Link to="/op/marketing/funding" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing/funding" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Funding</p>
                   <p className="text-xs text-muted-foreground">Ad account-এ কত টাকা দিয়েছেন তা রেকর্ড করুন</p>
                 </Link>
-                <Link to="/op/marketing/attribution" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing/attribution" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Attribution</p>
                   <p className="text-xs text-muted-foreground">কোন order কোন campaign থেকে এসেছে</p>
                 </Link>
-                <Link to="/op/marketing/reports" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing/reports" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Reports</p>
                   <p className="text-xs text-muted-foreground">ROI, CAC, CPP — analytics ও summaries</p>
                 </Link>
-                <Link to="/op/marketing/spend-snapshots" className="rounded-md border px-3 py-2 hover:bg-muted transition-colors">
+                <Link to="/op/marketing/spend-snapshots" className="rounded-md border px-3 py-2 hover:bg-surface-hover transition-colors">
                   <p className="font-medium">Spend Snapshots</p>
                   <p className="text-xs text-muted-foreground">দৈনিক product-level cost breakdown</p>
                 </Link>

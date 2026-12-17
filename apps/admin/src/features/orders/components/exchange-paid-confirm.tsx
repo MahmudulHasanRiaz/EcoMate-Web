@@ -144,7 +144,7 @@ export function ExchangePaidConfirm({
       </div>
       )}
 
-      <label htmlFor='ex-paid-confirm' className='flex items-start gap-2.5 cursor-pointer select-none rounded-lg border border-border p-3 hover:bg-muted/40'>
+      <label htmlFor='ex-paid-confirm' className='flex items-start gap-2.5 cursor-pointer select-none rounded-lg border border-border p-3 hover:bg-surface-hover'>
         <Checkbox
           id='ex-paid-confirm'
           checked={confirmed}

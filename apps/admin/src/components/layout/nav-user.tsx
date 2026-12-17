@@ -166,7 +166,7 @@ export function NavUser(_props: NavUserProps) {
                 {employee ? (
                   <Link
                     to="/op/my-profile"
-                    className="flex flex-col p-2.5 rounded-t-lg hover:bg-muted/50 transition-colors cursor-pointer group"
+                    className="flex flex-col p-2.5 rounded-t-lg hover:bg-surface-hover transition-colors cursor-pointer group"
                   >
                     <div className="flex items-center gap-2.5 text-start">
                       <Avatar className="h-9 w-9 rounded-md border border-border/70 group-hover:border-primary/50 transition-colors">

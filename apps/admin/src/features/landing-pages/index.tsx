@@ -707,7 +707,7 @@ export function LandingPages() {
               </thead>
               <tbody className='divide-y'>
                 {pages.map((p: LandingPage) => (
-                  <tr key={p.id} className='hover:bg-muted/10 transition-colors'>
+                  <tr key={p.id} className='hover:bg-surface-hover transition-colors'>
                     <td className='px-4 py-3 font-medium'>{p.title}</td>
                     <td className='px-4 py-3 text-muted-foreground'>/landing/{p.slug}</td>
                     <td className='px-4 py-3'>
@@ -885,7 +885,7 @@ export function LandingPages() {
                                 key={type}
                                 type='button'
                                 onClick={() => { addSection(type); setShowSectionMenu(false) }}
-                                className='w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-muted/50 text-left transition-colors'
+                                className='w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-surface-hover text-left transition-colors'
                               >
                                 <span>{config.icon}</span>
                                 <span>{config.label}</span>
@@ -910,10 +910,10 @@ export function LandingPages() {
                                 <span className='text-xs text-muted-foreground'>#{i + 1}</span>
                               </div>
                               <div className='flex items-center gap-1'>
-                                <button type='button' onClick={() => moveSection(i, 'up')} disabled={i === 0} className='text-xs p-1 rounded hover:bg-muted/50 transition-colors disabled:opacity-30' title='Move up'>
+                                <button type='button' onClick={() => moveSection(i, 'up')} disabled={i === 0} className='text-xs p-1 rounded hover:bg-surface-hover transition-colors disabled:opacity-30' title='Move up'>
                                   <ChevronUp className='h-3.5 w-3.5' />
                                 </button>
-                                <button type='button' onClick={() => moveSection(i, 'down')} disabled={i === sections.length - 1} className='text-xs p-1 rounded hover:bg-muted/50 transition-colors disabled:opacity-30' title='Move down'>
+                                <button type='button' onClick={() => moveSection(i, 'down')} disabled={i === sections.length - 1} className='text-xs p-1 rounded hover:bg-surface-hover transition-colors disabled:opacity-30' title='Move down'>
                                   <ChevronDown className='h-3.5 w-3.5' />
                                 </button>
                                 <button type='button' onClick={() => updateSection(i, 'hidden', !sec.hidden)} className={`text-xs p-1 rounded transition-colors ${sec.hidden ? 'text-muted-foreground' : 'text-foreground'}`} title={sec.hidden ? 'Show section' : 'Hide section'}>
@@ -1031,7 +1031,7 @@ export function LandingPages() {
                             key={p.id}
                             type='button'
                             onClick={() => addProduct(p)}
-                            className='w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-muted/50 text-left transition-colors'
+                            className='w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-surface-hover text-left transition-colors'
                           >
                             {p.images?.[0] ? (
                               <img src={p.images[0]} alt='' className='w-8 h-8 rounded object-cover bg-muted' />

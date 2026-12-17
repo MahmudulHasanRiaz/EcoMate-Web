@@ -266,7 +266,7 @@ export function FeedsPage() {
                     href={feedUrl!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="shrink-0 rounded p-1.5 hover:bg-muted"
+                    className="shrink-0 rounded p-1.5 hover:bg-surface-hover"
                     title="Open feed"
                   >
                     <ExternalLink className="h-3 w-3" />

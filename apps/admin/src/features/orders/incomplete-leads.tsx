@@ -748,7 +748,7 @@ export function IncompleteLeads() {
                           className={`group cursor-pointer transition-colors border-b border-border/50 dark:border-border/40 ${
                             isSelected
                               ? 'bg-primary/8 dark:bg-primary/15 hover:bg-primary/12 dark:hover:bg-primary/20'
-                              : 'hover:bg-muted/40 dark:hover:bg-muted/20 even:bg-muted/[0.02] dark:even:bg-muted/[0.03]'
+                              : 'hover:bg-surface-hover dark:hover:bg-surface-hover even:bg-muted/[0.02] dark:even:bg-muted/[0.03]'
                           }`}
                           onClick={() => toggleExpand(l.id)}
                           style={{ borderLeftWidth: 3, borderLeftColor: accentColor }}

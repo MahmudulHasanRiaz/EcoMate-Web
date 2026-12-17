@@ -87,7 +87,7 @@ export function brandAccentVars(
   if (!brand) return null
   const onBrand = onBrandForeground(brand)
   const ink = `color-mix(in srgb, ${brand} 62%, var(--ink))`
-  const soft = `color-mix(in srgb, ${brand} 12%, transparent)`
+  const soft = `color-mix(in srgb, ${brand} 20%, var(--surface))`
   const ring = `color-mix(in srgb, ${brand} 75%, var(--ink))`
   return {
     '--brand-accent': brand,

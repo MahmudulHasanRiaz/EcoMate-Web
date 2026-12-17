@@ -170,7 +170,7 @@ export function FieldTable({
                 {rows.map((f) => {
                   const style = STATE_STYLE[f.state] ?? STATE_STYLE.not_collected
                   return (
-                    <tr key={f.key} className='group align-top hover:bg-accent/40'>
+                    <tr key={f.key} className='group align-top hover:bg-surface-hover'>
                       <td className='border-b border-r px-2.5 py-1.5 font-medium leading-snug'>
                         {f.label}
                       </td>

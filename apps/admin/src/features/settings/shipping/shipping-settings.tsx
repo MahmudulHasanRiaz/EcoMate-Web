@@ -319,7 +319,7 @@ export function ShippingSettings() {
               </div>
               <div className="border rounded-md mt-2 max-h-48 overflow-y-auto grid grid-cols-2 gap-1 p-2">
                 {filteredDistricts.map(d => (
-                  <label key={d.name} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-muted p-1 rounded">
+                  <label key={d.name} className="flex items-center gap-2 text-sm cursor-pointer hover:bg-surface-hover p-1 rounded">
                     <input type="checkbox" checked={zoneDistricts.includes(d.name)} onChange={() => toggleDistrict(d.name)} />
                     <span>{d.nameBn} ({d.name})</span>
                   </label>

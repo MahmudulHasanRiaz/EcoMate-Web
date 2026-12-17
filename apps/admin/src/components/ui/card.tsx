@@ -7,7 +7,7 @@ function Card({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot='card'
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-lg border bg-card py-4 text-card-foreground shadow-card',
+        'flex min-w-0 flex-col gap-2 rounded-lg border bg-card py-3 text-card-foreground shadow-card',
         className
       )}
       {...props}
@@ -20,7 +20,7 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot='card-header'
       className={cn(
-        '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1 px-4 has-data-[slot=card-action]:grid-cols-[minmax(0,1fr)_auto] sm:px-5 [.border-b]:pb-4',
+        '@container/card-header flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3.5 sm:px-4 [.border-b]:pb-3 [&>[data-slot=card-action]]:ms-auto',
         className
       )}
       {...props}
@@ -61,7 +61,7 @@ function CardDescription({
         : null
   if (!visible && text && text.length >= 20) {
     return (
-      <div data-slot='card-description' className={cn('-mt-0.5 flex h-5 items-center', className)} {...props}>
+      <div data-slot='card-description' className={cn('flex h-5 shrink-0 items-center', className)} {...props}>
         <PageInfo text={text} className='size-5 [&_svg]:size-3.5' />
         <span className='sr-only'>{text}</span>
       </div>
@@ -70,7 +70,7 @@ function CardDescription({
   return (
     <div
       data-slot='card-description'
-      className={cn('text-sm text-muted-foreground', className)}
+      className={cn('w-full text-sm text-muted-foreground', className)}
       {...props}
     >
       {children}
@@ -95,7 +95,7 @@ function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='card-content'
-      className={cn('min-w-0 px-4 sm:px-5', className)}
+      className={cn('min-w-0 px-3.5 sm:px-4', className)}
       {...props}
     />
   )
@@ -105,7 +105,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot='card-footer'
-      className={cn('flex flex-wrap items-center gap-2 px-4 sm:px-5 [.border-t]:pt-4', className)}
+      className={cn('flex flex-wrap items-center gap-2 px-3.5 sm:px-4 [.border-t]:pt-3', className)}
       {...props}
     />
   )

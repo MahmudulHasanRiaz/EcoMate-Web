@@ -502,7 +502,7 @@ function FooterItemPicker({
               </p>
             ) : (
               options.map((o) => (
-                <label key={o.id} className="flex items-center gap-2 text-sm p-1.5 rounded hover:bg-muted/40 cursor-pointer">
+                <label key={o.id} className="flex items-center gap-2 text-sm p-1.5 rounded hover:bg-surface-hover cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selected.has(o.id)}

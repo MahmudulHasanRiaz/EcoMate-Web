@@ -62,7 +62,7 @@ export function CreditBalanceCard({ customerId }: { customerId: string }) {
                   // so the order reference appears exactly once.
                   const kind = e.reason?.includes(':') ? e.reason.split(':')[0] : e.reason
                   return (
-                    <tr key={e.id} className='border-b border-border/40 last:border-0 hover:bg-muted/30'>
+                    <tr key={e.id} className='border-b border-border/40 last:border-0 hover:bg-surface-hover'>
                       <td className='px-3 py-2 text-muted-foreground whitespace-nowrap'>
                         {e.createdAt ? format(new Date(e.createdAt), 'MMM d, yyyy') : '—'}
                       </td>

@@ -533,7 +533,7 @@ function AssignChannelDialog({
                         disabled={here}
                         onClick={() => setSelected(option)}
                         className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs ${
-                          isSelected ? 'bg-primary/10 ring-1 ring-primary' : 'bg-muted/40 hover:bg-muted'
+                          isSelected ? 'bg-primary/10 ring-1 ring-primary' : 'bg-muted/40 hover:bg-surface-hover'
                         } ${here ? 'opacity-50' : ''}`}
                       >
                         <span className='min-w-0 truncate'>{option.name}</span>

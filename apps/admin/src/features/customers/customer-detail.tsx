@@ -435,7 +435,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
                   </TableHeader>
                   <TableBody>
                     {recentOrders!.map((order) => (
-                      <TableRow key={order.id} className='cursor-pointer hover:bg-muted/40' onClick={() => navigate({ to: `/op/orders/${order.id}` })}>
+                      <TableRow key={order.id} className='cursor-pointer hover:bg-surface-hover' onClick={() => navigate({ to: `/op/orders/${order.id}` })}>
                         <TableCell>
                           <span className='font-mono text-xs font-semibold text-primary whitespace-nowrap'>
                             {order.displayId || order.id.slice(0, 8)}

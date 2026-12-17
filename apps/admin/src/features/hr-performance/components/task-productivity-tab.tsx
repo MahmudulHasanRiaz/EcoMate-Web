@@ -217,7 +217,7 @@ export function TaskProductivityTab({
                 </TableRow>
               ) : (
                 rows.map((row) => (
-                  <TableRow key={row.employeeId} className='hover:bg-muted/30'>
+                  <TableRow key={row.employeeId} className='hover:bg-surface-hover'>
                     <TableCell>
                       <div className='flex items-center gap-3'>
                         <Avatar className='h-8 w-8 rounded-lg'>

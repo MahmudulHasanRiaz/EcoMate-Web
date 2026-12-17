@@ -110,7 +110,7 @@ export function HelpCenter() {
             <Link
               key={item.to}
               to={item.to as never}
-              className='rounded-[4px] border px-3 py-1.5 text-sm font-medium text-primary hover:bg-muted/60'
+              className='rounded-[4px] border px-3 py-1.5 text-sm font-medium text-primary hover:bg-surface-hover'
             >
               {item.label}
             </Link>

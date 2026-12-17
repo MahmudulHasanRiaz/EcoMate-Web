@@ -72,7 +72,7 @@ const GRID = 'grid grid-cols-[minmax(0,1.5fr)_minmax(34px,0.7fr)_minmax(58px,1.1
 
 function RefreshRow({ label, onRefresh, pending }: { label: string; onRefresh: () => void; pending: boolean }) {
   return (
-    <div className='flex items-center justify-between gap-2 rounded px-1.5 py-1 hover:bg-muted/60 transition-colors'>
+    <div className='flex items-center justify-between gap-2 rounded px-1.5 py-1 hover:bg-surface-hover transition-colors'>
       <span className='text-[11px] font-medium text-foreground'>{label}</span>
       <Button
         variant='outline'
@@ -204,7 +204,7 @@ export function CourierCustomerHistoryCard({
 
               return (
                 <Fragment key={key}>
-                <div className={`${GRID} py-1 px-1 -mx-1 rounded-md hover:bg-muted/30 transition-colors`}>
+                <div className={`${GRID} py-1 px-1 -mx-1 rounded-md hover:bg-surface-hover transition-colors`}>
                   <div className='flex min-w-0 items-center gap-2'>
                     <img
                       src={courierLogos[key]}
@@ -307,7 +307,7 @@ export function CourierCustomerHistoryCard({
                     <Button
                       variant='ghost'
                       size='sm'
-                      className='h-6 gap-1 px-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-md transition-colors'
+                      className='h-6 gap-1 px-1.5 text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-surface-hover rounded-md transition-colors'
                     >
                       <RefreshCw className={`h-3 w-3 ${refreshing ? 'animate-spin' : ''}`} /> Live
                     </Button>

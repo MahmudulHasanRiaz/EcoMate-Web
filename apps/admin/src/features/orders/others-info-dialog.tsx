@@ -130,7 +130,7 @@ export function OthersInfoDialog({
                     }}
                     className={cn(
                       'rounded-md px-2 py-1 text-left text-xs transition-colors',
-                      section === s.id ? 'bg-accent font-medium' : 'text-muted-foreground hover:bg-accent/50',
+                      section === s.id ? 'bg-accent font-medium' : 'text-muted-foreground hover:bg-surface-hover',
                     )}
                   >
                     {s.label}

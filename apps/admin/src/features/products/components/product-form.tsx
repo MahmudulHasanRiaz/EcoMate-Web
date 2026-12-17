@@ -1728,7 +1728,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                               type='button'
                               onClick={() => toggleAttr(attr.id)}
                               className={`w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-colors ${
-                                selectedAttrs.includes(attr.id) ? 'bg-primary/10 text-primary' : 'hover:bg-muted/30'
+                                selectedAttrs.includes(attr.id) ? 'bg-primary/10 text-primary' : 'hover:bg-surface-hover'
                               }`}
                             >
                               <span>{attr.name}</span>
@@ -2404,7 +2404,7 @@ function VariantRow({
   const variantImages = variant.images?.length ? variant.images : (variant.image ? [variant.image] : [])
 
   return (
-    <div className='p-3 flex items-center gap-3 text-sm hover:bg-muted/10 transition-colors'>
+    <div className='p-3 flex items-center gap-3 text-sm hover:bg-surface-hover transition-colors'>
       <div className='shrink-0 cursor-pointer' onClick={onImagePick}>
         {variantImages.length === 0 ? (
           <div className='h-12 w-12 rounded border bg-muted overflow-hidden flex items-center justify-center'>

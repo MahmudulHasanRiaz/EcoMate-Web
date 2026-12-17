@@ -1227,7 +1227,7 @@ export function Purchases() {
                         <TableCell className='w-8'>
                           <button
                             onClick={() => setExpandedId(isExpanded ? null : p.id)}
-                            className='p-0.5 hover:bg-muted rounded transition-colors'
+                            className='p-0.5 hover:bg-surface-hover rounded transition-colors'
                           >
                             <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                           </button>

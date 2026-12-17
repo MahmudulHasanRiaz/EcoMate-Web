@@ -124,7 +124,7 @@ export function StaffCombobox({
                     handleSelect(opt.id)
                   }}
                   className={cn(
-                    'w-full text-left rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground',
+                    'w-full text-left rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-surface-hover hover:text-accent-foreground',
                     value === opt.id && 'bg-accent text-accent-foreground font-medium'
                   )}
                 >
@@ -151,7 +151,7 @@ export function StaffCombobox({
                     handleSelect(opt.id)
                   }}
                   className={cn(
-                    'w-full text-left rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-accent hover:text-accent-foreground',
+                    'w-full text-left rounded-sm px-2 py-1.5 text-sm transition-colors hover:bg-surface-hover hover:text-accent-foreground',
                     value === opt.id && 'bg-accent text-accent-foreground'
                   )}
                 >

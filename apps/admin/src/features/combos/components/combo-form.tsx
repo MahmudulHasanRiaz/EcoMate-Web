@@ -387,7 +387,7 @@ export function ComboForm({ open, onOpenChange, currentRow, mode }: Props) {
                       ? Math.min(...p.variants.map((v: any) => parseFloat(String(v.price ?? 0))).filter((v: number) => v > 0), Infinity)
                       : parseFloat(String(p.salePrice ?? p.basePrice ?? 0))
                     return (
-                      <div key={p.id} className='flex items-center gap-3 p-2.5 hover:bg-muted cursor-pointer transition-colors' onClick={() => addItem(p)}>
+                      <div key={p.id} className='flex items-center gap-3 p-2.5 hover:bg-surface-hover cursor-pointer transition-colors' onClick={() => addItem(p)}>
                         {img
                           ? <SafeImage src={mediaUrl(img)} alt='' className='w-10 h-10 rounded border object-cover shrink-0' />
                           : <div className='w-10 h-10 rounded border bg-muted flex items-center justify-center shrink-0'><Gift className='h-4 w-4 text-muted-foreground' /></div>}
@@ -434,7 +434,7 @@ export function ComboForm({ open, onOpenChange, currentRow, mode }: Props) {
                   const selections = item.attrSelections || {}
 
                   return (
-                    <div key={index} className='p-3 space-y-2 hover:bg-muted/30 transition-colors'>
+                    <div key={index} className='p-3 space-y-2 hover:bg-surface-hover transition-colors'>
                       <div className='flex items-center gap-3'>
                         {img
                           ? <SafeImage src={mediaUrl(img)} alt='' className='w-12 h-12 rounded border object-cover shrink-0' />

@@ -350,7 +350,7 @@ export function Customers() {
                     <TableRow
                       key={row.id}
                       className={cn(
-                        'cursor-pointer transition-colors hover:bg-muted/50',
+                        'cursor-pointer transition-colors hover:bg-surface-hover',
                         expandedRowId === row.original.id && 'bg-muted/30'
                       )}
                       onClick={() =>

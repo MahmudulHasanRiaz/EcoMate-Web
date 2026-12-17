@@ -1110,7 +1110,7 @@ export default function ScannerPage() {
                   </kbd>
                   {input && (
                     <button
-                      className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+                      className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
                       title="Clear input (Esc)"
                       aria-label="Clear scan input"
                       onClick={() => { setInput(''); inputRef.current?.focus() }}
@@ -1463,7 +1463,7 @@ export default function ScannerPage() {
                     const meta = RESULT_META[h.status] ?? RESULT_META.error
                     const Icon = meta.icon
                     return (
-                      <div key={h.rid} className="flex items-start gap-2.5 rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5 transition-colors duration-200 hover:bg-muted/40">
+                      <div key={h.rid} className="flex items-start gap-2.5 rounded-xl border border-border/50 bg-muted/20 px-3 py-2.5 transition-colors duration-200 hover:bg-surface-hover">
                         <span className={`kpi-icon-badge kpi-accent-${meta.tone} shrink-0 mt-0.5`} aria-hidden>
                           <Icon className="h-3.5 w-3.5" />
                         </span>

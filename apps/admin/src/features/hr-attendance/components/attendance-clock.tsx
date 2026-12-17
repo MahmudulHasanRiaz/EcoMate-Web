@@ -156,7 +156,7 @@ function ClockBody() {
           className={cn(
             'group inline-flex h-8 shrink-0 items-center gap-1.5 sm:gap-2 rounded-md px-2 text-xs',
             'border border-transparent transition-all duration-150',
-            'hover:bg-accent/80 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+            'hover:bg-surface-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
           )}
         >
           <div className='flex items-center gap-1 text-[11px] font-medium tabular-nums text-muted-foreground group-hover:text-foreground transition-colors'>

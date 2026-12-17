@@ -83,7 +83,7 @@ export function ExceptionsPanel() {
         ) : (
           <ul className="divide-y rounded-xl border border-border/50">
             {rows.map((e: any) => (
-              <li key={e.id} className="flex flex-wrap items-start gap-3 p-3 text-sm transition-colors duration-150 hover:bg-muted/40">
+              <li key={e.id} className="flex flex-wrap items-start gap-3 p-3 text-sm transition-colors duration-150 hover:bg-surface-hover">
                 <ExceptionBadge severity={e.severity} status={e.status} />
                 <div className="min-w-0 flex-1">
                   <p>{e.message ?? e.ruleId}</p>

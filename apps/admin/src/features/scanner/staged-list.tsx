@@ -283,7 +283,7 @@ export function StagedList({
         data-staged-chevron
         aria-expanded={isExpanded}
         aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${r.primary}`}
-        className={`${HIT} flex shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer`}
+        className={`${HIT} flex shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer`}
         onClick={() => setExpandedKey(isExpanded ? null : r.key)}
       >
         {isExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
@@ -296,7 +296,7 @@ export function StagedList({
         role="listitem"
         data-staged-row={r.key}
         className={`border-b border-border/40 ${
-          r.needsAttention ? 'bg-amber-500/10' : 'bg-card hover:bg-muted/40'
+          r.needsAttention ? 'bg-amber-500/10' : 'bg-card hover:bg-surface-hover'
         } transition-colors duration-150`}
       >
         <div className="flex items-start gap-3 px-3 py-3">
@@ -333,7 +333,7 @@ export function StagedList({
                   <a
                     href={`tel:${r.phone}`}
                     aria-label={`Call ${r.customerName}`}
-                    className={`${HIT} flex items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40`}
+                    className={`${HIT} flex items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary/40`}
                   >
                     <Phone className="h-4 w-4" />
                   </a>
@@ -390,7 +390,7 @@ export function StagedList({
                 href={orderHref(r)}
                 target="_blank"
                 rel="noreferrer"
-                className={`${HIT} flex items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary/40`}
+                className={`${HIT} flex items-center justify-center rounded-xl border border-border/70 bg-card text-foreground transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-primary/40`}
                 title={openLabelFor(r)}
                 aria-label={`${openLabelFor(r)} in a new tab`}
               >
@@ -468,7 +468,7 @@ export function StagedList({
                           <button
                             type="button"
                             aria-label={`Remove one damaged unit for ${it.name}`}
-                            className={`${HIT} flex items-center justify-center rounded-lg border border-border/70 bg-card text-base font-semibold text-foreground transition-colors hover:bg-muted cursor-pointer`}
+                            className={`${HIT} flex items-center justify-center rounded-lg border border-border/70 bg-card text-base font-semibold text-foreground transition-colors hover:bg-surface-hover cursor-pointer`}
                             onClick={() => it.onDamagedChange?.(Math.max(0, (it.damagedQuantity ?? 0) - 1))}
                           >
                             −
@@ -485,7 +485,7 @@ export function StagedList({
                           <button
                             type="button"
                             aria-label={`Add one damaged unit for ${it.name}`}
-                            className={`${HIT} flex items-center justify-center rounded-lg border border-border/70 bg-card text-base font-semibold text-foreground transition-colors hover:bg-muted cursor-pointer`}
+                            className={`${HIT} flex items-center justify-center rounded-lg border border-border/70 bg-card text-base font-semibold text-foreground transition-colors hover:bg-surface-hover cursor-pointer`}
                             onClick={() => it.onDamagedChange?.(Math.min(it.receivedQuantity ?? 0, (it.damagedQuantity ?? 0) + 1))}
                           >
                             +

@@ -112,7 +112,7 @@ function EmployeePicker({
                   setOpen(false)
                   setQuery('')
                 }}
-                className='flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground'
+                className='flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-surface-hover hover:text-accent-foreground'
               >
                 <span className='truncate'>
                   {e.employeeId} · {e.betterAuthUser?.name || '—'}

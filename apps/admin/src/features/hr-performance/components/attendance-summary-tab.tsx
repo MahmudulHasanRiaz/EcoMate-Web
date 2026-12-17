@@ -119,7 +119,7 @@ export function AttendanceSummaryTab({
                 const dateStr = formatDhakaDate(r.date)
 
                 return (
-                  <TableRow key={r.id} className='hover:bg-muted/30'>
+                  <TableRow key={r.id} className='hover:bg-surface-hover'>
                     <TableCell>
                       <div className='flex items-center gap-3'>
                         <Avatar className='h-8 w-8 rounded-lg'>

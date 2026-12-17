@@ -204,7 +204,7 @@ export function CreateDispatchDialog({
                                   <button
                                     key={o.id}
                                     type='button'
-                                    className='flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-muted'
+                                    className='flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-hover'
                                     onClick={() => {
                                       setSelectedOrder(o)
                                       field.onChange(o.id)

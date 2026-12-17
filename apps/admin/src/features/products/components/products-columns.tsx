@@ -179,7 +179,7 @@ export function productsColumns(
       header: '',
       cell: ({ row }) => (
         <div className='flex gap-1 justify-end items-center'>
-          <Button variant='ghost' size='icon' className='h-8 w-8 rounded-lg hover:bg-muted/60 dark:hover:bg-muted/30' onClick={() => onEdit(row.original)} title='Edit product'>
+          <Button variant='ghost' size='icon' className='h-8 w-8 rounded-lg hover:bg-surface-hover dark:hover:bg-surface-hover' onClick={() => onEdit(row.original)} title='Edit product'>
             <Pencil className='h-3.5 w-3.5 text-muted-foreground hover:text-foreground' />
           </Button>
           {row.original.status === 'draft'
@@ -189,7 +189,7 @@ export function productsColumns(
               </Button>
             )
             : onDuplicate && (
-              <Button variant='ghost' size='icon' className='h-8 w-8 rounded-lg hover:bg-muted/60 dark:hover:bg-muted/30' onClick={() => onDuplicate(row.original)} title='Duplicate product'>
+              <Button variant='ghost' size='icon' className='h-8 w-8 rounded-lg hover:bg-surface-hover dark:hover:bg-surface-hover' onClick={() => onDuplicate(row.original)} title='Duplicate product'>
                 <Copy className='h-3.5 w-3.5 text-muted-foreground hover:text-foreground' />
               </Button>
             )}

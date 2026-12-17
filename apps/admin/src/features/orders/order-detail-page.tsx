@@ -1143,7 +1143,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                       </div>
                     </div>
                     {!editingItems ? (
-                      <Button variant='outline' size='sm' className='h-8 text-xs font-medium shadow-none hover:bg-accent' onClick={() => setEditingItems(true)}>
+                      <Button variant='outline' size='sm' className='h-8 text-xs font-medium shadow-none hover:bg-surface-hover' onClick={() => setEditingItems(true)}>
                         <Pencil className='h-3.5 w-3.5 mr-1.5' />
                         <span className='hidden sm:inline'>Edit Items</span>
                         <span className='sm:hidden'>Edit</span>
@@ -1167,7 +1167,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                   <div className='hidden md:block overflow-x-auto'>
                     <Table>
                       <TableHeader>
-                        <TableRow className='bg-muted/15 border-b border-border/40 hover:bg-muted/15'>
+                        <TableRow className='bg-muted/15 border-b border-border/40 hover:bg-surface-hover'>
                           <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground h-10 px-4 sm:px-6'>Product & SKU</TableHead>
                           <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground h-10 text-right w-28'>Unit Price</TableHead>
                           <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground h-10 text-right w-28'>Quantity</TableHead>
@@ -1182,7 +1182,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                             item.variant,
                           )
                           return (
-                            <TableRow key={item.id || index} className='hover:bg-muted/30 transition-colors'>
+                            <TableRow key={item.id || index} className='hover:bg-surface-hover transition-colors'>
                               <TableCell className='px-4 sm:px-6 py-3'>
                                 <div className='flex items-center gap-3.5'>
                                   {itemImages.hasImage ? (
@@ -1264,7 +1264,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                                     <Button
                                       variant='ghost'
                                       size='icon'
-                                      className='h-7 w-7 rounded-none rounded-l-md hover:bg-muted text-muted-foreground'
+                                      className='h-7 w-7 rounded-none rounded-l-md hover:bg-surface-hover text-muted-foreground'
                                       onClick={() => {
                                         const newItems = [...orderItems]
                                         newItems[index].quantity = Math.max(1, (newItems[index].quantity || 1) - 1)
@@ -1277,7 +1277,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                                     <Button
                                       variant='ghost'
                                       size='icon'
-                                      className='h-7 w-7 rounded-none rounded-r-md hover:bg-muted text-muted-foreground'
+                                      className='h-7 w-7 rounded-none rounded-r-md hover:bg-surface-hover text-muted-foreground'
                                       onClick={() => {
                                         const newItems = [...orderItems]
                                         newItems[index].quantity = (newItems[index].quantity || 1) + 1
@@ -1416,7 +1416,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                                   <Button
                                     variant='ghost'
                                     size='icon'
-                                    className='h-7 w-7 rounded-none rounded-l-md hover:bg-muted text-muted-foreground'
+                                    className='h-7 w-7 rounded-none rounded-l-md hover:bg-surface-hover text-muted-foreground'
                                     onClick={() => {
                                       const newItems = [...orderItems]
                                       newItems[index].quantity = Math.max(1, (newItems[index].quantity || 1) - 1)
@@ -1429,7 +1429,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                                   <Button
                                     variant='ghost'
                                     size='icon'
-                                    className='h-7 w-7 rounded-none rounded-r-md hover:bg-muted text-muted-foreground'
+                                    className='h-7 w-7 rounded-none rounded-r-md hover:bg-surface-hover text-muted-foreground'
                                     onClick={() => {
                                       const newItems = [...orderItems]
                                       newItems[index].quantity = (newItems[index].quantity || 1) + 1
@@ -1530,7 +1530,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                         <button
                           type='button'
                           onClick={() => setManualFormOpen(true)}
-                          className='mt-2 w-full px-3 py-2 border border-dashed rounded-lg flex items-center gap-2 text-sm font-medium text-primary hover:bg-muted/50 transition-colors'
+                          className='mt-2 w-full px-3 py-2 border border-dashed rounded-lg flex items-center gap-2 text-sm font-medium text-primary hover:bg-surface-hover transition-colors'
                         >
                           <Plus className='h-4 w-4' /> Add manual item
                         </button>
@@ -1650,7 +1650,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                         <Button
                           variant='outline'
                           size='sm'
-                          className='h-8 text-xs font-medium shadow-none hover:bg-accent'
+                          className='h-8 text-xs font-medium shadow-none hover:bg-surface-hover'
                           onClick={openPaymentEdit}
                           disabled={!paymentEditAllowed}
                           title={paymentEditAllowed ? undefined : 'Payment editing is disabled — record a correction entry instead'}
@@ -1783,7 +1783,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                             className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                               timelineFilter === f.key
                                 ? 'border-primary/40 bg-primary/10 text-primary'
-                                : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                                : 'border-border/60 bg-muted/30 text-muted-foreground hover:text-foreground hover:bg-surface-hover'
                             }`}
                           >
                             {f.label}
@@ -1991,7 +1991,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                       <div className='hidden md:block overflow-x-auto'>
                         <Table>
                           <TableHeader>
-                            <TableRow className='bg-muted/15 border-b border-border/40 hover:bg-muted/15'>
+                            <TableRow className='bg-muted/15 border-b border-border/40 hover:bg-surface-hover'>
                               <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground h-10 px-4 sm:px-6'>Courier</TableHead>
                               <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground h-10'>Consignment ID</TableHead>
                               <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground h-10'>Status</TableHead>
@@ -2004,7 +2004,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                               const statusConfig = DISPATCH_STATUSES.find(s => s.value === d.status)
                               const idLabels = getDispatchIdentifierLabels(d.courier)
                               return (
-                                <TableRow key={d.id} className='hover:bg-muted/30 transition-colors'>
+                                <TableRow key={d.id} className='hover:bg-surface-hover transition-colors'>
                                   <TableCell className='px-4 sm:px-6 font-semibold text-sm capitalize text-foreground'>
                                     {d.courier}
                                   </TableCell>
@@ -2190,7 +2190,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                         <p className='text-[10px] sm:text-xs text-muted-foreground mt-0.5'>Profile, address & lifetime metrics</p>
                       </div>
                     </div>
-                    <Button variant='outline' size='sm' className='h-7 sm:h-8 text-xs font-medium shadow-none hover:bg-accent' onClick={() => setShowCustomerSheet(true)}>
+                    <Button variant='outline' size='sm' className='h-7 sm:h-8 text-xs font-medium shadow-none hover:bg-surface-hover' onClick={() => setShowCustomerSheet(true)}>
                       <Pencil className='h-3 w-3 mr-1 sm:mr-1.5' /> Edit
                     </Button>
                   </div>
@@ -2535,7 +2535,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                   {customerSummary.recentOrders.map((o: any) => (
                     <div
                       key={o.id}
-                      className='flex items-center justify-between p-2.5 rounded-lg border border-border/50 bg-card hover:bg-muted/30 transition-colors gap-2'
+                      className='flex items-center justify-between p-2.5 rounded-lg border border-border/50 bg-card hover:bg-surface-hover transition-colors gap-2'
                     >
                       <div className='min-w-0 space-y-0.5'>
                         <div className='flex items-center gap-1.5'>
@@ -2662,7 +2662,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
               <p className='text-sm font-medium'>{selectedProductForVariants?.name}</p>
               <div className='space-y-2 max-h-60 overflow-y-auto'>
                 {selectedProductForVariants?.variants?.map((v: any) => (
-                  <div key={v.id} className='flex items-center justify-between p-2 border rounded-md hover:bg-muted cursor-pointer' onClick={() => {
+                  <div key={v.id} className='flex items-center justify-between p-2 border rounded-md hover:bg-surface-hover cursor-pointer' onClick={() => {
                     setOrderItems([...orderItems, {
                       productId: selectedProductForVariants.id,
                       variantId: v.id,

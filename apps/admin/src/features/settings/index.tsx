@@ -92,22 +92,14 @@ export function Settings() {
       </Header>
 
       <Main fixed>
-        <div className='space-y-0.5'>
-          <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>Settings</h1>
-          <p className='text-muted-foreground'>
-            {isMon
-              ? 'Configure system-level settings, storefront appearance, and third-party integrations.'
-              : 'Manage your account settings and preferences.'}
-          </p>
-        </div>
-        <Separator className='my-4 lg:my-6' />
-        <div className='flex flex-1 flex-col space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-y-0 lg:space-x-8 lg:overflow-hidden'>
-          <aside className='top-0 lg:sticky lg:w-64 lg:shrink-0 lg:flex lg:flex-col lg:overflow-hidden lg:self-start lg:max-h-[calc(100vh-10rem)]'>
-            <SidebarNav groups={navGroups} />
-          </aside>
-          <div className='flex w-full min-w-0 overflow-y-auto p-1 pr-4'>
-            <Outlet />
-          </div>
+        <h1 className='text-xl font-bold tracking-tight'>Settings</h1>
+        <Separator className='my-3' />
+        {/* Single-nav settings: the main sidebar is the only rail. Settings
+            sections are one compact horizontal bar (grouped, scrollable),
+            so the form gets the full content width on every screen. */}
+        <SidebarNav groups={navGroups} />
+        <div className='mt-3 flex w-full min-w-0 flex-1 overflow-y-auto'>
+          <Outlet />
         </div>
       </Main>
     </>

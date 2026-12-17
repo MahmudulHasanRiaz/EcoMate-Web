@@ -346,7 +346,7 @@ function InboxWorkspace() {
                   type="button"
                   onClick={() => openConversation(c)}
                   className={cn(
-                    'flex w-full flex-col gap-1 border-b px-3 py-2.5 text-left hover:bg-muted/60',
+                    'flex w-full flex-col gap-1 border-b px-3 py-2.5 text-left hover:bg-surface-hover',
                     c.id === selectedId && 'bg-muted',
                   )}
                 >
@@ -725,7 +725,7 @@ function Thread({
                         key={emoji}
                         type="button"
                         aria-label={`React with ${emoji}`}
-                        className="rounded px-1.5 py-0.5 text-base hover:bg-muted"
+                        className="rounded px-1.5 py-0.5 text-base hover:bg-surface-hover"
                         onClick={() => react.mutate({ messageId: m.id, emoji })}
                       >
                         {emoji}
@@ -734,7 +734,7 @@ function Thread({
                     <button
                       type="button"
                       aria-label="Close reactions"
-                      className="rounded px-1 text-muted-foreground hover:bg-muted"
+                      className="rounded px-1 text-muted-foreground hover:bg-surface-hover"
                       onClick={() => setReactingTo(null)}
                     >
                       <X className="h-4 w-4" />

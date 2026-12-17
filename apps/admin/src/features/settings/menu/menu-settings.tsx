@@ -638,7 +638,7 @@ function MenuItemRow({ item, onUpdate, onDelete, onChildrenChange, onExtractToRo
         <GripVertical className="h-4 w-4 text-muted-foreground shrink-0 cursor-grab" />
 
         {item.children.length > 0 ? (
-          <button type="button" onClick={() => setExpanded(!expanded)} className="p-0.5 hover:bg-muted rounded shrink-0">
+          <button type="button" onClick={() => setExpanded(!expanded)} className="p-0.5 hover:bg-surface-hover rounded shrink-0">
             {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           </button>
         ) : (

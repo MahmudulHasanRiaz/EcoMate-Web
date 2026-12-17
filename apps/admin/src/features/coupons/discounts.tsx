@@ -501,7 +501,7 @@ export function Discounts() {
                         const selected = form.productIds.includes(p.id)
                         const isVariable = p.type === 'variable' || (p.variants?.length ?? 0) > 0
                         return (
-                          <div key={p.id} className='w-full px-3 py-2.5 hover:bg-accent flex items-center gap-3'>
+                          <div key={p.id} className='w-full px-3 py-2.5 hover:bg-surface-hover flex items-center gap-3'>
                             {p.images && Array.isArray(p.images) && p.images[0] ? (
                               <SafeImage src={mediaUrl(p.images[0])} alt='' className='h-11 w-11 rounded-lg border object-cover shrink-0' thumbWidth={48} thumbHeight={48} />
                             ) : (

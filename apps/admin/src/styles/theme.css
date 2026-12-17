@@ -11,7 +11,10 @@
   --surface: #ffffff;
   --surface-raised: #f8fafe;
   --sunken: #eef1f8;
-  --border: #e3e7f0;
+  --surface-hover: #edf1fa;
+  --surface-active: #e2e9f8;
+  --border: #d9e0ee;
+  --border-strong: #c3cde2;
   --ink: #0f1630;
   --ink-muted: #5b6482;
 
@@ -26,8 +29,8 @@
      every menu/select/command list rendered surface-raised on surface-raised
      (white-on-white). Client brand accent (lib/brand-paint.ts) overrides
      these inline when a brand colour is configured. */
-  --accent: var(--primary-soft);
-  --accent-foreground: var(--primary-ink);
+  --accent: var(--surface-hover);
+  --accent-foreground: var(--ink);
   --ring: var(--primary);
 
   /* Raw shadcn-style aliases: var(--background) etc. are consumed directly
@@ -124,18 +127,26 @@
 }
 
 .dark {
-  --canvas: #070a1a;
-  --surface: #0d1226;
-  --surface-raised: #131a33;
-  --sunken: #0a0f22;
-  --border: #1f2747;
+  --canvas: #0b0f1e;
+  --surface: #12182c;
+  --surface-raised: #1a223c;
+  --sunken: #0e1426;
+  --surface-hover: #202a47;
+  --surface-active: #2a375c;
+  --border: #2a3557;
+  --border-strong: #3d4c78;
   --ink: #e8ecfa;
   /* Lightened from #8c96b8: muted text was too dim on dark surfaces. */
   --ink-muted: #aab4d4;
 
   --primary: #4f6bf2;
   --primary-foreground: #ffffff;
-  --primary-soft: #4f6bf226;
+  --primary-soft: #4f6bf245;
+  --accent: var(--surface-hover);
+  --accent-foreground: var(--ink);
+  --sidebar-accent: #4f6bf245;
+  --sidebar-accent-foreground: #c7d2fe;
+  --sidebar-border: var(--border);
   --primary-ink: #a5b4fc;
 
   /* Dark solids are a lighter step so icons/bars read on dark surfaces */
@@ -228,6 +239,9 @@
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+  --color-border-strong: var(--border-strong);
   --color-sunken: var(--sunken);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);

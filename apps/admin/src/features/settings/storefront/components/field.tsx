@@ -107,7 +107,7 @@ export function Field({ fieldKey, schema, value, onChange, disabled, placeholder
               </div>
             ) : (
               <button type='button' onClick={() => setPickerOpen(true)}
-                className='h-24 w-full max-w-xs rounded-lg border-2 border-dashed bg-muted/50 hover:bg-muted flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer'>
+                className='h-24 w-full max-w-xs rounded-lg border-2 border-dashed bg-muted/50 hover:bg-surface-hover flex flex-col items-center justify-center gap-1.5 transition-colors cursor-pointer'>
                 <ImageIcon className='h-6 w-6 text-muted-foreground' />
                 <span className='text-xs text-muted-foreground'>Pick image</span>
               </button>

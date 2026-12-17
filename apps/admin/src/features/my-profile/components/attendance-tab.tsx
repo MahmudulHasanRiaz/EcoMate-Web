@@ -197,7 +197,7 @@ export function AttendanceTab() {
 
           {/* 4-Stat Metric Cards */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-muted/40 transition-colors flex items-center gap-3">
+            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-surface-hover transition-colors flex items-center gap-3">
               <div className="size-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <LogIn className="size-4" />
               </div>
@@ -211,7 +211,7 @@ export function AttendanceTab() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-muted/40 transition-colors flex items-center gap-3">
+            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-surface-hover transition-colors flex items-center gap-3">
               <div className="size-9 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                 <LogOut className="size-4" />
               </div>
@@ -225,7 +225,7 @@ export function AttendanceTab() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-muted/40 transition-colors flex items-center gap-3">
+            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-surface-hover transition-colors flex items-center gap-3">
               <div className="size-9 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
                 <Timer className="size-4" />
               </div>
@@ -239,7 +239,7 @@ export function AttendanceTab() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-muted/40 transition-colors flex items-center gap-3">
+            <div className="p-3.5 rounded-xl border border-border/60 bg-muted/30 hover:bg-surface-hover transition-colors flex items-center gap-3">
               <div className="size-9 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
                 <Coffee className="size-4" />
               </div>

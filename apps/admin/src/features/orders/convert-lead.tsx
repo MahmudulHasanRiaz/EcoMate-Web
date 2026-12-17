@@ -471,7 +471,7 @@ export function ConvertLead({ id }: { id: string }) {
             <p className='text-sm font-medium'>{selectedProductForVariants?.name}</p>
             <div className='space-y-2 max-h-60 overflow-y-auto'>
               {selectedProductForVariants?.variants?.map((v: any) => (
-                <div key={v.id} className='flex items-center justify-between p-2 border rounded-md hover:bg-muted cursor-pointer' onClick={() => {
+                <div key={v.id} className='flex items-center justify-between p-2 border rounded-md hover:bg-surface-hover cursor-pointer' onClick={() => {
                   setOrderItems([...orderItems, { productId: selectedProductForVariants.id, variantId: v.id, product: { ...selectedProductForVariants, name: `${selectedProductForVariants.name} (${variantLabel(v)})` }, quantity: 1,                     price: v.salePrice ?? v.price ?? selectedProductForVariants.salePrice ?? selectedProductForVariants.basePrice ?? 0  }])
                   setSelectedProductForVariants(null)
                   setProductSearchQuery('')

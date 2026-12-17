@@ -185,7 +185,7 @@ export function TagInput({
                       setQuery('')
                       inputRef.current?.focus()
                     }}
-                    className='w-full text-left rounded-sm px-2 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground'
+                    className='w-full text-left rounded-sm px-2 py-2 text-sm transition-colors hover:bg-surface-hover hover:text-accent-foreground'
                   >
                     <span className='flex items-center gap-2'>
                       <Check
@@ -205,7 +205,7 @@ export function TagInput({
                   <button
                     type='button'
                     onClick={createAndAdd}
-                    className='w-full text-left rounded-sm px-2 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground border-t border-border mt-1 pt-2'
+                    className='w-full text-left rounded-sm px-2 py-2 text-sm transition-colors hover:bg-surface-hover hover:text-accent-foreground border-t border-border mt-1 pt-2'
                   >
                     <span className='flex items-center gap-2 text-primary font-medium'>
                       <Plus className='h-4 w-4' />

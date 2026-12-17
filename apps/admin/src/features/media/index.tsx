@@ -814,7 +814,7 @@ export function Media() {
                       ) : (
                         <div className='space-y-1'>
                           {attachDetails.map((att, i) => (
-                            <div key={i} className='flex items-center gap-2 text-sm py-1 px-2 rounded hover:bg-muted/50'>
+                            <div key={i} className='flex items-center gap-2 text-sm py-1 px-2 rounded hover:bg-surface-hover'>
                               <Badge variant='outline' className='text-xs capitalize shrink-0'>{att.entityType}</Badge>
                               <span className='flex-1 truncate'>{att.entityName}</span>
                               {att.entityType === 'product' && (

@@ -690,7 +690,7 @@ function WebhookDiagnosticsSection({ courier }: { courier: string }) {
   return (
     <div className='border rounded-md'>
       <button
-        className='w-full flex items-center justify-between p-2 text-[10px] text-muted-foreground hover:bg-muted/30'
+        className='w-full flex items-center justify-between p-2 text-[10px] text-muted-foreground hover:bg-surface-hover'
         onClick={() => setExpanded(!expanded)}
       >
         <span className='flex items-center gap-1 font-medium'>
@@ -746,7 +746,7 @@ function WebhookDiagnosticsSection({ courier }: { courier: string }) {
                   {attempts.map((a: any) => {
                     const badge = outcomeBadge(a.outcome)
                     return (
-                      <tr key={a.id} className='border-b last:border-0 hover:bg-muted/20'>
+                      <tr key={a.id} className='border-b last:border-0 hover:bg-surface-hover'>
                         <td className='py-1 px-1 whitespace-nowrap'>{new Date(a.receivedAt).toLocaleTimeString()}</td>
                         <td className='py-1 px-1'>
                           <Badge variant={badge.variant} className='text-[9px] px-1 py-0'>{badge.label}</Badge>

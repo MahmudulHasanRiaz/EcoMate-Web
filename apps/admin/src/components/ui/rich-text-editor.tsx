@@ -26,7 +26,7 @@ const MenuButton = ({ onClick, active, children, title }: { onClick: () => void;
     onClick={onClick}
     title={title}
     className={cn(
-      'h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors',
+      'h-8 w-8 flex items-center justify-center rounded-md text-muted-foreground hover:bg-surface-hover hover:text-accent-foreground transition-colors',
       active && 'bg-accent text-accent-foreground'
     )}
   >

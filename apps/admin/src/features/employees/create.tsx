@@ -366,7 +366,7 @@ export default function CreateEmployeePage() {
                       key={user.id}
                       className={
                         selectable
-                          ? 'flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:bg-muted/50'
+                          ? 'flex items-center justify-between p-3 border rounded-lg cursor-pointer hover:bg-surface-hover'
                           : 'flex items-center justify-between p-3 border rounded-lg opacity-60 cursor-not-allowed'
                       }
                       onClick={() => {

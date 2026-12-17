@@ -49,7 +49,7 @@ function MetricsTable({ dispatches, acceptanceLabel }: { dispatches: DispatchRow
         </thead>
         <tbody>
           {dispatches.map((d) => (
-            <tr key={`${d.provider}-${d.destinationId}`} className='hover:bg-accent/40'>
+            <tr key={`${d.provider}-${d.destinationId}`} className='hover:bg-surface-hover'>
               <td className='whitespace-nowrap border-b px-2.5 py-1.5 font-medium'>
                 {d.provider}
                 {d.pixelId ? <span className='ml-1 font-mono text-[10px] text-muted-foreground'>{d.pixelId}</span> : null}
@@ -185,7 +185,7 @@ function CoverageTable({ event }: { event: PurchaseEventView }) {
           </thead>
           <tbody>
             {event.coverage.map((c) => (
-              <tr key={c.field} className='hover:bg-accent/40'>
+              <tr key={c.field} className='hover:bg-surface-hover'>
                 <td className='whitespace-nowrap border-b px-2.5 py-1 font-mono text-[11px]'>{c.field}</td>
                 <td className='border-b px-2.5 py-1 font-mono text-[11px]'>
                   {c.value == null ? <span className='text-muted-foreground'>—</span> : String(c.value).slice(0, 120)}

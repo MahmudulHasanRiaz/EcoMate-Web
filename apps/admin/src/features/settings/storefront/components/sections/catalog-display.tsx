@@ -174,7 +174,7 @@ export function CatalogDisplaySection({ hook }: Props) {
           {PRESET_OPTIONS.map((opt) => (
             <label
               key={opt.value}
-              className='flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/30 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5'
+              className='flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-surface-hover transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5'
             >
               <RadioGroupItem value={opt.value} id={`preset-${opt.value}`} className='mt-0.5' />
               <div className='flex-1'>
@@ -185,7 +185,7 @@ export function CatalogDisplaySection({ hook }: Props) {
               </div>
             </label>
           ))}
-          <label className='flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/30 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5'>
+          <label className='flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-surface-hover transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5'>
             <RadioGroupItem value='custom' id='preset-custom' className='mt-0.5' />
             <div className='flex-1 space-y-2'>
               <Label htmlFor='preset-custom' className='text-sm font-semibold cursor-pointer'>
@@ -255,7 +255,7 @@ export function CatalogDisplaySection({ hook }: Props) {
           {SCOPE_OPTIONS.map((opt) => (
             <label
               key={opt.value}
-              className='flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-muted/30 transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5'
+              className='flex items-start gap-3 rounded-lg border p-3 cursor-pointer hover:bg-surface-hover transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5'
             >
               <RadioGroupItem value={opt.value} id={`scope-${opt.value}`} className='mt-0.5' />
               <div className='flex-1'>

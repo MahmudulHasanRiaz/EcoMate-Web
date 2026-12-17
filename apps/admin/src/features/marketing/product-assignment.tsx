@@ -189,7 +189,7 @@ function ProductPicker({
               type="button"
               disabled={saving}
               onClick={() => onPick(p.id)}
-              className="flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left hover:bg-muted/50 disabled:opacity-60"
+              className="flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left hover:bg-surface-hover disabled:opacity-60"
             >
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{p.name}</span>
@@ -305,7 +305,7 @@ export function DateRangeFilter({
             className={`px-2.5 py-1.5 text-xs ${
               activePreset?.days === p.days
                 ? 'bg-primary text-primary-foreground'
-                : 'bg-background text-muted-foreground hover:bg-muted/50'
+                : 'bg-background text-muted-foreground hover:bg-surface-hover'
             }`}
           >
             {p.label}

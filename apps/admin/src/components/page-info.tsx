@@ -26,7 +26,7 @@ export function PageInfo({
           type='button'
           aria-label={`More information: ${text}`}
           className={cn(
-            'inline-grid size-6 shrink-0 place-items-center rounded-[4px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+            'inline-grid size-6 shrink-0 place-items-center rounded-[4px] text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring',
             className,
           )}
         >

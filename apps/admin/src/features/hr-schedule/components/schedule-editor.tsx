@@ -56,7 +56,7 @@ export function ScheduleEditor({ employeeId, initialDays, initialNote }: Schedul
                 'h-9 w-11 rounded-md border text-sm font-medium transition-colors',
                 days.includes(day)
                   ? 'border-amber-400 bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200'
-                  : 'border-input bg-transparent text-muted-foreground hover:bg-muted'
+                  : 'border-input bg-transparent text-muted-foreground hover:bg-surface-hover'
               )}
             >
               {label}

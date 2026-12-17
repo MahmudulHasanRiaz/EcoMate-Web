@@ -247,7 +247,7 @@ export function CmsPagesSettings() {
                                 href={`/${p.slug}`}
                                 target='_blank'
                                 rel='noreferrer'
-                                className='inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted'
+                                className='inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-hover'
                                 title='View page'
                               >
                                 <ExternalLink className='h-3.5 w-3.5' />
@@ -321,7 +321,7 @@ export function CmsPagesSettings() {
                               href={`/pages/${p.slug}`}
                               target='_blank'
                               rel='noreferrer'
-                              className='inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted'
+                              className='inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-surface-hover'
                               title='View page'
                             >
                               <ExternalLink className='h-3.5 w-3.5' />

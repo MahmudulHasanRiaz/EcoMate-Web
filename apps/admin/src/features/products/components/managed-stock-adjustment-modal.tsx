@@ -271,7 +271,7 @@ export function ManagedStockAdjustmentModal({ open, onOpenChange, initialProduct
                 {searchResults.length > 0 && (
                   <div className='absolute z-10 mt-1 w-full bg-popover border rounded-lg shadow-md max-h-56 overflow-auto'>
                     {searchResults.map((p: any) => (
-                      <button key={p.id} type='button' className='w-full text-left px-3 py-2.5 text-sm hover:bg-muted flex items-center gap-3 border-b last:border-0'
+                      <button key={p.id} type='button' className='w-full text-left px-3 py-2.5 text-sm hover:bg-surface-hover flex items-center gap-3 border-b last:border-0'
                         onClick={() => { setProductId(p.id); setProductName(p.name); setProductType(p.type); setProductImage(p.images?.[0] || p.image || ''); setProductSearch(''); setSearchResults([]) }}>
                         <div className='w-9 h-9 rounded border bg-muted overflow-hidden flex items-center justify-center flex-shrink-0'>
                           {p.images?.[0] || p.image ? (
@@ -315,7 +315,7 @@ export function ManagedStockAdjustmentModal({ open, onOpenChange, initialProduct
                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border text-left text-sm transition-all ${
                           isSelected
                             ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                            : 'border-border hover:border-muted-foreground/30 hover:bg-muted/30'
+                            : 'border-border hover:border-muted-foreground/30 hover:bg-surface-hover'
                         }`}
                       >
                         <div className='w-9 h-9 rounded border bg-white overflow-hidden flex items-center justify-center flex-shrink-0'>
@@ -398,7 +398,7 @@ export function ManagedStockAdjustmentModal({ open, onOpenChange, initialProduct
                 <button
                   key={preset}
                   type='button'
-                  className={`text-xs px-2 py-1 rounded-md border transition-colors ${reason === preset ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-muted'}`}
+                  className={`text-xs px-2 py-1 rounded-md border transition-colors ${reason === preset ? 'bg-primary text-primary-foreground border-primary' : 'bg-background hover:bg-surface-hover'}`}
                   onClick={() => setReason(reason === preset ? '' : preset)}
                 >
                   {preset}

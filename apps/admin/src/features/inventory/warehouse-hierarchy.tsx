@@ -182,7 +182,7 @@ export function WarehouseHierarchy() {
                   {zones.map(zone => (
                     <div
                       key={zone.id}
-                      className={`flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-muted/50 transition-colors ${selectedZoneId === zone.id ? 'bg-primary/5 font-medium' : ''}`}
+                      className={`flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-surface-hover transition-colors ${selectedZoneId === zone.id ? 'bg-primary/5 font-medium' : ''}`}
                       onClick={() => handleSelectZone(zone.id)}
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -230,7 +230,7 @@ export function WarehouseHierarchy() {
                   {selectedZone.racks.map(rack => (
                     <div
                       key={rack.id}
-                      className={`flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-muted/50 transition-colors ${selectedRackId === rack.id ? 'bg-primary/5 font-medium' : ''}`}
+                      className={`flex items-center justify-between px-4 py-2.5 cursor-pointer hover:bg-surface-hover transition-colors ${selectedRackId === rack.id ? 'bg-primary/5 font-medium' : ''}`}
                       onClick={() => handleSelectRack(rack.id)}
                     >
                       <div className="flex items-center gap-2 min-w-0">

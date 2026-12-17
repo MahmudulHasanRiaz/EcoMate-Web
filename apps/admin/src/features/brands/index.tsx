@@ -56,7 +56,7 @@ export function Brands() {
 
   const renderBrand = (brand: BrandResponse) => (
     <div key={brand.id}>
-      <div className={`flex items-center gap-3 py-2.5 px-3 rounded-md hover:bg-muted/50 group`}>
+      <div className={`flex items-center gap-3 py-2.5 px-3 rounded-md hover:bg-surface-hover group`}>
         {brand.logo ? (
           <SafeImage src={mediaUrl(brand.logo)} alt='' className='h-8 w-8 rounded object-cover border shrink-0 bg-white' thumbWidth={40} thumbHeight={40} />
         ) : (

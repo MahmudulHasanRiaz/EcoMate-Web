@@ -558,7 +558,7 @@ export function SourceSheet({
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
               aria-label="Clear search"
             >
               <X className="size-3.5" />
@@ -652,7 +652,7 @@ export function SourceSheet({
                       setDragHeader(null)
                       setDropTarget(null)
                     }}
-                    className={`flex min-h-9 cursor-grab items-center gap-2 rounded-md px-2 py-1 text-xs transition-colors hover:bg-muted ${
+                    className={`flex min-h-9 cursor-grab items-center gap-2 rounded-md px-2 py-1 text-xs transition-colors hover:bg-surface-hover ${
                       dropTarget === h && dragHeader && dragHeader !== h ? 'ring-1 ring-primary/60' : ''
                     } ${dragHeader === h ? 'opacity-50' : ''}`}
                   >
@@ -869,12 +869,12 @@ export function SourceSheet({
                         if (el) rowRefs.current.set(r.rowNumber, el)
                         else rowRefs.current.delete(r.rowNumber)
                       }}
-                      className={`group transition-colors duration-150 hover:bg-muted/50 ${
+                      className={`group transition-colors duration-150 hover:bg-surface-hover ${
                         highlighted ? 'outline outline-1 -outline-offset-1 outline-warning' : ''
                       }`}
                     >
                       <td
-                        className={`sticky left-0 z-10 border-b px-2 py-0 bg-background group-hover:bg-muted ${
+                        className={`sticky left-0 z-10 border-b px-2 py-0 bg-background group-hover:bg-surface-hover ${
                           r.reviewState === 'red'
                             ? 'border-l-2 border-l-danger'
                             : r.reviewState === 'yellow'
@@ -900,7 +900,7 @@ export function SourceSheet({
                             ) : null}
                         </span>
                       </td>
-                      <td className="sticky left-14 z-10 border-b px-2 py-0 bg-background group-hover:bg-muted">
+                      <td className="sticky left-14 z-10 border-b px-2 py-0 bg-background group-hover:bg-surface-hover">
                         <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                           {r.rowClass}
                         </span>
@@ -922,8 +922,8 @@ export function SourceSheet({
                             key={h}
                             onClick={() => inspect(r, h)}
                             onDoubleClick={() => inspect(r, h, true)}
-                            className={`cursor-pointer border-b border-l px-2 py-0 transition-colors duration-150 hover:bg-accent/60 ${
-                              i === 0 ? 'sticky left-36 z-10 bg-background group-hover:bg-muted' : ''
+                            className={`cursor-pointer border-b border-l px-2 py-0 transition-colors duration-150 hover:bg-surface-hover ${
+                              i === 0 ? 'sticky left-36 z-10 bg-background group-hover:bg-surface-hover' : ''
                             } ${
                               issue
                                 ? issue.severity === 'red'
@@ -1019,7 +1019,7 @@ export function SourceSheet({
               <button
                 type="button"
                 onClick={() => setIssuePop(null)}
-                className="shrink-0 rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+                className="shrink-0 rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
                 aria-label="Close issue"
               >
                 <X className="size-3.5" />

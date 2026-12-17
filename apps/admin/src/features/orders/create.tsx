@@ -1295,7 +1295,7 @@ export function OrderFormPage({ mode = 'create', orderId }: OrderFormPageProps) 
                           <button
                             key={c.id}
                             type='button'
-                            className='w-full text-left px-3.5 py-2.5 text-sm hover:bg-muted/70 flex items-center gap-2 transition-colors'
+                            className='w-full text-left px-3.5 py-2.5 text-sm hover:bg-surface-hover flex items-center gap-2 transition-colors'
                             onClick={() => selectCustomer(c)}
                           >
                             <div className='min-w-0 flex-1'>
@@ -1651,7 +1651,7 @@ export function OrderFormPage({ mode = 'create', orderId }: OrderFormPageProps) 
                           return (
                             <div
                               key={p.id}
-                              className='w-full p-2.5 sm:p-3 hover:bg-muted/60 transition-colors flex items-center gap-3 cursor-pointer'
+                              className='w-full p-2.5 sm:p-3 hover:bg-surface-hover transition-colors flex items-center gap-3 cursor-pointer'
                               onClick={() => {
                                 if (isVariable) {
                                   setSelectedProductForVariants(p)
@@ -1703,7 +1703,7 @@ export function OrderFormPage({ mode = 'create', orderId }: OrderFormPageProps) 
                         <button
                           type='button'
                           onClick={() => setManualMode(true)}
-                          className='w-full px-3.5 py-2.5 border-t flex items-center gap-2 text-sm font-medium text-primary hover:bg-muted/60 transition-colors'
+                          className='w-full px-3.5 py-2.5 border-t flex items-center gap-2 text-sm font-medium text-primary hover:bg-surface-hover transition-colors'
                         >
                           <Plus className='h-4 w-4' /> Add manual item
                         </button>
@@ -1738,7 +1738,7 @@ export function OrderFormPage({ mode = 'create', orderId }: OrderFormPageProps) 
                         </TableHeader>
                         <TableBody>
                           {cartItems.map((item, index) => (
-                            <TableRow key={`${item.productId}-${item.variantId || ''}-${index}`} className='hover:bg-muted/30 transition-colors'>
+                            <TableRow key={`${item.productId}-${item.variantId || ''}-${index}`} className='hover:bg-surface-hover transition-colors'>
                               <TableCell className='px-4 py-3'>
                                 <div className='flex items-center gap-2.5'>
                                   {item.product.images && Array.isArray(item.product.images) && item.product.images[0] ? (
@@ -2479,7 +2479,7 @@ export function OrderFormPage({ mode = 'create', orderId }: OrderFormPageProps) 
               return (
                 <div
                   key={v.id}
-                  className='flex items-center justify-between p-2.5 sm:p-3 border rounded-lg hover:bg-muted/70 active:bg-muted transition-colors cursor-pointer gap-2.5 min-h-[52px]'
+                  className='flex items-center justify-between p-2.5 sm:p-3 border rounded-lg hover:bg-surface-hover active:bg-muted transition-colors cursor-pointer gap-2.5 min-h-[52px]'
                   onClick={() => {
                     addToCart(selectedProductForVariants, v)
                     setSelectedProductForVariants(null)

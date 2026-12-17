@@ -349,7 +349,7 @@ export function HelpPage() {
               <Link
                 key={page.to}
                 to={page.to}
-                className='flex items-start gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-muted/50'
+                className='flex items-start gap-3 rounded-lg border bg-card p-3 transition-colors hover:bg-surface-hover'
               >
                 <page.icon className='mt-0.5 h-4 w-4 shrink-0 text-muted-foreground' />
                 <div className='min-w-0'>

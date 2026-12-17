@@ -86,7 +86,7 @@ export function UserBadge({ email, userId, user: propUser, fallbackLabel, showEm
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex items-center gap-1.5 rounded-md transition-colors hover:bg-muted/50 px-1 -mx-1 ${className}`}
+        className={`inline-flex items-center gap-1.5 rounded-md transition-colors hover:bg-surface-hover px-1 -mx-1 ${className}`}
       >
         <Avatar className={sizeClass}>
           <AvatarFallback className="text-[10px] font-medium">{initials}</AvatarFallback>

@@ -194,7 +194,7 @@ export function AssigneeCell({ assignee }: { assignee: { id: string; firstName?:
   const shown = user ?? null
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} title={name} className='flex items-center gap-1.5 rounded-md px-1 -mx-1 transition-colors hover:bg-muted/50 cursor-pointer'>
+      <button type="button" onClick={() => setOpen(true)} title={name} className='flex items-center gap-1.5 rounded-md px-1 -mx-1 transition-colors hover:bg-surface-hover cursor-pointer'>
         <div className='h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-[11px] font-semibold text-primary shrink-0'>
           {assignee.firstName?.[0]}{assignee.lastName?.[0]}
         </div>
@@ -484,7 +484,7 @@ function OrdersStatusFilterBar({
         className={`tabular-nums text-[11px] px-1.5 py-0.5 min-w-[20px] text-center rounded-full font-bold transition-colors ${
           active
             ? 'bg-background/80 shadow-2xs border border-border/40'
-            : 'bg-muted/80 text-muted-foreground/90 group-hover:bg-muted group-hover:text-foreground'
+            : 'bg-muted/80 text-muted-foreground/90 group-hover:bg-surface-hover group-hover:text-foreground'
         }`}
         style={active ? { color } : undefined}
       >
@@ -1121,7 +1121,7 @@ export function Orders() {
                         // 1000-row pages stay smooth: off-screen rows skip
                         // rendering but keep their scroll size.
                         className={`group cursor-pointer transition-colors border-b border-border/50 dark:border-border/40 [content-visibility:auto] [contain-intrinsic-size:auto_72px] ${
-                          isSelected ? 'bg-primary/8 dark:bg-primary/15 hover:bg-primary/12 dark:hover:bg-primary/20' : 'hover:bg-muted/40 dark:hover:bg-muted/20 even:bg-muted/[0.02] dark:even:bg-muted/[0.03]'
+                          isSelected ? 'bg-primary/8 dark:bg-primary/15 hover:bg-primary/12 dark:hover:bg-primary/20' : 'hover:bg-surface-hover dark:hover:bg-surface-hover even:bg-muted/[0.02] dark:even:bg-muted/[0.03]'
                         }`}
                         onClick={() => toggleExpand(o.id)}
                         style={{ borderLeftWidth: 3, borderLeftColor: accentColor }}
@@ -1370,7 +1370,7 @@ export function Orders() {
                         </TableCell>
                       </TableRow>,
                       isExpanded && (
-                        <TableRow key={`${o.id}-detail`} className='bg-muted/10 dark:bg-muted/5 hover:bg-muted/10 dark:hover:bg-muted/5 border-b border-border/50 dark:border-border/40'>
+                        <TableRow key={`${o.id}-detail`} className='bg-muted/10 dark:bg-muted/5 hover:bg-surface-hover dark:hover:bg-surface-hover border-b border-border/50 dark:border-border/40'>
                           <TableCell colSpan={10} className='p-0 border-0'>
                             <div className='overflow-hidden bg-muted/20 dark:bg-muted/10' style={{ borderTop: `2px solid ${accentColor}` }}>
                               <div className='px-6 py-4.5 grid grid-cols-1 lg:grid-cols-5 gap-4.5'>

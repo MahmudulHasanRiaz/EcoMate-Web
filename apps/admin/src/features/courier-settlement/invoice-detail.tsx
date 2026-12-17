@@ -504,7 +504,7 @@ function ActivityTab({ invoiceId }: { invoiceId: string }) {
   return (
     <ol className="space-y-2">
       {data.map((a) => (
-        <li key={a.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-border/50 bg-muted/20 p-3 transition-colors duration-200 hover:bg-muted/40">
+        <li key={a.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-border/50 bg-muted/20 p-3 transition-colors duration-200 hover:bg-surface-hover">
           <span className="font-mono text-xs text-muted-foreground shrink-0">
             {new Date(a.timestamp).toLocaleString()}
           </span>
