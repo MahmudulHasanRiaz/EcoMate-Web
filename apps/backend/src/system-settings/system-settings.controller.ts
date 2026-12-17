@@ -1079,6 +1079,21 @@ export class SystemSettingsController {
     // staff verification queue). Employees with admin_settings must not flip
     // them — admin-only, mirroring the SMTP precedent below. Other keys keep
     // the existing employee-inclusive authz.
+    // Default variant selection is a store-wide storefront behaviour:
+    // admin-only (never a per-customer preference), mirroring payments.*.
+    if (key === 'default_variant_selected') {
+      const role = user?.role;
+      if (role !== 'superadmin' && role !== 'admin') {
+        throw new ForbiddenException(
+          'Only admins may change the default variant selection setting',
+        );
+      }
+      if (body.value !== 'true' && body.value !== 'false') {
+        throw new BadRequestException(
+          'default_variant_selected must be true or false',
+        );
+      }
+    }
     if (key.startsWith('payments.')) {
       const role = user?.role;
       if (role !== 'superadmin' && role !== 'admin') {

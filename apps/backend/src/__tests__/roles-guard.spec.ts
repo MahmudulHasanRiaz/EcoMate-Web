@@ -79,10 +79,11 @@ describe('UsersController permission guards (preset supremacy 2026-10-24)', () =
     expect(getPermissions(UsersController, 'findOne')).toEqual(['view_users']);
   });
 
-  // Settings endpoints are user-scoped, NOT role-restricted:
-  it('GET /users/settings has NO @Roles() (owner-scoped)', () => {
-    const roles = getRoles(UsersController, 'getSettings');
-    expect(roles).toBeUndefined();
+  // No per-customer settings endpoints: store-wide storefront behaviour
+  // (e.g. default variant selection) is admin-only system settings.
+  it('has NO /users/settings handlers', () => {
+    expect((UsersController.prototype as any).getSettings).toBeUndefined();
+    expect((UsersController.prototype as any).updateSettings).toBeUndefined();
   });
 });
 

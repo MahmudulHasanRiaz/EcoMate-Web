@@ -455,6 +455,36 @@ describe('ProductDetailClient — PDP redesign matrix', () => {
       </StorefrontConfigProvider>,
     );
 
+  it('store-wide auto-select ON: guest gets first variant selected, no per-customer settings fetch', async () => {
+    localStorage.removeItem('token');
+    renderWith(variantProduct, { defaultVariantSelected: true });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '44' }).className).toContain('bg-brand-blue'),
+    );
+    expect(
+      apiClientGetMock.mock.calls.filter(([u]) => String(u).includes('/users/settings')),
+    ).toHaveLength(0);
+  });
+
+  it('store-wide auto-select ON: signed-in customer gets same first variant (no override)', async () => {
+    localStorage.setItem('token', 'customer-token');
+    renderWith(variantProduct, { defaultVariantSelected: true });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '44' }).className).toContain('bg-brand-blue'),
+    );
+    expect(
+      apiClientGetMock.mock.calls.filter(([u]) => String(u).includes('/users/settings')),
+    ).toHaveLength(0);
+  });
+
+  it('store-wide auto-select OFF: nobody gets a variant pre-selected', async () => {
+    localStorage.setItem('token', 'customer-token');
+    renderWith(variantProduct, { defaultVariantSelected: false });
+    await waitFor(() => expect(screen.getByTestId('buy-box')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: '44' }).className).not.toContain('bg-brand-blue');
+    expect(screen.getByRole('button', { name: '46' }).className).not.toContain('bg-brand-blue');
+  });
+
   it('size missing → inline hint + toast, no navigation', () => {
     renderWith(variantProduct, { defaultVariantSelected: false });
     fireEvent.click(within(screen.getByTestId('buy-box')).getByRole('button', { name: /ORDER NOW/i }));

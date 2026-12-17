@@ -272,23 +272,20 @@ export default function ProductDetailClient({ product, defaultColor, initialRela
       setSettingsLoaded(true);
       return;
     }
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setSelectedVariant(activeVariants[0]);
-      setSettingsLoaded(true);
-      return;
-    }
-    import('@/lib/api/settings').then(({ getSettings }) => {
-      getSettings().then(s => {
-        if (s.autoVariantSelect !== false) {
-          setSelectedVariant(activeVariants[0]);
-        }
-        setSettingsLoaded(true);
-      }).catch(() => {
-        setSelectedVariant(activeVariants[0]);
-        setSettingsLoaded(true);
-      });
-    });
+    // Store-wide admin setting only (Settings -> Storefront -> Catalog
+    // Display): applies identically to guests and signed-in customers.
+    // No per-customer override exists.
+    const first = activeVariants[0];
+    setSelectedVariant(first);
+    setSelectedAttrs(
+      Object.fromEntries(
+        (first.attributeValues ?? []).map((av) => [
+          av.attributeValue.attribute.name,
+          av.attributeValue.value,
+        ]),
+      ),
+    );
+    setSettingsLoaded(true);
   }, []);
 
   const allAttrNames = useMemo(() => {

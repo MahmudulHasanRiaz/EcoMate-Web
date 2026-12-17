@@ -9,7 +9,6 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { normalizePhone } from '../common/utils/phone-utils';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
@@ -537,25 +536,5 @@ export class UsersService {
       updated,
       skipped,
     };
-  }
-
-  async getSettings(userId: string) {
-    let settings = await this.prisma.userSettings.findUnique({
-      where: { userId },
-    });
-    if (!settings) {
-      settings = await this.prisma.userSettings.create({
-        data: { userId },
-      });
-    }
-    return settings;
-  }
-
-  async updateSettings(userId: string, dto: UpdateSettingsDto) {
-    return this.prisma.userSettings.upsert({
-      where: { userId },
-      create: { userId, ...dto },
-      update: dto,
-    });
   }
 }
