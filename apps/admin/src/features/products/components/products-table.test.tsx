@@ -8,6 +8,7 @@ import { type ProductResponse } from '../api'
 vi.mock('../api', () => ({}))
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children, ...rest }: { children?: React.ReactNode }) => <a href='#' {...rest}>{children}</a>,
 }))
 

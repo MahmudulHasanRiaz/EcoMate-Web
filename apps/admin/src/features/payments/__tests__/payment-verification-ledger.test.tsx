@@ -16,6 +16,7 @@ vi.mock('@/stores/auth-store', () => ({
   useAuthStore: (sel: any) => sel({ auth: { user: { id: 'u1' } } }),
 }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children, to, ...rest }: { children?: ReactNode; to: string }) => (
     <a href={to} {...rest}>{children}</a>
   ),

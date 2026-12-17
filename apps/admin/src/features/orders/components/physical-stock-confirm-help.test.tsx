@@ -4,6 +4,7 @@ import { PhysicalStockConfirmHelp } from './physical-stock-confirm-help'
 import type { PhysicalStockConfirmError } from '../physical-stock-confirm-error'
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({
     children,
     to,

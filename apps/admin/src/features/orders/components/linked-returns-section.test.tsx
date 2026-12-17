@@ -19,6 +19,7 @@ vi.mock('@/components/safe-image', () => ({
 
 const mockNavigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children }: { children?: React.ReactNode }) => <a onClick={() => mockNavigate()}>{children}</a>,
 }))
 

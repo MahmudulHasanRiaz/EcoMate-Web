@@ -8,6 +8,7 @@ import { dashboardApi } from '@/features/dashboard/api'
 import { apiClient } from '@/lib/api-client'
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
     <a href={typeof to === 'string' ? to : '#'}>{children}</a>
   ),

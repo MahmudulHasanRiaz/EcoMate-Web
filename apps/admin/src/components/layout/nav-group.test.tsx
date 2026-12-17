@@ -7,6 +7,7 @@ const hrefState = vi.hoisted(() => ({ href: '/op/overview' }))
 const setOpenMobile = vi.hoisted(() => vi.fn())
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ to, children, ...rest }: any) => (
     <a href={to as string} {...rest}>
       {children}

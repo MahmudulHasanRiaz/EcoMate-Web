@@ -8,6 +8,7 @@ import { useOrdersFilterStore } from '@/stores/orders-filter-store'
 import type { OperationalKpi, OrderStatusCount } from '@/features/dashboard/types'
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({
     to,
     onClick,

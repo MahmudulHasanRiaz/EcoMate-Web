@@ -29,6 +29,10 @@ const detailMocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
+  // BA shell now renders ProfileDropdown/SignOutDialog in the import graph.
+  Link: ({ children, to }: any) => <a href={to}>{children}</a>,
+  useLocation: () => ({ pathname: '/mon/analytics/product/p1' }),
   useParams: () => ({ id: 'p1' }),
 }))
 

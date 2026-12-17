@@ -17,6 +17,7 @@ import { EXPENSES_DRILLDOWN } from '@/features/business-analytics/expenses'
 import { DEFAULT_FILTERS } from '@/features/business-analytics/types'
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
   // Minimal stub so route modules under test can be imported in browser mode.
   createFileRoute: (_path: string) => (opts: { component: unknown }) => ({ options: opts }),

@@ -10,6 +10,7 @@ vi.mock('@/lib/api-client', () => ({
   apiClient: { get: mockGet, post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children, to, ...rest }: { children?: ReactNode; to: string }) => (
     <a href={to} {...rest}>{children}</a>
   ),
