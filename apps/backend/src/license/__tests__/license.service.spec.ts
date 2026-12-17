@@ -537,6 +537,21 @@ describe('LicenseService', () => {
       expect(mockActivation.activate).not.toHaveBeenCalled();
     });
 
+    it('refuses All preset when a real StackMate licence is stored', async () => {
+      configValues.LICENSE_DEMO_MODE = 'true';
+      mockActivation.find.mockResolvedValue({
+        id: 'singleton',
+        status: 'active',
+        keymateUrl: 'https://sm.commercians.com/api/v1',
+        domain: 'demo.example.com',
+        licenseInfo: { valid: true, features: ['admin_hr'] },
+      });
+      await expect(
+        service.demoProvision({ features: '*' }, 'demo.example.com'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockActivation.activate).not.toHaveBeenCalled();
+    });
+
     it('issues a local demo entitlement and stores demo://local activation', async () => {
       configValues.LICENSE_DEMO_MODE = 'true';
       mockActivation.activate.mockResolvedValue({});

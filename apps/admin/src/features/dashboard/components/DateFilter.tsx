@@ -54,8 +54,8 @@ export function DateFilter() {
   }, [customOpen])
 
   return (
-    <div className="flex min-w-0 max-w-full flex-1 flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-2">
-      <div className="flex min-h-9 max-w-full items-center gap-0.5 overflow-x-auto whitespace-nowrap no-scrollbar rounded-[4px] bg-muted p-0.5 text-muted-foreground border border-border/50">
+    <div className="flex min-w-0 w-full max-w-full flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-2 xl:w-auto">
+      <div className="flex min-h-9 min-w-0 max-w-full items-center gap-0.5 overflow-x-auto whitespace-nowrap no-scrollbar rounded-[4px] bg-muted p-0.5 text-muted-foreground border border-border/50">
         {DISPLAY_PRESETS.map(p => {
           const isActive = preset === p.key
           return (

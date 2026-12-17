@@ -25,6 +25,7 @@ interface LicenseStatusResponse {
   /** Effective open features (explicit + alias + grandfathered), '*' = all. */
   features?: string[]
   demoMode?: boolean
+  demo?: boolean
   dashboardUrl?: string | null
   license: {
     valid: boolean
@@ -147,7 +148,10 @@ export function LicenseSettings() {
   const featureCount = allOpen
     ? shared.FEATURE_KEYS.length
     : features.filter((f) => shared.FEATURE_KEYS.includes(f)).length
-  const stateKey = (data?.demoMode ? 'demo' : data?.state || '').toLowerCase()
+  // Real licence wins: demoMode env alone must not relabel an active
+  // StackMate licence as Demo or offer presets that would overwrite it.
+  const hasRealLicence = Boolean(license) && !data?.demo && (data?.state || '').toLowerCase() !== 'demo'
+  const stateKey = (data?.state || (data?.demoMode ? 'demo' : '')).toLowerCase()
   const stateLabel = STATE_LABELS[stateKey] ?? (isActive ? 'Active' : data?.state || 'Inactive')
   const stateNote = STATE_NOTES[stateKey]
 
@@ -306,7 +310,7 @@ export function LicenseSettings() {
         </Card>
       </div>
 
-      {data?.demoMode && (
+      {data?.demoMode && !hasRealLicence && (
         <Card>
           <CardHeader>
             <CardTitle className='text-lg'>Demo Provisioning</CardTitle>

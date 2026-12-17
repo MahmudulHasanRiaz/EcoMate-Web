@@ -799,6 +799,19 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         'Demo provisioning is disabled. Set LICENSE_DEMO_MODE=true to enable it.',
       );
     }
+    // Real licence wins: a demo preset must never overwrite a stored
+    // StackMate activation (All preset after a sync downgrade silently
+    // re-opened every feature and destroyed the real activation row).
+    // Presets are only for installations with no real licence — no
+    // activation at all, or an existing demo activation being re-preset.
+    const existing = await Promise.resolve()
+      .then(() => this.licenseActivation.find())
+      .catch(() => null);
+    if (existing && !this.isDemoActivation(existing)) {
+      throw new ForbiddenException(
+        'A real licence is active on this installation. Demo presets cannot override it; sync the real licence instead.',
+      );
+    }
     // Explicit list is authoritative: [] is the None preset (no features
     // provisioned), NOT a missing value. Only an absent/non-array body
     // defaults to all-open. catalogue_v2 marks explicit-only resolution

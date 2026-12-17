@@ -51,7 +51,7 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
       
       {route === 'mon' ? (
         <Main>
-          <div className="mb-4 flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mb-4 flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="page-header">
               <span className="page-header-icon bg-info-soft text-info">
                 <LayoutGrid className="size-4" />
@@ -75,7 +75,7 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
         <Main className="space-y-4">
           {/* Header section (Sticky) */}
           <div>
-            <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <div className="page-header">
                 <span className="page-header-icon bg-info-soft text-info">
                   <LayoutGrid className="size-4" />
@@ -87,7 +87,7 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
                   </div>
                 </div>
               </div>
-              <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
+              <div className="flex min-w-0 w-full flex-wrap items-center gap-2 xl:w-auto xl:flex-1 xl:justify-end">
                 <ViewSwitch view={view} onChange={setView} />
                 <DateFilter />
               </div>
