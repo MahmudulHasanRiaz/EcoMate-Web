@@ -440,6 +440,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
     if (lic?.valid) {
       const enriched = {
         ...lic,
+        demo: lic.demo === true && status === 'demo',
         lastCheckIn: lic.lastCheckIn || new Date(now).toISOString(),
       };
       const inGrace =
@@ -677,10 +678,18 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
   // ── Demo provisioning ────────────────────────────────────────────────────
 
   private isDemoActivation(activation: any, creds?: any): boolean {
+    // keymateUrl is authoritative: demoProvision stores DEMO_URL, real
+    // StackMate activation stores the StackMate URL. A leaked
+    // licenseInfo.demo flag on a real row must NOT localise boot/sync —
+    // that made Sync re-verify a local demo token, never call StackMate
+    // validate (last-seen stayed old), and kept the All preset offered
+    // over a real licence. Only legacy rows with no URL fall back to
+    // the demo flag.
+    const url = activation?.keymateUrl ?? creds?.keymateUrl;
+    if (url) return url === DEMO_URL;
     return (
-      activation?.keymateUrl === DEMO_URL ||
-      creds?.keymateUrl === DEMO_URL ||
-      activation?.licenseInfo?.demo === true
+      activation?.licenseInfo?.demo === true ||
+      creds?.licenseInfo?.demo === true
     );
   }
 
@@ -952,6 +961,9 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
       if (lic?.valid) {
         const enriched = {
           ...lic,
+          // Real StackMate verdict: never persist a demo flag that a
+          // later boot/sync could mistake for a local demo licence.
+          demo: false,
           lastCheckIn: lic.lastCheckIn || new Date().toISOString(),
         };
         // Reuse the boot state machine (grace/trial/demo/expired handling)
@@ -1122,6 +1134,14 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         ? {
             success: true,
             state: 'demo',
+            // Honest sync provenance: a local demo preset never contacts
+            // StackMate. Admin must surface this as an error toast, not
+            // "synced and revalidated" — otherwise a demo row
+            // masquerades as a real licence sync (last-seen old).
+            source: 'demo-local',
+            validated: false,
+            message:
+              'This installation is on a local demo licence preset, so sync did not contact StackMate. Re-activate the real licence key to sync with StackMate.',
             features: this.featureFlags.getActiveFeatures(),
             license: this.sanitizeLicense(this.featureFlags.getLicense()),
           }
@@ -1168,6 +1188,8 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (result.success) {
+      (result as any).source = 'stackmate';
+      (result as any).validated = true;
       if (!(await this.prisma.isRestoreWriteBlocked())) {
         await this.licenseActivation.updateLicenseInfo(result.license);
       }
@@ -1183,7 +1205,8 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
     }
     // Transient failures: cached grace (or locked) already applied; the
     // stored row stays untouched so the next sync/restart can recover.
-
+    (result as any).source = 'stackmate';
+    (result as any).validated = false;
     return result;
   }
 

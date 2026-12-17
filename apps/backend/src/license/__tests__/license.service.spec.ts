@@ -244,6 +244,60 @@ describe('LicenseService', () => {
       expect(mockActivation.deactivate).toHaveBeenCalledWith('expired');
     });
 
+    it('real StackMate row with leaked demo flag still calls validate', async () => {
+      // Regression: licenseInfo.demo=true on a real row localised sync
+      // (local demo re-verify, StackMate last-seen never moved, All
+      // preset stayed offered). keymateUrl is authoritative.
+      mockActivation.find.mockResolvedValue({
+        id: 'singleton',
+        status: 'active',
+        keymateUrl: 'https://sm.commercians.com/api/v1',
+        licenseInfo: { demo: true, features: ['*'] },
+      });
+      mockActivation.getDecryptedCredentials.mockResolvedValue({
+        licenseKey: 'KEY-1',
+        keymateUrl: 'https://sm.commercians.com/api/v1',
+        domain: 'licensed.example.com',
+        apiKey: null,
+        licenseInfo: { demo: true, features: ['*'] },
+        status: 'active',
+      });
+      mockEngine.validate.mockResolvedValue(validLicense);
+      const result: any = await service.sync('licensed.example.com');
+      expect(mockEngine.validate).toHaveBeenCalledTimes(1);
+      expect(result.success).toBe(true);
+      expect(result.source).toBe('stackmate');
+      expect(result.validated).toBe(true);
+    });
+
+    it('demo-local sync reports validated=false, never StackMate success', async () => {
+      configValues.LICENSE_DEMO_MODE = 'true';
+      mockActivation.activate.mockResolvedValue({});
+      await service.demoProvision({ features: '*' }, 'demo.example.com');
+      const stored = mockActivation.activate.mock.calls.at(-1)[0];
+      mockActivation.find.mockResolvedValue({
+        id: 'singleton',
+        status: 'active',
+        keymateUrl: 'demo://local',
+        domain: 'demo.example.com',
+        licenseInfo: stored.licenseInfo,
+      });
+      mockActivation.getDecryptedCredentials.mockResolvedValue({
+        licenseKey: stored.licenseKey,
+        keymateUrl: 'demo://local',
+        domain: 'demo.example.com',
+        apiKey: null,
+        licenseInfo: stored.licenseInfo,
+        status: 'active',
+      });
+      const result: any = await service.sync('demo.example.com');
+      expect(mockEngine.validate).not.toHaveBeenCalled();
+      expect(result.source).toBe('demo-local');
+      expect(result.validated).toBe(false);
+      expect(result.message).toMatch(/did not contact StackMate/);
+      service.onModuleDestroy();
+    });
+
     it('reports not_found honestly when no row exists', async () => {
       mockActivation.find.mockResolvedValue(null);
       const result = await service.sync();

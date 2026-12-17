@@ -91,7 +91,17 @@ export function LicenseSettings() {
   const syncMutation = useMutation({
     mutationFn: () => apiClient.post('/license/sync').then(r => r.data),
     onSuccess: (res) => {
-      if (res.success) {
+      if (res.success && res.validated === false) {
+        // Sync never reached StackMate (local demo preset row): surface
+        // an error, never a success toast — StackMate last-seen/entitle-
+        // ments are unchanged until the real key is re-activated.
+        toast.error(
+          res.message ||
+            'Sync did not reach StackMate — this installation is on a local demo licence preset. Re-activate the real licence key to sync with StackMate.',
+        )
+        const features: string[] = res.features ?? res.license?.features ?? []
+        purgeFeatureCache(features)
+      } else if (res.success) {
         toast.success('License synced and revalidated successfully!')
         const features: string[] = res.features ?? res.license?.features ?? []
         purgeFeatureCache(features)
@@ -100,7 +110,7 @@ export function LicenseSettings() {
       }
     },
     onError: (err: any) => {
-      toast.error(`Error syncing license: ${err.message || 'Server unreachable'}`)
+      toast.error(`Error syncing license: ${err.response?.data?.message || err.message || 'Server unreachable'}`)
     },
   })
 
