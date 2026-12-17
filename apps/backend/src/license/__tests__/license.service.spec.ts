@@ -272,6 +272,10 @@ describe('LicenseService', () => {
 
     it('demo-local sync reports validated=false, never StackMate success', async () => {
       configValues.LICENSE_DEMO_MODE = 'true';
+      // No stored activation yet: the sync describe's beforeEach seeds a
+      // real-licence row, and demoProvision rightly refuses to overwrite
+      // a real licence (403) — clear it so the demo preset can provision.
+      mockActivation.find.mockResolvedValue(null);
       mockActivation.activate.mockResolvedValue({});
       await service.demoProvision({ features: '*' }, 'demo.example.com');
       const stored = mockActivation.activate.mock.calls.at(-1)[0];
