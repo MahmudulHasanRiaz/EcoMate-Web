@@ -191,6 +191,20 @@ describe('StackMate verify (activate + validate)', () => {
     expect(result.valid).toBe(true);
   });
 
+  test('origin-only stackmateUrl is normalised to /api/v1', async () => {
+    const demo = demoForShop();
+    const { fetchFn, calls } = fakeStackMate(demo);
+    const engine = engineFor(fetchFn, {
+      stackmateUrl: 'https://stackmate.example.com',
+    });
+    const result = await engine.verify('LIC-KEY-1', 'shop.example.com');
+    expect(result.valid).toBe(true);
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.url)).toEqual([
+      'https://stackmate.example.com/api/v1/licenses/activate',
+      'https://stackmate.example.com/api/v1/licenses/validate',
+    ]);
+  });
+
   test('entitlements: only boolean true grants a feature, numeric becomes a limit', async () => {
     const demo = issueDemoEntitlement({
       features: ['catalogue_v2'],

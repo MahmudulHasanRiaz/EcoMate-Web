@@ -24,6 +24,26 @@ const DEFAULT_SIGNING_KEYS_TTL_MS = 60 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 /**
+ * Accept an origin-only STACKMATE_API_URL (e.g. https://sm.example.com) as
+ * well as the full API base (https://sm.example.com/api/v1). StackMate
+ * routes live under /api/v1/licenses/*; posting to {origin}/licenses/*
+ * hits the admin SPA / NOT_FOUND, which reads as a missing licence.
+ */
+export function normalizeStackMateBaseUrl(baseUrl: string): string {
+  const trimmed = baseUrl.trim().replace(/\/+$/, '');
+  try {
+    const url = new URL(trimmed);
+    const path = url.pathname.replace(/\/+$/, '');
+    if (path === '') url.pathname = '/api/v1';
+    else if (path === '/api') url.pathname = '/api/v1';
+    else url.pathname = path;
+    return url.toString().replace(/\/+$/, '');
+  } catch {
+    return trimmed;
+  }
+}
+
+/**
  * Client for the StackMate licensing contract:
  *   POST {base}/licenses/activate
  *   POST {base}/licenses/validate
@@ -48,7 +68,7 @@ export class ApiClient {
   private signingKeysInFlight: Promise<SigningKeyJwk[]> | null = null;
 
   constructor(baseUrl: string, apiKey?: string, options: ApiClientOptions = {}) {
-    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.baseUrl = normalizeStackMateBaseUrl(baseUrl);
     this.defaultApiKey = apiKey;
     this.productCode = options.productCode || DEFAULT_PRODUCT_CODE;
     this.environment =
