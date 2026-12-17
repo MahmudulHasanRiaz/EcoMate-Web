@@ -1584,7 +1584,7 @@ export function Orders() {
         )}
 
         {selected.length > 0 && (
-          <div className='fixed bottom-5 left-1/2 -translate-x-1/2 bg-popover/95 backdrop-blur-md border border-border/80 shadow-pop rounded-lg px-3.5 py-2 flex flex-wrap items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
+          <div className='fixed bottom-4 left-1/2 w-[calc(100vw-1.5rem)] max-w-fit -translate-x-1/2 sm:bottom-5 bg-popover/95 backdrop-blur-md border border-border/80 shadow-pop rounded-lg px-3.5 py-2 flex flex-wrap items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
             <Button variant='ghost' size='icon' className='h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground' onClick={() => setSelected([])}>
               <X className='h-3.5 w-3.5' />
             </Button>

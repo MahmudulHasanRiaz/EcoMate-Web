@@ -143,7 +143,7 @@ export function DataTableBulkActions<TData>({
         tabIndex={-1}
         onKeyDown={handleKeyDown}
         className={cn(
-          'fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg',
+          'fixed bottom-4 left-1/2 z-50 w-[calc(100vw-1.5rem)] max-w-fit -translate-x-1/2 rounded-lg sm:bottom-6',
           'transition-all delay-100 duration-300 ease-out hover:scale-105',
           'focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none'
         )}
@@ -153,7 +153,7 @@ export function DataTableBulkActions<TData>({
             'p-2 shadow-pop',
             'rounded-lg border',
             'bg-background/95 backdrop-blur-lg supports-backdrop-filter:bg-background/60',
-            'flex items-center gap-x-2'
+            'flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5'
           )}
         >
           <Tooltip>

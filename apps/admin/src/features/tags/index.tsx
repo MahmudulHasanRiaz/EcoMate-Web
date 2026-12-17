@@ -178,7 +178,7 @@ export function Tags() {
     <>
       <Header fixed>
         <div className='flex items-center gap-2 me-auto'>
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder='Search tags...' className='h-8 w-48 lg:w-64' />
+          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder='Search tags...' className='h-8 w-full min-w-0 sm:w-48 lg:w-64' />
         </div>
         <ThemeSwitch /><ProfileDropdown />
       </Header>

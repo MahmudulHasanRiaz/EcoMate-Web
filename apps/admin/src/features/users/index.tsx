@@ -58,7 +58,7 @@ export function Users() {
 
         <div className='flex items-center gap-2'>
           <Select value={roleFilter} onValueChange={handleRoleChange}>
-            <SelectTrigger className='w-[240px]'>
+            <SelectTrigger className='w-full sm:w-[240px]'>
               <SelectValue placeholder='Select Role' />
             </SelectTrigger>
             <SelectContent>

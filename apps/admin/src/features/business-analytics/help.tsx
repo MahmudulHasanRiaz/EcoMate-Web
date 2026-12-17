@@ -1,4 +1,9 @@
 'use client'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { GlobalSearchBar } from '@/components/global-search-bar'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 
 import { HelpCircle } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -27,7 +32,9 @@ const listClass = 'space-y-1.5'
  */
 export default function AnalyticsHelp() {
   return (
-    <div className="p-4 sm:p-6">
+    <>
+      <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
+      <Main className='flex flex-1 flex-col gap-4'>
       <div className="mx-auto max-w-3xl space-y-6" data-testid="analytics-help">
         <AnalyticsPageHeader
           icon={HelpCircle}
@@ -67,7 +74,7 @@ export default function AnalyticsHelp() {
                   <td className="py-2 pr-3 text-muted-foreground">{r.q}</td>
                   <td className="py-2">
                     <Link to={r.to}>
-                      <Badge variant="outline" className="cursor-pointer hover:bg-muted">
+                      <Badge variant="outline" className="cursor-pointer hover:bg-surface-hover">
                         {r.page}
                       </Badge>
                     </Link>
@@ -114,6 +121,7 @@ export default function AnalyticsHelp() {
           </div>
         </AnalyticsSection>
       </div>
-    </div>
+      </Main>
+    </>
   )
 }

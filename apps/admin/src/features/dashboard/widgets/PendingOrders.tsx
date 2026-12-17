@@ -120,7 +120,7 @@ export function PendingOrders({ dateRange, preset }: WidgetProps) {
               </TableHeader>
               <TableBody>
                 {orders.map(order => (
-                  <TableRow key={order.id} className="hover:bg-muted/30">
+                  <TableRow key={order.id} className="hover:bg-surface-hover/30">
                     <TableCell className="font-semibold text-xs text-foreground font-mono">{order.displayId}</TableCell>
                     <TableCell className="text-xs font-medium text-foreground">{order.customerName}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">{formatDate(order.createdAt)}</TableCell>

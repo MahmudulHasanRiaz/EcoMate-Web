@@ -32,7 +32,7 @@ export function LowStockAlert(_props: WidgetProps) {
       iconTone="violet"
       action={
         <Link to="/op/inventory">
-          <Button variant="ghost" size="sm" className="tap-h text-xs font-semibold px-2 hover:bg-muted text-primary">
+          <Button variant="ghost" size="sm" className="tap-h text-xs font-semibold px-2 hover:bg-surface-hover text-primary">
             View Inventory
             <ChevronRight className="ml-1 h-3.5 w-3.5" />
           </Button>
@@ -54,7 +54,7 @@ export function LowStockAlert(_props: WidgetProps) {
                 className={`flex items-center justify-between gap-2 p-2 rounded-xl border transition-colors duration-200 ${
                   isCritical
                     ? 'bg-danger-soft border-danger/20 hover:bg-danger-soft'
-                    : 'bg-muted/30 border-border/50 hover:bg-muted/50'
+                    : 'bg-muted/30 border-border/50 hover:bg-surface-hover/50'
                 }`}
               >
                 <div className="min-w-0 flex-1">

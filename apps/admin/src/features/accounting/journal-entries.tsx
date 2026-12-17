@@ -160,7 +160,7 @@ export function JournalEntries() {
 
         <div className='flex items-center gap-2'>
           <Select value={selectedPeriodId} onValueChange={v => { setSelectedPeriodId(v); setPage(1) }}>
-            <SelectTrigger className='w-[250px]'>
+            <SelectTrigger className='w-full sm:w-[250px]'>
               <SelectValue placeholder='All periods' />
             </SelectTrigger>
             <SelectContent>

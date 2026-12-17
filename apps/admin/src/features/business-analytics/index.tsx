@@ -1,4 +1,9 @@
 'use client'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { GlobalSearchBar } from '@/components/global-search-bar'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 
 import { useState } from 'react'
 import { Scale } from 'lucide-react'
@@ -35,7 +40,9 @@ export default function BusinessOverview() {
   const { data, isLoading, error, refetch } = useBusinessOverview(filters)
 
   return (
-    <div className="p-4 sm:p-6 space-y-6">
+    <>
+      <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
+      <Main className='flex flex-1 flex-col gap-4'>
       <AnalyticsPageHeader
         icon={Scale}
         title="Business Overview"
@@ -154,6 +161,7 @@ export default function BusinessOverview() {
           <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">No data</div>
         )}
       </WidgetShell>
-    </div>
+      </Main>
+    </>
   )
 }

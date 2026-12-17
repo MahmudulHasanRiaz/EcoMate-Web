@@ -1265,29 +1265,29 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
     <>
     <Dialog open={open} onOpenChange={(v) => { if (!v) { if (hasSubOverlay) return; requestClose() } }}>
       <DialogContent
-        className='!max-w-[92vw] max-w-[1400px] max-h-[95vh] overflow-hidden flex flex-col p-0'
+        className='w-[calc(100vw-1rem)] sm:!max-w-[92vw] sm:max-w-[1400px] max-h-[95dvh] overflow-hidden flex flex-col p-0'
         onInteractOutside={(e) => { if (hasSubOverlay) e.preventDefault(); }}
         onPointerDownOutside={(e) => { if (hasSubOverlay) e.preventDefault(); }}
         onEscapeKeyDown={(e) => { if (hasSubOverlay) e.preventDefault(); }}
       >
-        <DialogHeader className='px-6 pt-6 pb-2'>
+        <DialogHeader className='px-4 pt-4 pb-2 sm:px-6 sm:pt-6'>
           <DialogTitle>{isDraftEdit ? `Edit Draft: ${currentRow?.name || 'Untitled Draft'}` : isEdit ? `Edit: ${currentRow?.name}` : isDuplicate ? `Duplicate: ${currentRow?.name}` : 'Add New Product'}</DialogTitle>
         </DialogHeader>
 
         {isEdit && !fullProductReady && (
-          <div className='px-6 py-2 text-xs text-muted-foreground flex items-center gap-2 border-b bg-muted/30' data-testid='product-loading-banner'>
+          <div className='px-4 py-2 text-xs sm:px-6 text-muted-foreground flex items-center gap-2 border-b bg-muted/30' data-testid='product-loading-banner'>
             <EcoMateLoader size="sm" />
             Loading full product data — the form fills in as soon as it arrives…
           </div>
         )}
         {isEdit && fullProductError && (
-          <div className='px-6 py-2 text-xs text-destructive border-b bg-destructive/5' data-testid='product-loading-error'>
+          <div className='px-4 py-2 text-xs sm:px-6 text-destructive border-b bg-destructive/5' data-testid='product-loading-error'>
             Could not load the full product — list data is shown. Reload the page before saving to avoid missing fields.
           </div>
         )}
 
         <Tabs value={tab} onValueChange={setTab} className='flex-1 flex flex-col overflow-hidden'>
-          <TabsList className='px-6 justify-start rounded-none border-b'>
+          <TabsList className='max-w-full flex-nowrap justify-start overflow-x-auto px-2 rounded-none border-b sm:px-6'>
             <TabsTrigger value='general'>General</TabsTrigger>
             <TabsTrigger value='images'>Images</TabsTrigger>
             <TabsTrigger value='variants' disabled={type !== 'variable'}>Variants</TabsTrigger>
@@ -1298,12 +1298,12 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
             )}
           </TabsList>
 
-          <div className='flex-1 overflow-y-auto px-8 py-6'>
+          <div className='flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5 lg:px-8'>
             <TabsContent value='general' className='mt-0 space-y-4'>
               {/* Product Type + Status Row */}
-              <section className='bg-muted/20 rounded-lg p-5 space-y-4'>
+              <section className='bg-muted/20 rounded-lg p-3 space-y-4 sm:p-5'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Product Settings</h3>
-                <div className='grid grid-cols-2 gap-4'>
+                <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                   <div className='space-y-1.5'>
                     <Label>Product Type</Label>
                     <select
@@ -1351,9 +1351,9 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               </section>
 
               {/* Basic Info */}
-              <section className='bg-muted/20 rounded-lg p-5 space-y-4'>
+              <section className='bg-muted/20 rounded-lg p-3 space-y-4 sm:p-5'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Basic Information</h3>
-                <div className='grid grid-cols-2 gap-4'>
+                <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                   <div className='space-y-1.5'>
                     <Label>Product Name *</Label>
                     <Input id='product-field-name' value={name} onChange={e => { clearFieldError('name'); setName(e.target.value); if (!isEdit && !isDuplicate && !slugTouchedRef.current) { const d = slugifyLatin(e.target.value); setSlug(slugHasChars(d) ? d : '') } }} placeholder='Product name' className={fieldErrors.name ? 'border-destructive' : ''} />
@@ -1374,7 +1374,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                     {!slugError && slugAvailable === true && <p className='text-xs text-green-600'>Available</p>}
                   </div>
                 </div>
-                <div className='grid grid-cols-4 gap-4'>
+                <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
                   <div className='space-y-1.5'>
                     <Label>Categories</Label>
                     <MultiSearchableSelect
@@ -1508,9 +1508,9 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               </section>
 
               {/* Pricing */}
-              <section className='bg-muted/20 rounded-lg p-5 space-y-4'>
+              <section className='bg-muted/20 rounded-lg p-3 space-y-4 sm:p-5'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Pricing</h3>
-                <div className='grid grid-cols-3 gap-4'>
+                <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
                   <div className='space-y-1.5'>
                     <Label>Regular Price *</Label>
                     <Input id='product-field-basePrice' type='number' step='0.01' value={basePrice} onChange={e => { clearFieldError('basePrice'); clearFieldError('salePrice'); setBasePrice(e.target.value) }} placeholder='0.00' className={fieldErrors.basePrice ? 'border-destructive' : ''} />
@@ -1529,7 +1529,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
               </section>
 
               {/* Inventory */}
-              <section className='bg-muted/20 rounded-lg p-5 space-y-4'>
+              <section className='bg-muted/20 rounded-lg p-3 space-y-4 sm:p-5'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Inventory</h3>
                 <div className='space-y-1.5'>
                   <Label>Availability Mode</Label>
@@ -1657,7 +1657,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
             </TabsContent>
 
             <TabsContent value='images' className='mt-0 space-y-4'>
-              <div className='bg-muted/20 rounded-lg p-5 space-y-4'>
+              <div className='bg-muted/20 rounded-lg p-3 space-y-4 sm:p-5'>
                 <div className='flex items-center justify-between'>
                   <div>
                     <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Product Images</h3>
@@ -1669,7 +1669,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                 </div>
                 <DndContext sensors={imageDndSensors} collisionDetection={closestCenter} onDragEnd={handleImageDragEnd}>
                   <SortableContext items={imageIds} strategy={rectSortingStrategy}>
-                    <div className='grid grid-cols-6 gap-3'>
+                    <div className='grid grid-cols-3 gap-3 sm:grid-cols-6'>
                       {images.map((url) => (
                         <SortableImageCard
                           key={`img-${url}`}
@@ -1953,7 +1953,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
             </TabsContent>
 
             <TabsContent value='payments' className='mt-0 space-y-4'>
-              <div className='bg-muted/20 rounded-lg p-5 space-y-4'>
+              <div className='bg-muted/20 rounded-lg p-3 space-y-4 sm:p-5'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Payment Options</h3>
                 <p className='text-xs text-muted-foreground'>Override global payment option settings for this product.</p>
                 {!isEdit ? (
@@ -1977,7 +1977,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                           />
                         </div>
                         {type === 'PARTIAL_PAYMENT' && overrideFormState[type]?.enabled && (
-                          <div className='grid grid-cols-2 gap-4 pt-2 border-t'>
+                          <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t'>
                             <div className='space-y-1.5'>
                               <Label className='text-xs'>Fixed Amount</Label>
                               <Input
@@ -2014,7 +2014,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
             <TabsContent value='seo' className='mt-0 space-y-4'>
               <div className='bg-muted/20 rounded-lg p-5 space-y-5'>
                 <h3 className='text-sm font-semibold text-muted-foreground uppercase tracking-wider'>Search Engine Optimization</h3>
-                <div className='grid grid-cols-2 gap-4'>
+                <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                   <div className='space-y-1.5'>
                     <Label>Meta Title</Label>
                     <Input id='product-field-seoTitle' value={seoTitle} onChange={e => { clearFieldError('seoTitle'); setSeoTitle(e.target.value) }} placeholder='SEO title...' className={fieldErrors.seoTitle ? 'border-destructive' : ''} />
@@ -2152,7 +2152,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
             reorderVariantImg(variantImgMgr.variantId, oldIdx, newIdx)
           }}>
             <SortableContext items={variantImgMgr.images.map(u => `vimg-${variantImgMgr.variantId}-${u}`)} strategy={rectSortingStrategy}>
-              <div className='grid grid-cols-4 gap-3'>
+              <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
                 {variantImgMgr.images.map((url) => {
                   const idx = variantImgMgr.images.indexOf(url)
                   return (
@@ -2432,7 +2432,7 @@ function VariantRow({
           </div>
         )}
       </div>
-      <div className='flex-1 min-w-0 grid grid-cols-7 gap-3 items-center'>
+      <div className='flex-1 min-w-0 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7 items-center'>
         <div className='min-w-0'>
           <p className='font-medium text-xs text-muted-foreground mb-0.5'>Attribute</p>
           <p className='truncate'>{variant.attributeValues?.map(av => av.attributeValue.value).join(' / ')}</p>

@@ -39,7 +39,7 @@ export function DataTablePagination<TData>({
   return (
     <div
       className={cn(
-        'flex items-center justify-between overflow-clip px-2',
+        'flex flex-wrap items-center justify-between gap-2 overflow-clip px-2',
         '@max-2xl/content:flex-col-reverse @max-2xl/content:gap-4',
         className
       )}
@@ -49,7 +49,7 @@ export function DataTablePagination<TData>({
         <div className='text-sm text-muted-foreground'>
           {totalCount != null ? `${totalCount.toLocaleString()} total` : ''}
         </div>
-        <div className='flex w-25 items-center justify-center text-sm font-medium @2xl/content:hidden'>
+        <div className='flex items-center justify-center text-sm font-medium whitespace-nowrap @2xl/content:hidden'>
           Page {currentPage} of {totalPages}
         </div>
         <div className='flex items-center gap-2 @max-2xl/content:flex-row-reverse'>
@@ -75,7 +75,7 @@ export function DataTablePagination<TData>({
       </div>
 
       <div className='flex items-center sm:space-x-6 lg:space-x-8'>
-        <div className='flex w-25 items-center justify-center text-sm font-medium @max-3xl/content:hidden'>
+        <div className='flex items-center justify-center text-sm font-medium whitespace-nowrap @max-3xl/content:hidden'>
           Page {currentPage} of {totalPages}
         </div>
         <div className='flex items-center space-x-2'>
@@ -100,7 +100,7 @@ export function DataTablePagination<TData>({
 
           {/* Page number buttons */}
           {pageNumbers.map((pageNumber, index) => (
-            <div key={`${pageNumber}-${index}`} className='flex items-center'>
+            <div key={`${pageNumber}-${index}`} className={cn('items-center', pageNumber === currentPage ? 'flex' : 'hidden sm:flex')}>
               {pageNumber === '...' ? (
                 <span className='px-1 text-sm text-muted-foreground'>...</span>
               ) : (

@@ -1,4 +1,9 @@
 'use client'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { GlobalSearchBar } from '@/components/global-search-bar'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 
 import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -133,7 +138,7 @@ export function CohortTable({ cohorts, months }: { cohorts: CustomerCohort[]; mo
         </thead>
         <tbody>
           {cohorts.map((c) => (
-            <tr key={c.acquisitionMonth} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`cohort-row-${c.acquisitionMonth}`}>
+            <tr key={c.acquisitionMonth} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`cohort-row-${c.acquisitionMonth}`}>
               <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">{c.acquisitionMonth}</td>
               <td className="py-2 pr-3 tabular-nums text-right">{c.size}</td>
               {months.map((m) => {
@@ -199,7 +204,9 @@ export default function CustomerAnalytics() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+    <>
+      <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
+      <Main className='flex flex-1 flex-col gap-4'>
       <AnalyticsPageHeader
         icon={Users}
         title="Customer Analytics"
@@ -302,7 +309,7 @@ export default function CustomerAnalytics() {
                           </thead>
                           <tbody>
                             {list.data.data.rows.map((r) => (
-                              <tr key={r.key} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`customer-row-${r.key}`}>
+                              <tr key={r.key} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`customer-row-${r.key}`}>
                                 <td className="py-2 pr-3 sticky left-0 bg-card z-10">
                                   <span className="block font-medium">{r.name ?? r.phone ?? 'Guest'}</span>
                                   <span className="block text-xs text-muted-foreground">
@@ -354,6 +361,7 @@ export default function CustomerAnalytics() {
           <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">No data</div>
         )}
       </WidgetShell>
-    </div>
+      </Main>
+    </>
   )
 }

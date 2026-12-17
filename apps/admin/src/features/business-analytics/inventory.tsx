@@ -1,4 +1,9 @@
 'use client'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { GlobalSearchBar } from '@/components/global-search-bar'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -263,7 +268,7 @@ export function MovementTable({ data }: { data: InventoryMovementData }) {
               </thead>
               <tbody>
                 {data.rows.map((r: InventoryMovementRow) => (
-                  <tr key={`${r.productId}|${r.variantId ?? ''}`} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`movement-row-${r.productId}`}>
+                  <tr key={`${r.productId}|${r.variantId ?? ''}`} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`movement-row-${r.productId}`}>
                     <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">
                       <a
                         className="underline underline-offset-2"
@@ -349,7 +354,7 @@ export function AgingTable({ value }: { value: InventoryValueData }) {
             </thead>
             <tbody>
               {value.aging.buckets.map((b) => (
-                <tr key={b.label} className="border-t border-border/50 transition-colors hover:bg-muted/40">
+                <tr key={b.label} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40">
                   <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">{b.label} days</td>
                   <td className="py-2 pr-3 tabular-nums text-right">{COUNT_FORMAT(b.units)}</td>
                   <td className="py-2 pr-3 tabular-nums font-medium text-right">{formatBDT(b.value)}</td>
@@ -388,7 +393,7 @@ export function LedgerTable({ data }: { data: InventoryLedgerData }) {
               </thead>
               <tbody>
                 {data.rows.map((r) => (
-                  <tr key={`${r.source}-${r.id}`} className="border-t border-border/50 transition-colors hover:bg-muted/40">
+                  <tr key={`${r.source}-${r.id}`} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40">
                     <td className="py-2 pr-3 tabular-nums sticky left-0 bg-card z-10">{new Date(r.createdAt).toLocaleDateString('en-GB')}</td>
                     <td className="py-2 pr-3">{r.source}</td>
                     <td className="py-2 pr-3 tabular-nums text-right">
@@ -500,7 +505,9 @@ export default function InventoryAnalytics({ initialSearch }: { initialSearch?: 
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+    <>
+      <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
+      <Main className='flex flex-1 flex-col gap-4'>
       <AnalyticsPageHeader
         icon={Package}
         title="Inventory Analytics"
@@ -575,6 +582,7 @@ export default function InventoryAnalytics({ initialSearch }: { initialSearch?: 
           <EmptyState />
         )}
       </WidgetShell>
-    </div>
+      </Main>
+    </>
   )
 }

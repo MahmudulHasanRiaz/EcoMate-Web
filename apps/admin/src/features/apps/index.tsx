@@ -1,170 +1,65 @@
-import { type ChangeEvent, useState } from 'react'
-import { getRouteApi } from '@tanstack/react-router'
-import { SlidersHorizontal, ArrowUpAZ, ArrowDownAZ } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Separator } from '@/components/ui/separator'
+import { Link } from '@tanstack/react-router'
+import { Globe, MessageSquareText, Plug, RefreshCw, Lock, ArrowRight } from 'lucide-react'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
-import { ProfileDropdown } from '@/components/profile-dropdown'
 import { GlobalSearchBar } from '@/components/global-search-bar'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { apps } from './data/apps'
-import { PageInfo } from '@/components/page-info'
+import { ProfileDropdown } from '@/components/profile-dropdown'
+import { useLicenseStore } from '@/stores/license-store'
 
-const route = getRouteApi('/_authenticated/op/apps/')
-
-type AppType = 'all' | 'connected' | 'notConnected'
-
-const appText = new Map<AppType, string>([
-  ['all', 'All Apps'],
-  ['connected', 'Connected'],
-  ['notConnected', 'Not Connected'],
-])
+/**
+ * Integrations hub. Every entry links to a real surface in this admin
+ * (no template catalogue, no invented connected status). Licence-locked
+ * integrations stay visible with an upgrade lock; connection state is
+ * shown only on the destination page, from real configuration.
+ */
+const INTEGRATIONS = [
+  { name: 'Sales Channels', desc: 'Connect your own Shopify or WooCommerce store and sync products, stock and orders.', to: '/op/sales-channels', feature: 'admin_stores', icon: Globe },
+  { name: 'Sync Center', desc: 'Watch store sync runs, issues and health for connected channels.', to: '/op/sales-channels/sync-center', feature: 'admin_stores', icon: RefreshCw },
+  { name: 'Unified Inbox', desc: 'Messenger, Instagram, WhatsApp and website chat with your own Meta app.', to: '/op/inbox', feature: 'admin_unified_inbox', icon: MessageSquareText },
+  { name: 'Marketing Connections', desc: 'Connect your own Meta, Google and TikTok ad accounts.', to: '/op/marketing/connections', feature: null, icon: Plug },
+] as const
 
 export function Apps() {
-  const search = route.useSearch() as any
-  const { filter = '', type = 'all', sort: initSort = 'asc' } = search
-  const navigate = route.useNavigate()
-
-  const [sort, setSort] = useState(initSort)
-  const [appType, setAppType] = useState(type)
-  const [searchTerm, setSearchTerm] = useState(filter)
-
-  const filteredApps = apps
-    .sort((a, b) =>
-      sort === 'asc'
-        ? a.name.localeCompare(b.name)
-        : b.name.localeCompare(a.name)
-    )
-    .filter((app) =>
-      appType === 'connected'
-        ? app.connected
-        : appType === 'notConnected'
-          ? !app.connected
-          : true
-    )
-    .filter((app) => app.name.toLowerCase().includes(searchTerm.toLowerCase()))
-
-  const handleSearch = (e: ChangeEvent<HTMLInputElement>) => {
-    setSearchTerm(e.target.value)
-    navigate({
-      search: (prev) => ({
-        ...prev,
-        filter: e.target.value || undefined,
-      }),
-    })
-  }
-
-  const handleTypeChange = (value: AppType) => {
-    setAppType(value)
-    navigate({
-      search: (prev) => ({
-        ...prev,
-        type: value === 'all' ? undefined : value,
-      }),
-    })
-  }
-
-  const handleSortChange = (sort: 'asc' | 'desc') => {
-    setSort(sort)
-    navigate({ search: (prev) => ({ ...prev, sort }) })
-  }
-
+  const hasFeature = useLicenseStore((s) => s.hasFeature)
+  const licenseLoaded = useLicenseStore((s) => s.loaded)
   return (
     <>
-      {/* ===== Top Heading ===== */}
-      <Header>
+      <Header fixed>
         <GlobalSearchBar className='me-auto' />
         <ThemeSwitch />
         <ProfileDropdown />
       </Header>
-
-      {/* ===== Content ===== */}
-      <Main fixed>
-        <div>
-          <div className='flex items-center gap-1.5'>
-            <h1 className='text-xl font-bold tracking-tight'>
-            App Integrations
-          </h1>
-          </div>
-        </div>
-        <div className='my-4 flex items-end justify-between sm:my-0 sm:items-center'>
-          <div className='flex flex-col gap-4 sm:my-4 sm:flex-row'>
-            <Input
-              placeholder='Filter apps...'
-              className='h-9 w-40 lg:w-62.5'
-              value={searchTerm}
-              onChange={handleSearch}
-            />
-            <Select value={appType} onValueChange={handleTypeChange}>
-              <SelectTrigger className='w-36'>
-                <SelectValue>{appText.get(appType)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='all'>All Apps</SelectItem>
-                <SelectItem value='connected'>Connected</SelectItem>
-                <SelectItem value='notConnected'>Not Connected</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <Select value={sort} onValueChange={handleSortChange}>
-            <SelectTrigger className='w-16'>
-              <SelectValue>
-                <SlidersHorizontal size={18} />
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent align='end'>
-              <SelectItem value='asc'>
-                <div className='flex items-center gap-4'>
-                  <ArrowUpAZ size={16} />
-                  <span>Ascending</span>
-                </div>
-              </SelectItem>
-              <SelectItem value='desc'>
-                <div className='flex items-center gap-4'>
-                  <ArrowDownAZ size={16} />
-                  <span>Descending</span>
-                </div>
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <Separator className='shadow-sm' />
-        <ul className='faded-bottom no-scrollbar grid gap-4 overflow-auto pt-4 pb-16 md:grid-cols-2 lg:grid-cols-3'>
-          {filteredApps.map((app) => (
-            <li
-              key={app.name}
-              className='rounded-lg border p-4 hover:shadow-md'
-            >
-              <div className='mb-8 flex items-center justify-between'>
-                <div
-                  className={`flex size-10 items-center justify-center rounded-lg bg-muted p-2`}
-                >
-                  {app.logo}
-                </div>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className={`${app.connected ? 'border border-blue-300 bg-blue-50 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-950 dark:hover:bg-blue-900' : ''}`}
-                >
-                  {app.connected ? 'Connected' : 'Connect'}
-                </Button>
-              </div>
-              <div>
-                <h2 className='mb-1 font-semibold'>{app.name}</h2>
-                <p className='line-clamp-2 text-gray-500'>{app.desc}</p>
-              </div>
-            </li>
-          ))}
+      <Main className='flex flex-1 flex-col gap-4'>
+        <h1 className='text-xl font-bold tracking-tight'>App Integrations</h1>
+        <ul className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+          {INTEGRATIONS.map((app) => {
+            const locked = licenseLoaded && app.feature != null && !hasFeature(app.feature)
+            const Icon = app.icon
+            const inner = (
+              <>
+                <span className='flex items-center gap-2.5'>
+                  <span className='flex size-9 shrink-0 items-center justify-center rounded-md bg-muted'>
+                    <Icon className='size-4.5' aria-hidden />
+                  </span>
+                  <span className='min-w-0 flex-1 truncate font-semibold'>{app.name}</span>
+                  {locked ? <Lock className='size-4 shrink-0 text-muted-foreground' aria-label='Locked' /> : <ArrowRight className='size-4 shrink-0 text-muted-foreground' aria-hidden />}
+                </span>
+                <span className='text-sm text-muted-foreground'>{app.desc}</span>
+                {locked && <span className='text-xs font-medium text-muted-foreground'>Upgrade to unlock</span>}
+              </>
+            )
+            const cls = 'flex h-full flex-col gap-2 rounded-lg border bg-card p-4 transition-colors hover:bg-surface-hover'
+            return (
+              <li key={app.name} className='min-w-0'>
+                {locked ? (
+                  <Link to='/license-denied' search={{ feature: app.feature ?? '' }} className={cls}>{inner}</Link>
+                ) : (
+                  <Link to={app.to} className={cls}>{inner}</Link>
+                )}
+              </li>
+            )
+          })}
         </ul>
       </Main>
     </>

@@ -25,7 +25,7 @@ export function NewCustomers({ dateRange }: WidgetProps) {
       ) : (
         <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
           {customers.map(c => (
-            <div key={c.id} className="flex items-center justify-between gap-2 p-2 rounded-xl border border-border/55 bg-muted/20 transition-colors duration-200 hover:bg-accent-cyan-soft/40">
+            <div key={c.id} className="flex items-center justify-between gap-2 p-2 rounded-xl border border-border/55 bg-muted/20 transition-colors duration-200 hover:bg-surface-hover-cyan-soft/40">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-foreground truncate">{c.firstName} {c.lastName}</p>
                 <p className="text-[10px] text-muted-foreground truncate">{c.email}</p>

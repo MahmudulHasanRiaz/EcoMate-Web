@@ -1,4 +1,9 @@
 'use client'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { GlobalSearchBar } from '@/components/global-search-bar'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -248,7 +253,7 @@ export function ExpenseCategoryTable({ data }: { data: ExpensesCategoriesData })
               </thead>
               <tbody>
                 {data.rows.map((r) => (
-                  <tr key={r.categoryId} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`category-row-${r.categoryId}`}>
+                  <tr key={r.categoryId} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`category-row-${r.categoryId}`}>
                     <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">
                       <a
                         className="underline underline-offset-2"
@@ -320,7 +325,7 @@ export function ExpenseListTable({ data }: { data: ExpensesListData }) {
               </thead>
               <tbody>
                 {data.rows.map((r) => (
-                  <tr key={r.id} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`expense-row-${r.id}`}>
+                  <tr key={r.id} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`expense-row-${r.id}`}>
                     <td className="py-2 pr-3 tabular-nums sticky left-0 bg-card z-10">{new Date(r.expenseDate).toLocaleDateString('en-GB')}</td>
                     <td className="py-2 pr-3 font-medium">
                       {r.description}
@@ -425,7 +430,9 @@ export default function ExpensesAnalytics({ initialSearch }: { initialSearch?: E
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+    <>
+      <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
+      <Main className='flex flex-1 flex-col gap-4'>
       <AnalyticsPageHeader
         icon={Receipt}
         title="Expenses Analytics"
@@ -492,6 +499,7 @@ export default function ExpensesAnalytics({ initialSearch }: { initialSearch?: E
           <EmptyState />
         )}
       </WidgetShell>
-    </div>
+      </Main>
+    </>
   )
 }

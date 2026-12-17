@@ -466,7 +466,7 @@ export function Reports() {
 
         <div className='flex items-center gap-2'>
           <Select value={selectedPeriodId} onValueChange={setSelectedPeriodId}>
-            <SelectTrigger className='w-[250px]'>
+            <SelectTrigger className='w-full sm:w-[250px]'>
               <SelectValue placeholder='Select period' />
             </SelectTrigger>
             <SelectContent>

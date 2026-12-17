@@ -92,7 +92,7 @@ export function ReservationDashboard() {
           <div className='relative'>
             <Search className='absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground' />
             <input
-              className='h-9 w-64 rounded-md border border-input bg-background pl-9 pr-3 text-sm'
+              className='h-9 w-full min-w-0 sm:w-64 rounded-md border border-input bg-background pl-9 pr-3 text-sm'
               placeholder='Search product or SKU...'
               value={search}
               onChange={(e) => setSearch(e.target.value)}

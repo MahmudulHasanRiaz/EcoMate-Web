@@ -365,7 +365,7 @@ function AllPaymentsLedger() {
           onChange={(e) => setOrderDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { setOrderNumber(orderDraft.trim()); resetPage(); } }}
           placeholder="Search order number (e.g. ORD-260818-0013)"
-          className="h-9 w-72 rounded-md border border-input bg-background px-3 text-xs"
+          className="h-9 w-full min-w-0 sm:w-72 rounded-md border border-input bg-background px-3 text-xs"
         />
         <Button size="sm" variant="outline" className="h-9 text-xs" onClick={() => { setOrderNumber(orderDraft.trim()); resetPage(); }}>
           Search

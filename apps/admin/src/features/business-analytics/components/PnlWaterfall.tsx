@@ -181,7 +181,7 @@ export function PnlWaterfall({ pnl }: { pnl: OverviewData['pnl'] }) {
         <div className="divide-y divide-border/50">
           {groups.map((g) => (
             <details key={g.result.label} open data-testid={`pnl-group-${slug(g.result.label)}`}>
-              <summary className="-mx-2 cursor-pointer rounded-lg px-2 transition-colors duration-150 hover:bg-muted/40">
+              <summary className="-mx-2 cursor-pointer rounded-lg px-2 transition-colors duration-150 hover:bg-surface-hover/40">
                 <RowView r={g.result} inSummary />
               </summary>
               <div>

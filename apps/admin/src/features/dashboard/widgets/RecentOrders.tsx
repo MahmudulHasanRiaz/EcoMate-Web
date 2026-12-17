@@ -76,7 +76,7 @@ export function RecentOrders({ dateRange, preset, view = 'activity' }: WidgetPro
               </TableHeader>
               <TableBody>
                 {visibleOrders.map(order => (
-                  <TableRow key={order.id} className="hover:bg-muted/30">
+                  <TableRow key={order.id} className="hover:bg-surface-hover/30">
                     <TableCell className="font-semibold text-xs text-foreground font-mono">{order.displayId}</TableCell>
                     <TableCell className="text-xs font-medium text-foreground text-right">{order.itemCount}</TableCell>
                     <TableCell className="text-xs font-bold text-foreground text-right">{formatCurrency(order.total)}</TableCell>

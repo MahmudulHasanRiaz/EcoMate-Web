@@ -153,7 +153,7 @@ export function WarehouseHierarchy() {
       <div className="flex items-center gap-2">
         <Label className="whitespace-nowrap">Warehouse</Label>
         <Select value={warehouseId} onValueChange={(v) => { setWarehouseId(v); setSelectedZoneId(null); setSelectedRackId(null) }}>
-          <SelectTrigger className="w-[280px]"><SelectValue placeholder="Select a warehouse" /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-[280px]"><SelectValue placeholder="Select a warehouse" /></SelectTrigger>
           <SelectContent>
             {activeWarehouses.map(w => (
               <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>

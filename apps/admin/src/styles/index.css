@@ -227,3 +227,8 @@
     filter: none;
   }
 }
+
+/* Flush card content (tables) must not stack card py-3 on top of p-0. */
+[data-slot='card']:has(> [data-slot='card-content'].p-0) {
+  padding-block: 0;
+}

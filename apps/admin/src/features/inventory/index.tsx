@@ -502,7 +502,7 @@ export function Inventory() {
           <div className="flex items-center gap-2 text-sm text-muted-foreground mr-2 shrink-0">
             <Filter className="h-4 w-4" /> Filters:
           </div>
-          <Input placeholder="Search name or SKU..." className="h-9 w-[200px] bg-background" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
+          <Input placeholder="Search name or SKU..." className="h-9 w-full min-w-0 bg-background sm:w-[200px]" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} />
           <Select value={inventoryStatus} onValueChange={(v) => { setInventoryStatus(v as any); setPage(1) }}>
             <SelectTrigger className="h-9 w-[160px] bg-background"><SelectValue placeholder="Inventory" /></SelectTrigger>
             <SelectContent>

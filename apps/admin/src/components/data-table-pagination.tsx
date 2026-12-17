@@ -10,13 +10,13 @@ type Props = {
 
 export function DataTablePagination({ page, totalPages, total, onPageChange }: Props) {
   return (
-    <div className='flex items-center justify-between px-2 py-2'>
+    <div className='flex flex-wrap items-center justify-between gap-2 px-2 py-2'>
       <p className='text-sm text-muted-foreground'>{total} total</p>
       <div className='flex items-center gap-2'>
         <Button variant='outline' className='h-8 w-8 p-0' disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
           <ChevronLeftIcon className='h-4 w-4' />
         </Button>
-        <span className='text-sm text-muted-foreground'>
+        <span className='text-sm whitespace-nowrap text-muted-foreground'>
           Page {page} of {totalPages}
         </span>
         <Button variant='outline' className='h-8 w-8 p-0' disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>

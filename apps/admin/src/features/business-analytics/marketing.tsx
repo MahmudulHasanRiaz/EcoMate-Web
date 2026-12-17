@@ -1,4 +1,9 @@
 'use client'
+import { Header } from '@/components/layout/header'
+import { Main } from '@/components/layout/main'
+import { GlobalSearchBar } from '@/components/global-search-bar'
+import { ThemeSwitch } from '@/components/theme-switch'
+import { ProfileDropdown } from '@/components/profile-dropdown'
 
 import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -188,7 +193,7 @@ export function UndatedFixList({
             </thead>
             <tbody>
               {data.rows.map((r) => (
-                <tr key={r.id} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`undated-row-${r.id}`}>
+                <tr key={r.id} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`undated-row-${r.id}`}>
                   <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">{r.campaignName ?? '—'}</td>
                   <td className="py-2 pr-3 tabular-nums text-right">{formatBDT(r.calculatedCost)}</td>
                   <td className="py-2 pr-3 text-xs text-muted-foreground">{r.source}</td>
@@ -263,7 +268,9 @@ export default function MarketingAnalytics() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+    <>
+      <Header fixed><GlobalSearchBar className='me-auto' /><ThemeSwitch /><ProfileDropdown /></Header>
+      <Main className='flex flex-1 flex-col gap-4'>
       <AnalyticsPageHeader
         icon={Megaphone}
         title="Marketing Analytics"
@@ -310,7 +317,7 @@ export default function MarketingAnalytics() {
                             </thead>
                             <tbody>
                               {data.data.sources.rows.map((r) => (
-                                <tr key={r.key} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`source-row-${r.key}`}>
+                                <tr key={r.key} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`source-row-${r.key}`}>
                                   <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">{r.label}</td>
                                   <td className="py-2 pr-3 tabular-nums text-right">{COUNT_FORMAT(r.orders)}</td>
                                   <td className="py-2 pr-3 tabular-nums font-medium text-right">{formatBDT(r.revenue)}</td>
@@ -343,7 +350,7 @@ export default function MarketingAnalytics() {
                             </thead>
                             <tbody>
                               {data.data.channels.rows.map((r) => (
-                                <tr key={r.key} className="border-t border-border/50 transition-colors hover:bg-muted/40" data-testid={`channel-row-${r.key}`}>
+                                <tr key={r.key} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40" data-testid={`channel-row-${r.key}`}>
                                   <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">{r.label}</td>
                                   <td className="py-2 pr-3 tabular-nums text-right">{COUNT_FORMAT(r.orders)}</td>
                                   <td className="py-2 pr-3 tabular-nums font-medium text-right">{formatBDT(r.revenue)}</td>
@@ -412,7 +419,7 @@ export default function MarketingAnalytics() {
                         </thead>
                         <tbody>
                           {data.data.unrecognisedSpend.rows.map((r) => (
-                            <tr key={`${r.orderId}-${r.campaignId}`} className="border-t border-border/50 transition-colors hover:bg-muted/40">
+                            <tr key={`${r.orderId}-${r.campaignId}`} className="border-t border-border/50 transition-colors hover:bg-surface-hover/40">
                               <td className="py-2 pr-3 font-medium sticky left-0 bg-card z-10">{r.displayId}</td>
                               <td className="py-2 pr-3">{r.status}</td>
                               <td className="py-2 pr-3 text-muted-foreground">{r.campaignName}</td>
@@ -480,6 +487,7 @@ export default function MarketingAnalytics() {
           <EmptyState />
         )}
       </WidgetShell>
-    </div>
+      </Main>
+    </>
   )
 }

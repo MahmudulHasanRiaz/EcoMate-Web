@@ -39,7 +39,7 @@ export function ComponentOnceLedger({ pnl }: { pnl: OverviewData['pnl'] }) {
       </CardHeader>
       <CardContent>
         <details data-testid="component-ledger">
-          <summary className="-mx-2 flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-muted/40">
+          <summary className="-mx-2 flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 transition-colors duration-150 hover:bg-surface-hover/40">
             <span className="text-sm font-bold">= Net Profit</span>
             <span className="shrink-0 text-sm font-bold tabular-nums">{netProfit}</span>
           </summary>
