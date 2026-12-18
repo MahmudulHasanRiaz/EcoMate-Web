@@ -419,7 +419,7 @@ export function MediaPicker({
           )}
         </div>
 
-        <div className='flex justify-between items-center pt-3 border-t mt-3'>
+        <div className='flex flex-wrap justify-between items-center gap-2 pt-3 border-t mt-3'>
           <span className='text-sm text-muted-foreground'>
             {data?.pages?.[0]?.meta.total ?? 0} files · {localSelected.length} selected
             {uploadingCount > 0 && (

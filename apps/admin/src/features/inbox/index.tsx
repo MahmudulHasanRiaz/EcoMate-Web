@@ -371,10 +371,10 @@ function InboxWorkspace() {
                   </span>
                   {(c.assigneeName || c.tags.length > 0) && (
                     <span className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-                      {c.assigneeName && <span>{c.assigneeName}</span>}
+                      {c.assigneeName && <span className="min-w-0 max-w-full truncate">{c.assigneeName}</span>}
                       {c.tags.map((t) => (
-                        <Badge key={t} variant="secondary" className="rounded px-1 py-0 text-[11px]">
-                          {t}
+                        <Badge key={t} variant="secondary" className="max-w-full rounded px-1 py-0 text-[11px]">
+                          <span className="min-w-0 truncate">{t}</span>
                         </Badge>
                       ))}
                     </span>
@@ -440,8 +440,8 @@ function InboxWorkspace() {
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {tagCounts.map(({ name, count }) => (
-                <Badge key={name} variant="secondary" className="rounded px-2 py-1">
-                  {name}
+                <Badge key={name} variant="secondary" className="max-w-full rounded px-2 py-1">
+                  <span className="min-w-0 truncate">{name}</span>
                   <span className="ml-1 text-muted-foreground">
                     {count} conversation{count === 1 ? '' : 's'}
                   </span>
@@ -618,8 +618,8 @@ function Thread({
       {/* Tags */}
       <div className="flex flex-wrap items-center gap-1 border-b px-3 py-1.5">
         {conversation.tags.map((t) => (
-          <Badge key={t} variant="secondary" className="gap-1 rounded px-1.5 py-0.5">
-            {t}
+          <Badge key={t} variant="secondary" className="max-w-full gap-1 rounded px-1.5 py-0.5">
+            <span className="min-w-0 truncate">{t}</span>
             <button
               type="button"
               aria-label={`Remove tag ${t}`}
@@ -643,7 +643,7 @@ function Thread({
           }}
           placeholder="Add a tag and press Enter"
           aria-label="Add a tag"
-          className="h-7 w-44 border-none text-xs shadow-none focus-visible:ring-0"
+          className="h-7 w-36 sm:w-44 border-none text-xs shadow-none focus-visible:ring-0"
         />
       </div>
 
@@ -708,11 +708,11 @@ function Thread({
                   )}
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
                   {m.lastError && (
-                    <p className="mt-1 text-[11px] text-destructive">{m.lastError}</p>
+                    <p className="mt-1 break-words [overflow-wrap:anywhere] text-[11px] text-destructive">{m.lastError}</p>
                   )}
                 </div>
-                <span className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
-                  {m.senderName && <span>{m.senderName}</span>}
+                <span className="mt-0.5 flex max-w-full flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                  {m.senderName && <span className="min-w-0 truncate">{m.senderName}</span>}
                   <span>{timeLabel(m.createdAt)}</span>
                   {m.reactions?.map((r, i) => (
                     <span key={i}>{r.emoji}</span>

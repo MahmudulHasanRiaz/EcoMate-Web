@@ -288,7 +288,7 @@ export function MobileSettings() {
           </div>
 
           {/* Publish Button */}
-          <div className='flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed'>
+          <div className='flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between p-4 bg-muted/40 rounded-lg border border-dashed'>
             <div className='text-sm text-muted-foreground'>
               {ready?.ready
                 ? `Ready to publish ${selectedApp} for ${selectedPlatform}.`
@@ -298,7 +298,7 @@ export function MobileSettings() {
               size='lg'
               disabled={!ready?.ready || publishMutation.isPending}
               onClick={() => publishMutation.mutate()}
-              className='px-8'
+              className='w-full sm:w-auto px-4 sm:px-8'
             >
               {publishMutation.isPending ? (
                 <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' />

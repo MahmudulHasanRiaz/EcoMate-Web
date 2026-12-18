@@ -262,7 +262,7 @@ export function MenuSettings() {
       <Separator />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
+        <TabsList className='w-full max-w-full justify-start overflow-x-auto no-scrollbar [&>*]:shrink-0'>
           <TabsTrigger value="header"><Layout className="h-4 w-4 mr-2" />Header Menu</TabsTrigger>
           <TabsTrigger value="mobile"><Smartphone className="h-4 w-4 mr-2" />Mobile Menu</TabsTrigger>
           <TabsTrigger value="footer"><Columns3 className="h-4 w-4 mr-2" />Footer Menu</TabsTrigger>
@@ -288,11 +288,11 @@ export function MenuSettings() {
         </TabsContent>
       </Tabs>
 
-      <div className="flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20">
         <div className="text-sm text-muted-foreground">
           Changes affect the storefront immediately after saving.
         </div>
-        <Button onClick={handleSave} size="lg" className="px-8" disabled={saveMut.isPending}>
+        <Button onClick={handleSave} size="lg" className="w-full sm:w-auto px-4 sm:px-8" disabled={saveMut.isPending}>
           {saveMut.isPending ? <EcoMateLoader size="sm" className="mr-2 text-white dark:text-white" /> : <Save className="h-4 w-4 mr-2" />}
           Save Changes
         </Button>

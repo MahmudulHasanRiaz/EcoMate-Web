@@ -76,7 +76,7 @@ export function ProductPnlTable({
           <Table className="dash-table">
             <TableHeader>
               <TableRow>
-                <TableHead className="sticky left-0 bg-card z-10">{showVariant ? 'Variant' : 'Product'}</TableHead>
+                <TableHead className="sticky left-0 bg-card z-10 max-w-[150px] sm:max-w-none">{showVariant ? 'Variant' : 'Product'}</TableHead>
                 <TableHead className="text-right">Gross</TableHead>
                 <TableHead className="text-right">Discounts</TableHead>
                 <TableHead className="text-right">Returns</TableHead>
@@ -97,13 +97,13 @@ export function ProductPnlTable({
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={showVariant && isVariantRow(r) ? `${r.productId}::${r.variantId ?? ''}` : r.productId}>
-                  <TableCell className="text-sm sticky left-0 bg-card z-10">
-                    <a href={appHref(detailHref(r))} className="font-medium text-foreground hover:underline">
+                  <TableCell className="text-sm sticky left-0 bg-card z-10 max-w-[150px] sm:max-w-none">
+                    <a href={appHref(detailHref(r))} className="block truncate font-medium text-foreground hover:underline">
                       {showVariant && isVariantRow(r) ? r.variantLabel : r.name}
                     </a>
                     {r.lowMargin ? (
                       <a href={appHref(detailHref(r))} title="Profit margin below 10%. Open the product to see why.">
-                        <Badge variant="warning" className="ml-2">
+                        <Badge variant="warning" className="mt-1 sm:ml-2 sm:mt-0">
                           Low margin
                         </Badge>
                       </a>

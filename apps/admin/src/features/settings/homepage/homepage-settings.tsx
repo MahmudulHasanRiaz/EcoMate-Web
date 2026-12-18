@@ -298,11 +298,11 @@ export function HomepageSettings() {
         )}
       </div>
 
-      <div className="flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20">
+      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20">
         <div className="text-sm text-muted-foreground">
           {isDirty ? 'You have unsaved changes.' : 'All changes are saved.'}
         </div>
-        <Button onClick={handleSave} size="lg" className="px-8" disabled={saveMut.isPending || !isDirty}>
+        <Button onClick={handleSave} size="lg" className="w-full sm:w-auto px-4 sm:px-8" disabled={saveMut.isPending || !isDirty}>
           {saveMut.isPending ? <EcoMateLoader size="sm" className="mr-2 text-white dark:text-white" /> : <Save className="h-4 w-4 mr-2" />}
           Save Changes
         </Button>

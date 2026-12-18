@@ -9,7 +9,7 @@ function Table({ className, ...props }: React.ComponentProps<'table'>) {
     >
       <table
         data-slot='table'
-        className={cn('w-full caption-bottom text-sm [&_td]:align-middle [&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:bg-card [&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:bg-card [&_td:last-child]:shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.18)]', className)}
+        className={cn('w-full caption-bottom text-sm [&_td]:align-middle [&_th:last-child:not([colspan])]:sm:sticky [&_th:last-child:not([colspan])]:sm:right-0 [&_th:last-child:not([colspan])]:sm:bg-card [&_td:last-child:not([colspan])]:sm:sticky [&_td:last-child:not([colspan])]:sm:right-0 [&_td:last-child:not([colspan])]:sm:bg-card [&_td:last-child:not([colspan])]:sm:shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.18)]', className)}
         {...props}
       />
     </div>

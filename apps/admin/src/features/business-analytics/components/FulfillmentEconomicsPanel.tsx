@@ -28,9 +28,9 @@ export function FulfillmentEconomicsPanel({ fulfillment }: { fulfillment: Fulfil
   const { totals, coverage } = fulfillment
   const hasCodGap = coverage.codOrders > 0
   const stat = (label: string, value: number, onlineOnly?: boolean) => (
-    <div>
+    <div className="min-w-0">
       <p className="text-[11px] text-muted-foreground">{label}</p>
-      <p className="text-lg font-bold tabular-nums">{formatBDT(value)}</p>
+      <p className="text-base sm:text-lg font-bold tabular-nums break-words">{formatBDT(value)}</p>
       {onlineOnly ? <p className="text-[11px] text-muted-foreground">online orders only</p> : null}
     </div>
   )

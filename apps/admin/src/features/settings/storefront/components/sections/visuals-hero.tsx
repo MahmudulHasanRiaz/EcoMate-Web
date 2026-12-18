@@ -48,20 +48,20 @@ export function VisualsHeroSection({ hook }: Props) {
           <Label className='text-xs font-medium text-foreground/80'>Hero Slides</Label>
           <p className='text-xs text-muted-foreground mb-2'>Banner images shown on the homepage slider.</p>
           {heroSlides.map((slide, i) => (
-            <div key={i} className='flex items-start gap-3 p-4 border rounded-lg bg-muted/30 mb-3'>
-              <div className='h-20 w-32 rounded border overflow-hidden bg-muted shrink-0 flex items-center justify-center'>
+            <div key={i} className='flex flex-col sm:flex-row items-start gap-3 p-3 sm:p-4 border rounded-lg bg-muted/30 mb-3'>
+              <div className='h-20 w-full sm:w-32 rounded border overflow-hidden bg-muted shrink-0 flex items-center justify-center'>
                 {slide.image
                   ? <SafeImage src={mediaUrl(slide.image)} alt={slide.alt || ''} className='h-full w-full object-cover' />
                   : <ImageIcon className='h-6 w-6 text-muted-foreground' />}
               </div>
-              <div className='flex-1 space-y-3'>
+              <div className='w-full min-w-0 flex-1 space-y-3'>
                 <div className='space-y-2'>
                   <Label className='text-xs'>Image URL</Label>
                   <Input value={slide.image || ''} onChange={e => {
                     const next = [...heroSlides]; next[i] = { ...next[i], image: e.target.value }; setHeroSlides(next)
                   }} placeholder='https://example.com/banner.jpg' />
                 </div>
-                <div className='grid grid-cols-2 gap-3'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
                   <div className='space-y-2'>
                     <Label className='text-xs'>Link (optional)</Label>
                     <Input value={slide.link || ''} onChange={e => {

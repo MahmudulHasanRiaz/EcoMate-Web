@@ -79,9 +79,9 @@ export function StatusBadge({
 }) {
   const Icon = icon === null ? null : (icon ?? TONE_ICONS[tone])
   return (
-    <span className={cn('status-pill gloss-sheen inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap', TONE_CLASSES[tone], className)}>
+    <span className={cn('status-pill gloss-sheen inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap', TONE_CLASSES[tone], className)}>
       {Icon ? <Icon className="h-3 w-3 shrink-0" aria-hidden /> : null}
-      {children}
+      <span className="min-w-0 truncate">{children}</span>
     </span>
   )
 }

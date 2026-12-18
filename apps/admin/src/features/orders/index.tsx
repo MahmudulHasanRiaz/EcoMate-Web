@@ -949,7 +949,7 @@ export function Orders() {
 
         <div className='rounded-lg border border-border/70 bg-card/60 backdrop-blur-md p-2.5 shadow-2xs space-y-2'>
           <div className='flex flex-wrap items-center gap-2'>
-            <div className='relative flex-1 min-w-[240px] max-w-md'>
+            <div className='relative basis-full min-w-0 sm:basis-auto sm:flex-1 sm:min-w-[240px] max-w-md'>
               <SearchIcon className='absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground/70' />
               <Input
                 ref={searchInputRef}
@@ -976,7 +976,7 @@ export function Orders() {
             </div>
 
             {!showTrashed && (
-              <div className='w-[135px]'>
+              <div className='min-w-0 flex-1 sm:w-[135px] sm:flex-none'>
                 <Select value={courierFilter} onValueChange={v => { setCourierFilter(v); setPage(1) }}>
                   <SelectTrigger className='h-8.5 text-xs bg-background/80 focus:bg-background border-border/60 shadow-2xs rounded-lg'>
                     <div className='flex items-center gap-1.5 truncate'>
@@ -995,7 +995,7 @@ export function Orders() {
             )}
 
             {!showTrashed && (
-              <div className='w-[165px]'>
+              <div className='min-w-0 flex-1 sm:w-[165px] sm:flex-none'>
                 <SearchableSelect
                   options={[
                     { id: 'all', label: 'All Staff' },
@@ -1376,8 +1376,8 @@ export function Orders() {
                       isExpanded && (
                         <TableRow key={`${o.id}-detail`} className='bg-muted/10 dark:bg-muted/5 hover:bg-surface-hover dark:hover:bg-surface-hover border-b border-border/50 dark:border-border/40'>
                           <TableCell colSpan={10} className='p-0 border-0'>
-                            <div className='overflow-hidden bg-muted/20 dark:bg-muted/10' style={{ borderTop: `2px solid ${accentColor}` }}>
-                              <div className='px-6 py-4.5 grid grid-cols-1 lg:grid-cols-5 gap-4.5'>
+                            <div className='sticky left-0 w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] lg:static lg:w-auto overflow-hidden bg-muted/20 dark:bg-muted/10' style={{ borderTop: `2px solid ${accentColor}` }}>
+                              <div className='px-3 sm:px-6 py-4.5 grid grid-cols-1 lg:grid-cols-5 gap-4.5'>
                                 <div className='lg:col-span-3 space-y-3'>
                                   <div className='flex items-center gap-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider'>
                                     <Package className='size-3.5' /> Products
@@ -1548,7 +1548,7 @@ export function Orders() {
                       )
                     ].filter(Boolean)
                   }) : (
-                    <TableRow><TableCell colSpan={10} className='p-0 border-0'><EmptyState hasActiveFilters={hasActiveFilters} showTrashed={showTrashed} onClear={clearAllFilters} /></TableCell></TableRow>
+                    <TableRow><TableCell colSpan={10} className='p-0 border-0'><div className='sticky left-0 w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2rem)] lg:static lg:w-auto'><EmptyState hasActiveFilters={hasActiveFilters} showTrashed={showTrashed} onClear={clearAllFilters} /></div></TableCell></TableRow>
                   )}
                 </TableBody>
               </Table>
@@ -1561,7 +1561,7 @@ export function Orders() {
             <span className='text-xs text-muted-foreground'>
               Page <span className='font-semibold text-foreground'>{page}</span> of <span className='font-semibold text-foreground'>{totalPages}</span> ({totalOrders} {showTrashed ? 'trashed orders' : 'orders'})
             </span>
-            <div className='flex items-center gap-1'>
+            <div className='flex max-w-full flex-wrap items-center justify-center gap-1'>
               <Button variant='outline' size='sm' className='h-8 w-8 p-0 rounded-lg shadow-2xs' disabled={page <= 1} onClick={() => setPage(p => p - 1)}>
                 <ChevronLeft className='h-3.5 w-3.5' />
               </Button>
@@ -1588,7 +1588,7 @@ export function Orders() {
         )}
 
         {selected.length > 0 && (
-          <div className='fixed bottom-4 left-1/2 w-[calc(100vw-1.5rem)] max-w-fit -translate-x-1/2 sm:bottom-5 bg-popover/95 backdrop-blur-md border border-border/80 shadow-pop rounded-lg px-3.5 py-2 flex flex-wrap items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
+          <div className='fixed bottom-[max(1rem,env(safe-area-inset-bottom))] max-h-[45dvh] overflow-y-auto overscroll-contain left-1/2 w-[calc(100vw-1.5rem)] max-w-fit -translate-x-1/2 sm:bottom-5 bg-popover/95 backdrop-blur-md border border-border/80 shadow-pop rounded-lg px-3.5 py-2 flex flex-wrap items-center gap-2.5 z-50 animate-in fade-in slide-in-from-bottom-3 duration-200'>
             <Button variant='ghost' size='icon' className='h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground' onClick={() => setSelected([])}>
               <X className='h-3.5 w-3.5' />
             </Button>

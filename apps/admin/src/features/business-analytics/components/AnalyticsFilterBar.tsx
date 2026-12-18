@@ -125,10 +125,10 @@ function DimSelect({
         <SelectTrigger className="tap-h h-10 w-36 cursor-pointer text-xs">
           <SelectValue placeholder={loading ? 'Loading…' : placeholder} />
         </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="__all">{loading ? 'Loading…' : placeholder}</SelectItem>
+        <SelectContent className="max-w-[calc(100vw-2rem)]">
+          <SelectItem value="__all" className="whitespace-normal break-words">{loading ? 'Loading…' : placeholder}</SelectItem>
           {options.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
+            <SelectItem key={o.value} value={o.value} className="whitespace-normal break-words">
               {o.label}
             </SelectItem>
           ))}

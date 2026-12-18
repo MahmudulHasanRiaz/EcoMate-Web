@@ -126,7 +126,7 @@ export function SettlementTable({
                     <TableCell className="text-sm text-right">
                       <Money amount={r.fulfillmentMargin} />
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground max-w-[220px]">
+                    <TableCell className="text-xs text-muted-foreground max-w-[160px] whitespace-normal sm:max-w-[220px]">
                       {r.disclosure ? plainLine(r.disclosure) : '—'}
                     </TableCell>
                   </TableRow>

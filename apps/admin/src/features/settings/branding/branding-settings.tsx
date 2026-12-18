@@ -189,8 +189,8 @@ export function BrandingSettings() {
 
           <div className='space-y-2'>
             <Label>Store Logo</Label>
-            <div className='flex items-start gap-3'>
-              <div className='h-16 w-40 rounded border overflow-hidden bg-muted shrink-0 flex items-center justify-center'>
+            <div className='flex flex-col sm:flex-row items-start gap-3'>
+              <div className='h-16 w-full max-w-40 sm:w-40 rounded border overflow-hidden bg-muted shrink-0 flex items-center justify-center'>
                 {storeLogo
                   ? <SafeImage src={mediaUrl(storeLogo)} alt='Store logo' className='h-full w-full object-contain' />
                   : <ImageIcon className='h-6 w-6 text-muted-foreground' />}
@@ -220,8 +220,8 @@ export function BrandingSettings() {
 
           <div className='space-y-2'>
             <Label>Default Social Share Image (Open Graph)</Label>
-            <div className='flex items-start gap-3'>
-              <div className='h-24 w-40 rounded border overflow-hidden bg-muted shrink-0 flex items-center justify-center'>
+            <div className='flex flex-col sm:flex-row items-start gap-3'>
+              <div className='h-24 w-full max-w-40 sm:w-40 rounded border overflow-hidden bg-muted shrink-0 flex items-center justify-center'>
                 {storefrontOgImage
                   ? <SafeImage src={mediaUrl(storefrontOgImage)} alt='OG image' className='h-full w-full object-cover' />
                   : <ImageIcon className='h-6 w-6 text-muted-foreground' />}
@@ -295,11 +295,11 @@ export function BrandingSettings() {
         </CardContent>
       </Card>
 
-      <div className='flex items-center justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20'>
+      <div className='flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between p-4 bg-muted/40 rounded-lg border border-dashed border-muted-foreground/20'>
         <div className='text-sm text-muted-foreground'>
           Branding changes take effect after refreshing the affected pages.
         </div>
-        <Button onClick={handleSave} size='lg' className='px-8 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]' disabled={setMut.isPending}>
+        <Button onClick={handleSave} size='lg' className='w-full sm:w-auto px-4 sm:px-8 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]' disabled={setMut.isPending}>
           {setMut.isPending ? <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' /> : <Save className='h-4 w-4 mr-2' />}
           Save Branding
         </Button>

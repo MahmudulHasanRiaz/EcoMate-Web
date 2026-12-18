@@ -262,7 +262,7 @@ export function TrackingSettings() {
 
       {/* Provider navigation — one provider's configuration visible at a time. */}
       <Tabs defaultValue='meta' className='w-full'>
-        <TabsList className='grid w-full grid-cols-3 sm:w-auto sm:min-w-[24rem] sm:grid-cols-5' aria-label='Tracking providers'>
+        <TabsList className='grid h-auto w-full grid-cols-3 sm:w-auto sm:min-w-[24rem] sm:grid-cols-5' aria-label='Tracking providers'>
           <TabsTrigger value='meta' className='gap-2'>
             {canMeta
               ? <span className={metaEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
@@ -642,11 +642,11 @@ export function TrackingSettings() {
         </TabsContent>
       </Tabs>
 
-      <div className='sticky bottom-4 flex items-center justify-between gap-4 p-4 bg-muted/80 backdrop-blur rounded-lg border border-dashed border-muted-foreground/20 shadow-lg'>
+      <div className='sticky bottom-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 p-4 bg-muted/80 backdrop-blur rounded-lg border border-dashed border-muted-foreground/20 shadow-lg'>
         <div className='text-sm text-muted-foreground'>
           Changes will take effect immediately. Tracked events include PageView, AddToCart, Purchase, and more.
         </div>
-        <Button onClick={handleSave} size='lg' className='px-8 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]' disabled={setMut.isPending}>
+        <Button onClick={handleSave} size='lg' className='w-full sm:w-auto px-4 sm:px-8 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]' disabled={setMut.isPending}>
           {setMut.isPending ? <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' /> : <Save className='h-4 w-4 mr-2' />}
           Save Changes
         </Button>

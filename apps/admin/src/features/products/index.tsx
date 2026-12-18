@@ -272,7 +272,7 @@ export function Products() {
               {selectedIds.length > 0 && <span className='text-primary font-semibold ml-2'>({selectedIds.length} selected)</span>}
             </p>
           </div>
-          <div className='flex items-center gap-2'>
+          <div className='flex flex-wrap items-center gap-2'>
             <Button
               variant='outline'
               size='sm'

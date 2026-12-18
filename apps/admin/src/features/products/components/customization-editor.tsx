@@ -192,7 +192,7 @@ export function CustomizationEditor({
             </div>
           ) : (
             <div className='space-y-2'>
-              <div className='grid grid-cols-[1fr_110px_110px_130px_32px] gap-2 text-xs text-muted-foreground px-1'>
+              <div className='hidden sm:grid sm:grid-cols-[1fr_110px_110px_130px_32px] gap-2 text-xs text-muted-foreground px-1'>
                 <span>Option label</span>
                 <span>Extra price (৳)</span>
                 <span>Extra cost (৳)</span>
@@ -200,7 +200,7 @@ export function CustomizationEditor({
                 <span />
               </div>
               {(g.options || []).map((o, oi) => (
-                <div key={oi} className='grid grid-cols-[1fr_110px_110px_130px_32px] gap-2 items-center'>
+                <div key={oi} className='grid grid-cols-2 sm:grid-cols-[1fr_110px_110px_130px_32px] gap-2 items-center'>
                   <Input
                     value={o.label}
                     placeholder='e.g. Gold Foil'

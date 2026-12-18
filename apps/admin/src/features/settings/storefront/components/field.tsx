@@ -100,7 +100,7 @@ export function Field({ fieldKey, schema, value, onChange, disabled, placeholder
             {value ? (
               <div className='relative h-24 w-full max-w-xs rounded-lg border overflow-hidden bg-muted group'>
                 <SafeImage src={mediaUrl(value)} alt='' className='h-full w-full object-cover' />
-                <div className='absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2'>
+                <div className='absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2'>
                   <Button type='button' variant='secondary' size='sm' onClick={() => setPickerOpen(true)}>Change</Button>
                   <Button type='button' variant='destructive' size='sm' onClick={() => onChange('')}><X className='h-3 w-3' /></Button>
                 </div>

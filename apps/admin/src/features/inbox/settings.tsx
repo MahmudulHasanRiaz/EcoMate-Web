@@ -214,7 +214,7 @@ function InboxSettingsForm() {
                 <ChannelBadge channel={ch} />
                 <span className="text-sm font-medium">{CHANNEL_LABELS[ch]}</span>
                 {state?.accountName && (
-                  <span className="truncate text-xs text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                     {state.accountName}
                   </span>
                 )}

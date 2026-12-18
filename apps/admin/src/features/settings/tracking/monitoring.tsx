@@ -156,12 +156,12 @@ export function TrackingMonitoring() {
                 {p.label}
               </Button>
             ))}
-            <div className='flex items-center gap-1 ml-2'>
+            <div className='flex flex-wrap items-center gap-1 sm:ml-2'>
               <Input
                 type='date'
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className='w-36 h-8 text-xs'
+                className='w-full min-w-0 sm:w-36 h-8 text-xs'
                 placeholder='Start date'
               />
               <span className='text-xs text-muted-foreground'>to</span>
@@ -169,7 +169,7 @@ export function TrackingMonitoring() {
                 type='date'
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className='w-36 h-8 text-xs'
+                className='w-full min-w-0 sm:w-36 h-8 text-xs'
                 placeholder='End date'
               />
               <Button
@@ -207,7 +207,7 @@ export function TrackingMonitoring() {
               {/* Business Orders */}
               <div>
                 <h4 className='text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3'>Business Orders</h4>
-                <div className='grid grid-cols-3 gap-4'>
+                <div className='grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4'>
                   <div className='rounded-md border p-3'>
                     <p className='text-sm text-muted-foreground'>New</p>
                     <p className='text-xl font-bold'>{reconciliation.data.reconciliation.newOrders}</p>
@@ -248,7 +248,7 @@ export function TrackingMonitoring() {
                     <p className='text-xs text-red-600'>OFF</p>
                   </div>
                 </div>
-                <div className='grid grid-cols-3 gap-4'>
+                <div className='grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4'>
                   <div className='rounded-md border border-emerald-200 bg-emerald-50 p-3'>
                     <p className='text-sm text-emerald-700'>Eligible for Tracking</p>
                     <p className='text-xl font-bold text-emerald-700'>{reconciliation.data.reconciliation.eligibleConfirmed}</p>

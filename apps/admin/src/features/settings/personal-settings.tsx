@@ -32,7 +32,7 @@ export function PersonalSettings() {
     <div>
       <h2 className='text-xl font-bold tracking-tight mb-6'>Personal Settings</h2>
       <Tabs defaultValue='profile'>
-        <TabsList className='mb-6'>
+        <TabsList className='mb-6 w-full max-w-full justify-start overflow-x-auto no-scrollbar [&>*]:shrink-0'>
           <TabsTrigger value='profile'><User className='h-4 w-4 mr-1' /> Profile</TabsTrigger>
           <TabsTrigger value='account'><Settings className='h-4 w-4 mr-1' /> Account</TabsTrigger>
           <TabsTrigger value='appearance'><Palette className='h-4 w-4 mr-1' /> Appearance</TabsTrigger>

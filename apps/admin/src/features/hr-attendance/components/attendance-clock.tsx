@@ -159,12 +159,12 @@ function ClockBody() {
             'hover:bg-surface-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
           )}
         >
-          <div className='flex items-center gap-1 text-[11px] font-medium tabular-nums text-muted-foreground group-hover:text-foreground transition-colors'>
+          <div className='max-[479px]:hidden flex items-center gap-1 text-[11px] font-medium tabular-nums text-muted-foreground group-hover:text-foreground transition-colors'>
             <Clock className='size-3 shrink-0 text-muted-foreground/70' />
             <span>{clock}</span>
           </div>
 
-          <span className='h-3 w-px bg-border/60' />
+          <span className='max-[479px]:hidden h-3 w-px bg-border/60' />
 
           <span
             className={cn(
@@ -193,7 +193,7 @@ function ClockBody() {
       <PopoverContent
         align='end'
         sideOffset={6}
-        className='w-80 sm:w-[360px] p-0 overflow-hidden rounded-lg border border-border/80 shadow-pop backdrop-blur-xl bg-popover/95'
+        className='w-[min(20rem,calc(100vw-1rem))] sm:w-[360px] max-h-[calc(100dvh-1rem)] overflow-y-auto p-0 rounded-lg border border-border/80 shadow-pop backdrop-blur-xl bg-popover/95'
       >
         {/* Dynamic State Header */}
         <div

@@ -34,11 +34,11 @@ export function OrderStatusSettings() {
         return (
         <Card key={s.id}>
           <CardContent className='p-4 space-y-3'>
-            <div className='flex items-center gap-3'>
+            <div className='flex flex-wrap items-center gap-2 sm:gap-3'>
               <GripVertical className='h-4 w-4 text-muted-foreground shrink-0' />
               <div className='h-5 w-5 rounded-full shrink-0' style={{ backgroundColor: s.color }} />
-              <input className='font-medium bg-transparent border-b border-transparent hover:border-muted-foreground/30 focus:border-primary outline-none flex-1' defaultValue={s.name} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== s.name) updateMut.mutate({ id: s.id, data: { name: e.target.value } }) }} />
-              <div className='flex items-center gap-3 shrink-0'>
+              <input className='font-medium bg-transparent border-b border-transparent hover:border-muted-foreground/30 focus:border-primary outline-none min-w-0 flex-1 basis-32' defaultValue={s.name} onBlur={(e) => { if (e.target.value.trim() && e.target.value !== s.name) updateMut.mutate({ id: s.id, data: { name: e.target.value } }) }} />
+              <div className='flex flex-wrap items-center gap-3'>
                 <Input type='color' defaultValue={s.color} className='w-8 h-7 p-0.5 border-0 cursor-pointer' onBlur={(e) => updateMut.mutate({ id: s.id, data: { color: e.target.value } })} />
                 <div className='flex items-center gap-1.5'><Switch defaultChecked={s.isInitial} onCheckedChange={(v) => updateMut.mutate({ id: s.id, data: { isInitial: v } })} /><Label className='text-[10px]'>Initial</Label></div>
                 <div className='flex items-center gap-1.5'><Switch defaultChecked={s.isFinal} onCheckedChange={(v) => updateMut.mutate({ id: s.id, data: { isFinal: v } })} /><Label className='text-[10px]'>Final</Label></div>

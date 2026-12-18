@@ -55,7 +55,7 @@ export function DateFilter() {
 
   return (
     <div className="flex min-w-0 w-full max-w-full flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-2 xl:w-auto">
-      <div className="flex min-h-9 min-w-0 max-w-full items-center gap-0.5 overflow-x-auto whitespace-nowrap no-scrollbar rounded-[4px] bg-muted p-0.5 text-muted-foreground border border-border/50">
+      <div className="flex min-h-9 min-w-0 max-w-full flex-wrap items-center gap-0.5 rounded-[4px] bg-muted p-0.5 text-muted-foreground border border-border/50">
         {DISPLAY_PRESETS.map(p => {
           const isActive = preset === p.key
           return (
@@ -91,7 +91,7 @@ export function DateFilter() {
               <ChevronDown className="h-3 w-3 opacity-50" />
             </button>
           </PopoverTrigger>
-            <PopoverContent className="w-auto max-w-[calc(100vw-1.5rem)] overflow-x-auto p-3 sm:p-4" align="end">
+            <PopoverContent className="w-auto max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-1rem)] overflow-auto overscroll-contain p-3 sm:p-4" align="end">
             <div className="flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="space-y-1">

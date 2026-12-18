@@ -37,7 +37,7 @@ export function RecognitionStrip({ strip }: { strip: RecognitionStripData }) {
                 <span className="min-w-0 truncate">{i.label}</span>
                 {i.hint ? <HintTooltip label={`About ${i.label}`} text={i.hint} compact /> : null}
               </p>
-              <p className={cn('tabular-nums', i.prominent ? 'text-lg font-bold' : 'text-base font-semibold')}>
+              <p className={cn('tabular-nums break-words', i.prominent ? 'text-base sm:text-lg font-bold' : 'text-sm sm:text-base font-semibold')}>
                 {i.value}
               </p>
             </div>

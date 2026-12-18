@@ -63,7 +63,7 @@ export function OrderCountsBand({
 export function ReturnsBand({ returns }: { returns: SalesSummaryData['returns'] }) {
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4" data-testid="returns-band">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="returns-band">
         <KpiCard
           title="Return Events"
           kpi={{ value: returns.events, state: 'ok', reason: 'Orders delivered then sent back in this period.', dateBasis: returns.dateBasis }}

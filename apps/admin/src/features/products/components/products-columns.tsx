@@ -59,7 +59,7 @@ export function productsColumns(
         const hasVariants = p.type === 'variable' && p.variants?.length > 0
         const variantSkus = hasVariants ? p.variants.map(v => v.sku).filter(Boolean) : []
         return (
-          <div className='space-y-0.5 max-w-[320px]'>
+          <div className='space-y-0.5 max-w-[220px] whitespace-normal break-words sm:max-w-[320px]'>
             <Link
               to='/op/products/$id'
               params={{ id: p.id }}

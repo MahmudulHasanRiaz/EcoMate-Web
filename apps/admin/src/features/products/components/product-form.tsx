@@ -1851,7 +1851,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
 
                   {variantList.length > 0 && (
                     <div className='border rounded-lg overflow-hidden'>
-                      <div className='bg-muted/30 px-4 py-2 border-b flex items-center justify-between'>
+                      <div className='bg-muted/30 px-3 sm:px-4 py-2 border-b flex flex-wrap items-center gap-2 justify-between'>
                         <h3 className='font-medium'>Variants ({variantList.length})</h3>
                         <div className='flex items-center gap-2'>
                           {(isLocalMode || isDuplicate) && localVariants.length > 0 && (
@@ -1869,7 +1869,7 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
                           <Button variant='outline' size='sm' onClick={() => setBulkUpdateOpen(true)} disabled={variantList.length === 0}>
                             Bulk Update
                           </Button>
-                          <span className='text-xs text-muted-foreground'>Drag to reorder · Click values to edit inline</span>
+                          <span className='hidden sm:inline text-xs text-muted-foreground'>Drag to reorder · Click values to edit inline</span>
                         </div>
                       </div>
                       <DndContext sensors={dndSensors} collisionDetection={closestCenter} onDragEnd={handleVariantDragEnd}>
@@ -2045,9 +2045,9 @@ setSelectedAttrs([]); setSelectedValues({}); setNewValueInput({});
           </div>
         </Tabs>
 
-        <div className='flex items-center justify-end gap-3 px-6 py-4 border-t mt-auto shrink-0 bg-muted/20'>
+        <div className='flex flex-wrap items-center justify-end gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-4 border-t mt-auto shrink-0 bg-muted/20'>
           {hasUnsavedEditChanges && (
-            <span className='mr-auto text-xs text-muted-foreground flex items-center gap-1.5' data-testid='unsaved-changes-indicator'>
+            <span className='w-full sm:w-auto sm:mr-auto text-xs text-muted-foreground flex items-center gap-1.5' data-testid='unsaved-changes-indicator'>
               <span className='h-1.5 w-1.5 rounded-full bg-amber-500' /> Unsaved changes
             </span>
           )}
@@ -2309,7 +2309,7 @@ function SortableImageCard({ url, isPrimary, onSetPrimary, onRemove }: { url: st
       <SafeImage src={imgUrl(url)} alt='' className='w-full h-full object-cover' />
       <button
         type='button'
-        className='absolute top-1 left-1 cursor-grab active:cursor-grabbing p-1 bg-black/40 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity touch-none'
+        className='absolute top-1 left-1 cursor-grab active:cursor-grabbing p-1 bg-black/40 text-white rounded opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity touch-none'
         {...attributes}
         {...listeners}
       >
@@ -2318,7 +2318,7 @@ function SortableImageCard({ url, isPrimary, onSetPrimary, onRemove }: { url: st
       <button
         type='button'
         onClick={() => onRemove(url)}
-        className='absolute top-1 right-1 bg-destructive text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity'
+        className='absolute top-1 right-1 bg-destructive text-white rounded-full p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity'
       >
         <X className='h-3 w-3' />
       </button>
@@ -2330,7 +2330,7 @@ function SortableImageCard({ url, isPrimary, onSetPrimary, onRemove }: { url: st
         <button
           type='button'
           onClick={() => onSetPrimary(url)}
-          className='absolute bottom-1 left-1 bg-foreground/70 text-background text-[10px] px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1'
+          className='absolute bottom-1 left-1 bg-foreground/70 text-background text-[10px] px-1.5 py-0.5 rounded opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-1'
         >
           <Star className='h-2.5 w-2.5' /> Primary
         </button>
@@ -2404,7 +2404,7 @@ function VariantRow({
   const variantImages = variant.images?.length ? variant.images : (variant.image ? [variant.image] : [])
 
   return (
-    <div className='p-3 flex items-center gap-3 text-sm hover:bg-surface-hover transition-colors'>
+    <div className='p-3 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center text-sm hover:bg-surface-hover transition-colors'>
       <div className='shrink-0 cursor-pointer' onClick={onImagePick}>
         {variantImages.length === 0 ? (
           <div className='h-12 w-12 rounded border bg-muted overflow-hidden flex items-center justify-center'>
@@ -2412,7 +2412,7 @@ function VariantRow({
           </div>
         ) : (
           <div className='relative'>
-            <div className='flex -space-x-2 hover:space-x-0.5 transition-all'>
+            <div className='flex max-w-12 overflow-hidden sm:max-w-none -space-x-2 hover:space-x-0.5 transition-all'>
               {variantImages.slice(0, 3).map((img: string, i: number) => (
                 <div key={i} className='h-12 w-12 rounded border bg-muted overflow-hidden shadow-sm' style={{ zIndex: 3 - i }}>
                   <SafeImage src={imgUrl(img)} alt='' className='h-full w-full object-cover' />
@@ -2459,7 +2459,7 @@ function VariantRow({
           {editing === 'price' ? (
             <div className='flex items-center gap-1'>
               <span className='text-xs text-muted-foreground'>{currencySymbol}</span>
-              <Input type='number' step='0.01' value={editValue} onChange={e => setEditValue(e.target.value)} className='h-7 text-xs py-0 px-2 w-24' autoFocus onBlur={saveEdit} onKeyDown={e => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }} />
+              <Input type='number' step='0.01' value={editValue} onChange={e => setEditValue(e.target.value)} className='h-7 text-xs py-0 px-2 w-full min-w-0 sm:w-24' autoFocus onBlur={saveEdit} onKeyDown={e => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }} />
             </div>
           ) : (
             <button onClick={() => startEdit('price', variant.price)} className='flex items-center gap-1 group'>
@@ -2475,7 +2475,7 @@ function VariantRow({
           {editing === 'salePrice' ? (
             <div className='flex items-center gap-1'>
               <span className='text-xs text-muted-foreground'>{currencySymbol}</span>
-              <Input type='number' step='0.01' value={editValue} onChange={e => setEditValue(e.target.value)} className='h-7 text-xs py-0 px-2 w-24' autoFocus onBlur={saveEdit} onKeyDown={e => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }} />
+              <Input type='number' step='0.01' value={editValue} onChange={e => setEditValue(e.target.value)} className='h-7 text-xs py-0 px-2 w-full min-w-0 sm:w-24' autoFocus onBlur={saveEdit} onKeyDown={e => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }} />
             </div>
           ) : (
             <button onClick={() => startEdit('salePrice', variant.salePrice)} className='flex items-center gap-1 group'>
@@ -2506,7 +2506,7 @@ function VariantRow({
           {editing === 'standardCost' ? (
             <div className='flex items-center gap-1'>
               <span className='text-xs text-muted-foreground'>{currencySymbol}</span>
-              <Input type='number' step='0.01' value={editValue} onChange={e => setEditValue(e.target.value)} className='h-7 text-xs py-0 px-2 w-24' autoFocus onBlur={saveEdit} onKeyDown={e => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }} />
+              <Input type='number' step='0.01' value={editValue} onChange={e => setEditValue(e.target.value)} className='h-7 text-xs py-0 px-2 w-full min-w-0 sm:w-24' autoFocus onBlur={saveEdit} onKeyDown={e => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }} />
             </div>
           ) : (
             <button onClick={() => startEdit('standardCost', variant.standardCost)} className='flex items-center gap-1 group'>

@@ -171,10 +171,10 @@ export function ShippingSettings() {
   )
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="space-y-4 sm:p-6">
       <h1 className="text-xl font-bold">Shipping Settings</h1>
 
-      <div className="flex gap-2 border-b pb-2">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar whitespace-nowrap border-b pb-2 [&>button]:shrink-0">
         <button onClick={() => setActiveTab('general')} className={`px-4 py-2 text-sm font-medium rounded-t ${activeTab === 'general' ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground'}`}>General</button>
         <button onClick={() => setActiveTab('options')} className={`px-4 py-2 text-sm font-medium rounded-t ${activeTab === 'options' ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground'}`}>Shipping Options</button>
         <button onClick={() => setActiveTab('zones')} className={`px-4 py-2 text-sm font-medium rounded-t ${activeTab === 'zones' ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground'}`}>Zone Groups</button>
@@ -186,7 +186,7 @@ export function ShippingSettings() {
           <CardContent className="space-y-4">
             <div>
               <Label>Shipping Mode</Label>
-              <div className="flex gap-4 mt-1">
+              <div className="flex flex-col gap-2 sm:flex-row sm:gap-4 mt-1">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input type="radio" name="mode" value="options" checked={shippingMode === 'options'} onChange={e => setShippingMode(e.target.value)} />
                   <span>Shipping Options (কাস্টমার নিজে অপশন সিলেক্ট করবে)</span>
@@ -197,7 +197,7 @@ export function ShippingSettings() {
                 </label>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><Label>Default Delivery Charge (৳)</Label><Input type="number" step="0.01" value={deliveryCharge} onChange={e => setDeliveryCharge(e.target.value)} /></div>
               <div><Label>Free Delivery Minimum (৳)</Label><Input type="number" step="0.01" value={freeDeliveryMin} onChange={e => setFreeDeliveryMin(e.target.value)} /></div>
             </div>

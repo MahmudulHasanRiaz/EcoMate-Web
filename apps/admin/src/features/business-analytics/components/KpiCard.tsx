@@ -70,7 +70,7 @@ export function KpiCard({ title, kpi, format, formulaVersion, drilldownHref, ani
         return <MetricUnavailable reason={kpi.reason} />
       case 'estimated':
         return (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="kpi-value">
               {value(kpi.value as number)}
             </p>
