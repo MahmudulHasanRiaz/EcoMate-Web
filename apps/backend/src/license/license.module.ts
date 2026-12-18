@@ -8,6 +8,7 @@ import { LicenseController } from './license.controller';
 import { LicenseService } from './license.service';
 import { LicenseActivationService } from './license-activation.service';
 import { LicenseGuard } from './license.guard';
+import { CachePurgeModule } from '../cache-purge/cache-purge.module';
 
 export function createLicenseEngine(config: ConfigService): LicenseEngine {
   const url =
@@ -32,6 +33,10 @@ export function createLicenseEngine(config: ConfigService): LicenseEngine {
 
 @Global()
 @Module({
+  // CachePurgeModule only depends on the global Prisma/Cache modules,
+  // so importing it here is cycle-free; it lets licence changes
+  // revalidate the storefront `config` tag (no manual purge).
+  imports: [CachePurgeModule],
   controllers: [LicenseController],
   providers: [
     LicenseService,

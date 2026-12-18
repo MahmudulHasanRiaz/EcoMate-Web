@@ -108,6 +108,16 @@ export function mergeDeferredConfig(
   full: StorefrontConfig,
 ): StorefrontConfig {
   const merged: StorefrontConfig = { ...full, ...critical };
+  // licenseFeatures is the one critical field the full client fetch is
+  // FRESHER on: the SSR critical set comes from a Next-cached
+  // /license/status (SWR — one licence sync behind), while the backend
+  // now attaches the effective set to every config response. Prefer
+  // the full fetch's set when present so a restored feature unlocks
+  // without a manual purge; older backends omit it and the SSR set
+  // stands.
+  if (Array.isArray(full.licenseFeatures)) {
+    merged.licenseFeatures = full.licenseFeatures;
+  }
   for (const key of DEFERRED_CONFIG_KEYS) {
     (merged as any)[key] = (full as any)[key] ?? DEFERRED_CONFIG_DEFAULTS[key];
   }

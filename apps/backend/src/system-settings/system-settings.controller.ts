@@ -544,11 +544,27 @@ export class SystemSettingsController {
     return { config: state.config, brokenItemIds: state.brokenItemIds };
   }
 
+  /**
+   * Effective licence features for the public storefront config.
+   * Attached FRESH on every response (never baked into the Redis-cached
+   * config): a licence sync that adds/removes a feature (e.g.
+   * storefront_wishlist) must show on the storefront without a manual
+   * cache purge. Previously the payload had no licenseFeatures at all,
+   * so the client-side config fetch could wipe the SSR-merged set and
+   * the wishlist stayed locked at 119/119 until purge.
+   */
+  private effectiveLicenseFeatures(): string[] {
+    if (process.env.SKIP_LICENSE_CHECK === 'true') return ['*'];
+    return this.featureFlags.getActiveFeatures?.() ?? [];
+  }
+
   @Public()
   @Get('storefront')
   async getStorefrontConfig() {
     const cached = await this.cache.get<any>('storefront:config');
-    if (cached) return cached;
+    if (cached) {
+      return { ...cached, licenseFeatures: this.effectiveLicenseFeatures() };
+    }
 
     let result: any;
     try {
@@ -960,10 +976,12 @@ export class SystemSettingsController {
       }
 
       await this.cache.set('storefront:config', result);
-      return result;
+      return { ...result, licenseFeatures: this.effectiveLicenseFeatures() };
     } catch {
       const stale = await this.cache.getStale<any>('storefront:config');
-      if (stale) return stale;
+      if (stale) {
+        return { ...stale, licenseFeatures: this.effectiveLicenseFeatures() };
+      }
       throw new InternalServerErrorException(
         'Failed to load storefront configuration',
       );

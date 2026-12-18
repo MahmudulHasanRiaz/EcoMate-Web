@@ -88,7 +88,7 @@ describe('SystemSettingsController', () => {
         {} as any,
         {} as any,
         cache as any,
-        { canUse: jest.fn().mockReturnValue(true) } as any,
+        { canUse: jest.fn().mockReturnValue(true), getActiveFeatures: jest.fn().mockReturnValue(['storefront_wishlist']) } as any,
         {
           revalidateStorefront: jest.fn().mockResolvedValue({
             status: 'purged',
@@ -103,6 +103,21 @@ describe('SystemSettingsController', () => {
       expect(cfg.order.blockedPhoneMessage).toBe(
         'This phone number has been blocked. Please contact support.',
       );
+    });
+
+    it('attaches fresh effective licenseFeatures to the config payload', async () => {
+      const cfg = await mockController().getStorefrontConfig();
+      expect(cfg.licenseFeatures).toEqual(['storefront_wishlist']);
+    });
+
+    it('overwrites a stale cached licenseFeatures on the cached path', async () => {
+      const ctrl: any = mockController();
+      ctrl.cache.get.mockResolvedValue({
+        store: { name: 'Cached' },
+        licenseFeatures: [],
+      });
+      const cfg = await ctrl.getStorefrontConfig();
+      expect(cfg.licenseFeatures).toEqual(['storefront_wishlist']);
     });
 
     it('uses the configured blocked_phone_message value', async () => {
@@ -133,7 +148,7 @@ describe('SystemSettingsController', () => {
         {} as any,
         {} as any,
         cache as any,
-        { canUse: jest.fn().mockReturnValue(true) } as any,
+        { canUse: jest.fn().mockReturnValue(true), getActiveFeatures: jest.fn().mockReturnValue(['storefront_wishlist']) } as any,
         {
           revalidateStorefront: jest.fn().mockResolvedValue({
             status: 'purged',

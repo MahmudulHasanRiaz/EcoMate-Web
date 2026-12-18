@@ -100,4 +100,21 @@ describe('P2 storefront config split', () => {
     expect(critical.length).toBeLessThan(full.length);
     expect(critical.length).toBeLessThan(full.length * 0.75);
   });
+  it('merge prefers the full fetch licenseFeatures over a stale SSR set', () => {
+    // Live bug: admin 119/119, storefront /wishlist locked until purge —
+    // the SSR critical set was one licence sync behind (SWR) and the
+    // merge let it override the fresher client config fetch.
+    const full = { ...fullConfig(), licenseFeatures: ['storefront_wishlist'] };
+    const critical = { ...pickCriticalConfig(full), licenseFeatures: [] };
+    expect(mergeDeferredConfig(critical, full).licenseFeatures).toEqual([
+      'storefront_wishlist',
+    ]);
+  });
+
+  it('merge keeps the SSR licenseFeatures when the full fetch omits it', () => {
+    const full = fullConfig();
+    delete (full as any).licenseFeatures;
+    const critical = pickCriticalConfig(fullConfig());
+    expect(mergeDeferredConfig(critical, full).licenseFeatures).toEqual(['*']);
+  });
 });

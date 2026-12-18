@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
-import { getStorefrontConfig, StorefrontConfig } from "@/lib/api/storefront-config";
+import { getStorefrontConfig, getLicenseFeaturesFresh, StorefrontConfig } from "@/lib/api/storefront-config";
 import { mergeDeferredConfig } from "@/lib/api/storefront-config-split";
 
 const DEFAULT_CONFIG: StorefrontConfig = {
@@ -73,6 +73,24 @@ export function StorefrontConfigProvider({ children, initialConfig, needsDeferre
   // the critical subset. First paint never waits on this; consumers of
   // deferred fields are route-specific (checkout / PDP / thank-you)
   // and render after mount.
+  // Licence self-heal: SSR licenseFeatures can be one sync behind
+  // (Next data-cache SWR). Re-check /license/status once on mount and
+  // adopt the fresh set so a restored feature (e.g. wishlist) unlocks
+  // — and a removed one locks — without a manual cache purge. A failed
+  // check keeps the SSR set (never lock on a transient error).
+  useEffect(() => {
+    let cancelled = false;
+    getLicenseFeaturesFresh().then((features) => {
+      if (cancelled || !features) return;
+      setConfig((prev) =>
+        prev.licenseFeatures?.join("\u0000") === features.join("\u0000")
+          ? prev
+          : { ...prev, licenseFeatures: features },
+      );
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   useEffect(() => {
     if (!needsDeferredConfig) return;
     let cancelled = false;
@@ -87,7 +105,12 @@ export function StorefrontConfigProvider({ children, initialConfig, needsDeferre
   const refresh = useCallback(() => {
     setIsLoading(true);
     getStorefrontConfig()
-      .then(setConfig)
+      .then((full) =>
+        setConfig((prev) => ({
+          ...full,
+          licenseFeatures: full.licenseFeatures ?? prev.licenseFeatures,
+        })),
+      )
       .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);

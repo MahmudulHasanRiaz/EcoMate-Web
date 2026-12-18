@@ -1,15 +1,19 @@
 import {
   ForbiddenException,
+  Inject,
   Injectable,
   Logger,
   OnModuleDestroy,
   OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { FeatureFlagsService } from '@ecomate/feature-flags';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 import { LicenseActivationService } from './license-activation.service';
+import { CacheService } from '../cache/cache.service';
+import { CachePurgeService } from '../cache-purge/cache-purge.service';
 import {
   issueLocalDemoEntitlement,
   verifyLocalDemoEntitlement,
@@ -190,7 +194,54 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
     private featureFlags: FeatureFlagsService,
     private config: ConfigService,
     private licenseActivation: LicenseActivationService,
+    // Optional so unit-test doubles / partial module graphs keep working;
+    // in the real app both are global/module-provided.
+    @Optional() @Inject(CacheService) private cache?: CacheService,
+    @Optional()
+    @Inject(CachePurgeService)
+    private cachePurge?: CachePurgeService,
   ) {}
+
+  /**
+   * A licence change (activate / sync / demo preset / periodic
+   * revalidation) changes which storefront surfaces exist — wishlist,
+   * gateways, tracking pixels, … The storefront caches its config +
+   * /license/status under the Next `config` tag (SWR), so without this
+   * a restored feature stayed locked on the storefront until a manual
+   * "Purge all cache" (observed live: 119/119 in admin, /wishlist
+   * still "not available on your current plan"). Best-effort and
+   * fire-and-forget: freshness plumbing must never fail a licence
+   * operation, and the storefront provider also re-checks
+   * /license/status on mount as a second self-heal.
+   */
+  private invalidateStorefrontLicenseCache(): void {
+    void (async () => {
+      try {
+        await this.cache?.delete?.('storefront:config');
+      } catch (err: any) {
+        this.logger.warn(
+          '[License] storefront config cache delete failed:',
+          err?.message || err,
+        );
+      }
+      try {
+        const result = await this.cachePurge?.revalidateStorefront(
+          undefined,
+          ['config'],
+        );
+        if (result && result.status !== 'purged') {
+          this.logger.warn(
+            `[License] storefront config revalidation ${result.status}: ${result.detail}`,
+          );
+        }
+      } catch (err: any) {
+        this.logger.warn(
+          '[License] storefront config revalidation failed:',
+          err?.message || err,
+        );
+      }
+    })();
+  }
 
   // ── Configuration ────────────────────────────────────────────────────────
 
@@ -367,6 +418,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
       await this.applyVerificationResult(lic, activation, creds, {
         persist: true,
       });
+      this.invalidateStorefrontLicenseCache();
     } catch (err: any) {
       const msg = err?.message?.toLowerCase() || '';
       if (
@@ -928,6 +980,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
         : DEFAULT_REVALIDATE_MS,
     );
 
+    this.invalidateStorefrontLicenseCache();
     return {
       success: true,
       state: 'demo',
@@ -985,6 +1038,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
             state: this.featureFlags.getRuntimeStatus().state,
           };
         }
+        this.invalidateStorefrontLicenseCache();
         await this.licenseActivation.activate({
           licenseKey,
           // Column name is historical; it now stores the StackMate URL
@@ -1130,6 +1184,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
 
     if (this.isDemoActivation(activation, creds)) {
       const ok = await this.validateDemoActivation(activation, creds);
+      this.invalidateStorefrontLicenseCache();
       return ok
         ? {
             success: true,
@@ -1202,6 +1257,7 @@ export class LicenseService implements OnModuleInit, OnModuleDestroy {
       if (!(await this.prisma.isRestoreWriteBlocked())) {
         await this.licenseActivation.deactivate(result.error);
       }
+      this.invalidateStorefrontLicenseCache();
     }
     // Transient failures: cached grace (or locked) already applied; the
     // stored row stays untouched so the next sync/restart can recover.

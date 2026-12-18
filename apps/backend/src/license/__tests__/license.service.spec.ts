@@ -11,6 +11,8 @@ import { FeatureFlagsService } from '@ecomate/feature-flags';
 import { ConfigService } from '@nestjs/config';
 import { LicenseActivationService } from '../license-activation.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CacheService } from '../../cache/cache.service';
+import { CachePurgeService } from '../../cache-purge/cache-purge.service';
 
 describe('LicenseService', () => {
   let service: LicenseService;
@@ -696,6 +698,40 @@ describe('LicenseService', () => {
       expect(rebooted.getStatus().state).toBe('demo');
       expect(rebooted.getStatus().features).toContain('admin_hr');
       rebooted.onModuleDestroy();
+    });
+  });
+  describe('storefront licence cache invalidation (no manual purge)', () => {
+    it('deletes backend config cache and revalidates storefront config tag', async () => {
+      const cache = { delete: jest.fn().mockResolvedValue(undefined) };
+      const cachePurge = {
+        revalidateStorefront: jest
+          .fn()
+          .mockResolvedValue({ status: 'purged', detail: '' }),
+      };
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          LicenseService,
+          {
+            provide: FeatureFlagsService,
+            useFactory: () => new FeatureFlagsService(mockEngine as any),
+          },
+          { provide: ConfigService, useValue: mockConfig },
+          { provide: LicenseActivationService, useValue: mockActivation },
+          { provide: PrismaService, useValue: mockPrisma },
+          { provide: CacheService, useValue: cache },
+          { provide: CachePurgeService, useValue: cachePurge },
+        ],
+      }).compile();
+      const svc = module.get<LicenseService>(LicenseService);
+      (svc as any).invalidateStorefrontLicenseCache();
+      // Fire-and-forget: flush microtasks.
+      await new Promise((r) => setImmediate(r));
+      expect(cache.delete).toHaveBeenCalledWith('storefront:config');
+      expect(cachePurge.revalidateStorefront).toHaveBeenCalledWith(
+        undefined,
+        ['config'],
+      );
+      svc.onModuleDestroy();
     });
   });
 });

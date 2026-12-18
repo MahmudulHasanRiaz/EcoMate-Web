@@ -1,5 +1,14 @@
-import { describe, it, expect } from 'vitest';
-import { hasLicenseFeature } from '@/lib/api/storefront-config';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const apiGet = vi.fn();
+vi.mock('@/lib/api-client', () => ({
+  default: { get: (...args: unknown[]) => apiGet(...args) },
+}));
+
+import {
+  hasLicenseFeature,
+  getLicenseFeaturesFresh,
+} from '@/lib/api/storefront-config';
 
 describe('hasLicenseFeature (license wildcard)', () => {
   it("opens every feature for the '*' plan", () => {
@@ -18,5 +27,30 @@ describe('hasLicenseFeature (license wildcard)', () => {
     expect(hasLicenseFeature(null, 'admin_combos')).toBe(false);
     expect(hasLicenseFeature(undefined, 'admin_combos')).toBe(false);
     expect(hasLicenseFeature({}, 'admin_combos')).toBe(false);
+  });
+});
+
+describe('getLicenseFeaturesFresh (no-purge licence self-heal)', () => {
+  beforeEach(() => apiGet.mockReset());
+
+  it('returns the fresh effective set from /license/status', async () => {
+    apiGet.mockResolvedValue({
+      data: { active: true, features: ['storefront_wishlist', 'gateway_bkash'] },
+    });
+    await expect(getLicenseFeaturesFresh()).resolves.toEqual([
+      'storefront_wishlist',
+      'gateway_bkash',
+    ]);
+    expect(apiGet).toHaveBeenCalledWith('/license/status');
+  });
+
+  it('returns null on failure so the SSR set stands (never lock on error)', async () => {
+    apiGet.mockRejectedValue(new Error('network'));
+    await expect(getLicenseFeaturesFresh()).resolves.toBeNull();
+  });
+
+  it('returns null on a malformed payload', async () => {
+    apiGet.mockResolvedValue({ data: { features: 'storefront_wishlist' } });
+    await expect(getLicenseFeaturesFresh()).resolves.toBeNull();
   });
 });

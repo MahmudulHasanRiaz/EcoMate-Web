@@ -219,3 +219,27 @@ export async function getStorefrontConfig(): Promise<StorefrontConfig> {
 export function clearConfigCache() {
   cachedConfig = null;
 }
+
+/**
+ * Fresh effective licence features from the public /license/status.
+ * The SSR config merges licenseFeatures from a Next-cached fetch
+ * (revalidate + SWR), so right after a licence sync the first
+ * storefront render can still carry the previous feature set —
+ * observed live: admin 119/119 while /wishlist said "not available
+ * on your current plan" until a manual cache purge. The provider
+ * re-checks this on mount so the storefront self-heals with no purge.
+ * Returns null on any failure (keep the SSR set; never lock on a
+ * transient fetch error).
+ */
+export async function getLicenseFeaturesFresh(): Promise<string[] | null> {
+  try {
+    const { data } = await apiClient.get<{ features?: unknown }>(
+      "/license/status",
+    );
+    return Array.isArray(data?.features)
+      ? data.features.filter((f): f is string => typeof f === "string")
+      : null;
+  } catch {
+    return null;
+  }
+}
