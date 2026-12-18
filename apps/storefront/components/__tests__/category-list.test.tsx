@@ -54,5 +54,10 @@ describe('CategoryList centering (category-name-center)', () => {
       expect(nameEl.classList.contains('block')).toBe(true);
       expect(nameEl.classList.contains('w-full')).toBe(true);
     }
+    for (const name of ['Scroll categories left', 'Scroll categories right']) {
+      const arrow = screen.getByRole('button', { name });
+      expect(arrow.className).toContain('h-11');
+      expect(arrow.className).toContain('w-11');
+    }
   });
 });

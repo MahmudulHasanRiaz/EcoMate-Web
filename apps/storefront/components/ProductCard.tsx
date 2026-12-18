@@ -211,7 +211,7 @@ const isVar = product.type === 'variable' && (
         </div>
       )}
       {isOos && (
-        <div className="absolute top-2 left-12 z-10">
+        <div className="absolute left-14 top-3 z-10">
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
             Out of Stock
           </span>
@@ -253,7 +253,7 @@ const isVar = product.type === 'variable' && (
         <button
           onClick={(e) => { e.stopPropagation(); toggle(product.id); }}
           aria-label={isWishlisted(product.id) ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          className={`absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all z-10 ${
+          className={`absolute left-1 top-1 z-10 flex h-11 w-11 items-center justify-center rounded-full transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue ${
             isWishlisted(product.id)
               ? 'bg-red-500 text-white shadow-md'
               : 'bg-white/80 text-gray-400 hover:text-red-500 hover:bg-white'
@@ -285,21 +285,21 @@ const isVar = product.type === 'variable' && (
           </div>
 
           {inCart ? (
-            <div className="flex items-center h-[34px] md:h-[40px] w-full border-2 border-brand-blue/20 rounded-lg overflow-hidden">
+            <div className="flex h-11 w-full md:h-11 border-2 border-brand-blue/20 rounded-lg overflow-hidden">
               <button onClick={() => updateQuantity(product.id, quantity - 1)}
-                className="w-10 h-full bg-white text-brand-blue-text border-r border-brand-blue/10 flex items-center justify-center font-black hover:bg-brand-blue/5 transition-colors">-</button>
+                className="h-full w-11 shrink-0 bg-white text-brand-blue-text border-r border-brand-blue/10 flex items-center justify-center font-black hover:bg-brand-blue/5 transition-colors">-</button>
               <div className="flex-1 h-full flex items-center justify-center font-black text-brand-blue-text bg-brand-blue/5 text-[14px]">{quantity}</div>
               <button onClick={() => updateQuantity(product.id, quantity + 1)}
-                className="w-10 h-full bg-white text-brand-blue-text border-l border-brand-blue/10 flex items-center justify-center font-black hover:bg-brand-blue/5 transition-colors">+</button>
+                className="h-full w-11 shrink-0 bg-white text-brand-blue-text border-l border-brand-blue/10 flex items-center justify-center font-black hover:bg-brand-blue/5 transition-colors">+</button>
             </div>
           ) : isOos ? (
             <button disabled
-              className="w-full h-[34px] md:h-[40px] bg-gray-100 text-gray-400 font-bold text-[12px] md:text-[13px] rounded-lg flex items-center justify-center gap-2 cursor-not-allowed">
+              className="h-11 w-full bg-gray-100 text-gray-400 font-bold text-[12px] md:text-[13px] rounded-lg flex items-center justify-center gap-2 cursor-not-allowed">
               Out of Stock
             </button>
           ) : (
             <button onClick={handleAddToCart}
-              className="w-full h-[34px] md:h-[40px] bg-white text-brand-blue-text font-bold text-[12px] md:text-[13px] border-2 border-brand-blue/20 rounded-lg flex items-center justify-center gap-2 hover:bg-brand-blue hover:text-white hover:border-brand-blue transition-all group/btn">
+              className="h-11 w-full bg-white text-brand-blue-text font-bold text-[12px] md:text-[13px] border-2 border-brand-blue/20 rounded-lg flex items-center justify-center gap-2 hover:bg-brand-blue hover:text-white hover:border-brand-blue transition-all group/btn">
               <ShoppingCart size={16} strokeWidth={2.5} className="group-hover/btn:scale-110 transition-transform" />
               {isVar ? 'ADD TO CART' : 'ADD TO CART'}
             </button>

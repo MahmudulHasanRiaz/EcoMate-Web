@@ -54,7 +54,7 @@ export default function Header({}: {}) {
                 window.dispatchEvent(new CustomEvent('open-mobile-menu'));
               }}
               aria-label="Open menu"
-              className="p-1.5 -ml-1.5 text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
+              className="-ml-2 flex h-11 w-11 items-center justify-center text-gray-700 hover:bg-gray-100 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
             >
               <Menu size={20} strokeWidth={2} />
             </button>
@@ -101,11 +101,11 @@ export default function Header({}: {}) {
               <Link
                 href="/cart"
                 aria-label={cartLoaded ? `Cart, ${cartCount} item${cartCount === 1 ? '' : 's'}` : 'Cart'}
-                className="flex flex-col items-center group relative text-gray-600 gap-0.5 p-1 md:p-0"
+                className="relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-full text-gray-600 group focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue md:min-h-0 md:min-w-0"
               >
                 <div className="relative">
                   <ShoppingCart size={20} className="stroke-[1.5]" />
-                  <span aria-hidden="true" className={`absolute -top-1.5 -right-1.5 w-[16px] h-[16px] bg-brand-blue text-white text-[9px] flex items-center justify-center rounded-full font-bold shadow-sm ${cartLoaded ? '' : 'invisible'}`}>
+                  <span aria-hidden="true" className={`absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white shadow-sm ring-2 ring-white ${cartLoaded ? '' : 'invisible'}`}>
                     {cartLoaded ? cartCount : ''}
                   </span>
                 </div>
@@ -278,7 +278,7 @@ function HeaderAction({ icon, label, count, hideOnMobile, onClick, href }: { ico
       <div className="relative">
         {icon}
         {count !== undefined && (
-          <span className="absolute -top-1 -right-1 w-[15px] h-[15px] bg-brand-blue text-white text-[9px] flex items-center justify-center rounded-full font-bold">
+          <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white ring-2 ring-white">
             {count}
           </span>
         )}
@@ -289,7 +289,7 @@ function HeaderAction({ icon, label, count, hideOnMobile, onClick, href }: { ico
 
   if (href) {
     return (
-      <Link href={href} className={`${hideOnMobile ? 'hidden md:flex' : 'flex'} flex-col items-center text-gray-600 hover:text-brand-blue transition-colors group gap-0.5`}>
+      <Link href={href} className={`${hideOnMobile ? 'hidden md:flex' : 'flex'} min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-full text-gray-600 transition-colors group hover:text-brand-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue md:min-h-0 md:min-w-0`}>
         {content}
       </Link>
     );
@@ -298,7 +298,7 @@ function HeaderAction({ icon, label, count, hideOnMobile, onClick, href }: { ico
   return (
     <button 
       onClick={onClick || (() => {})}
-      className={`${hideOnMobile ? 'hidden md:flex' : 'flex'} flex-col items-center text-gray-600 hover:text-brand-blue transition-colors group gap-0.5`}
+      className={`${hideOnMobile ? 'hidden md:flex' : 'flex'} min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-full text-gray-600 transition-colors group hover:text-brand-blue focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue md:min-h-0 md:min-w-0`}
     >
       {content}
     </button>

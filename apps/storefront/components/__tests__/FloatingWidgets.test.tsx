@@ -68,6 +68,10 @@ describe('FloatingWidgets viewport placement', () => {
     expect(html).toContain('var(--ecomate-live-chat-offset,0px)');
     expect(html).toContain('env(safe-area-inset-bottom)');
     expect(html).toContain('safe-area-inset-right');
+    expect(html).toContain('5.75rem+env(safe-area-inset-bottom)');
+    const cart = container.querySelector('#floating-cart');
+    expect(cart?.tagName).toBe('BUTTON');
+    expect(cart).toHaveAttribute('tabindex', '-1');
   });
 });
 

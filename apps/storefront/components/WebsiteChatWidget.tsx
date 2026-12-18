@@ -371,7 +371,7 @@ export default function WebsiteChatWidget() {
 
   // Panel sits above the support/launcher button in both modes.
   const panelBottom =
-    "bottom-[calc(max(9.5rem,env(safe-area-inset-bottom)+5rem))] md:bottom-[calc(max(6rem,env(safe-area-inset-bottom)+4.5rem))]";
+    "bottom-[calc(10.25rem+env(safe-area-inset-bottom))] md:bottom-[calc(max(6rem,env(safe-area-inset-bottom)+4.5rem))]";
 
   return (
     <>
@@ -380,14 +380,14 @@ export default function WebsiteChatWidget() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label={unread > 0 ? `${t.open}. ${t.unread(unread)}` : t.open}
-          className="fixed bottom-[calc(max(5rem,env(safe-area-inset-bottom)))] md:bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-[max(1.5rem,env(safe-area-inset-right))] z-[60] w-14 h-14 rounded-full bg-brand-blue text-white shadow-2xl flex items-center justify-center hover:scale-105 transition-transform"
+          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-[max(1.5rem,env(safe-area-inset-right))] z-[60] w-14 h-14 rounded-full bg-brand-blue text-white shadow-2xl flex items-center justify-center hover:scale-105 transition-transform"
           style={brandColor ? { backgroundColor: brandColor } : undefined}
         >
           <MessageCircle size={26} aria-hidden="true" />
           {unread > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center"
+              className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[11px] font-bold flex items-center justify-center ring-2 ring-white"
             >
               {unread > 99 ? "99+" : unread}
             </span>
@@ -417,7 +417,7 @@ export default function WebsiteChatWidget() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t.close}
-              className="p-1.5 rounded hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             >
               <X size={18} aria-hidden="true" />
             </button>

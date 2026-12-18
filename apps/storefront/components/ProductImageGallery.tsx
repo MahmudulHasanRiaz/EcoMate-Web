@@ -344,7 +344,8 @@ export function ProductImageGallery({ images: rawImages, productName, badge, med
                 {activeIndex > 0 && (
                   <button
                     onClick={(e) => { e.stopPropagation(); goPrev(); }}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-black/45 hover:bg-black/70 text-white rounded-[3px] transition-all z-10 opacity-0 group-hover/gal:opacity-100 focus-visible:opacity-100"
+                    aria-label="Previous image"
+                    className="absolute left-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[3px] bg-black/45 text-white opacity-100 transition-all hover:bg-black/70 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white md:opacity-0 md:group-hover/gal:opacity-100"
                   >
                     <ChevronLeft size={18} strokeWidth={2.5} />
                   </button>
@@ -352,7 +353,8 @@ export function ProductImageGallery({ images: rawImages, productName, badge, med
                 {activeIndex < images.length - 1 && (
                   <button
                     onClick={(e) => { e.stopPropagation(); goNext(); }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-black/45 hover:bg-black/70 text-white rounded-[3px] transition-all z-10 opacity-0 group-hover/gal:opacity-100 focus-visible:opacity-100"
+                    aria-label="Next image"
+                    className="absolute right-2 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-[3px] bg-black/45 text-white opacity-100 transition-all hover:bg-black/70 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white md:opacity-0 md:group-hover/gal:opacity-100"
                   >
                     <ChevronRight size={18} strokeWidth={2.5} />
                   </button>
@@ -363,7 +365,7 @@ export function ProductImageGallery({ images: rawImages, productName, badge, med
             {hasMultiple && (
               <button
                 onClick={() => setIsAutoPlaying(p => !p)}
-                className="absolute bottom-3 left-3 w-8 h-8 flex items-center justify-center bg-black/50 backdrop-blur-sm text-white/80 hover:text-white rounded-full transition-all z-10"
+                className="absolute bottom-3 left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white/80 backdrop-blur-sm transition-all hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                 title={isAutoPlaying ? 'Pause slideshow' : 'Play slideshow'}
               >
                 {isAutoPlaying ? <Pause size={14} /> : <Play size={14} className="ml-0.5" />}
@@ -562,12 +564,14 @@ export function ProductImageGallery({ images: rawImages, productName, badge, med
           )}
 
           {hasMultiple && images.length <= 10 && (
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 z-30">
+            <div className="absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1">
               {images.map((_, i) => (
-                <button key={i} aria-label={`View image ${i + 1}`} onClick={(e) => { e.stopPropagation(); setLightboxIndex(i); setIsZoomed(false); setZoomScale(1); }}
-                  className={`rounded-full transition-all ${
-                    i === lightboxIndex ? 'bg-white w-2.5 h-2.5' : 'bg-white/40 hover:bg-white/70 w-2 h-2'
+                <button key={i} type="button" aria-label={`View image ${i + 1}`} aria-current={i === lightboxIndex ? 'true' : undefined} onClick={(e) => { e.stopPropagation(); setLightboxIndex(i); setIsZoomed(false); setZoomScale(1); }}
+                  className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                  <span className={`block rounded-full transition-all ${
+                    i === lightboxIndex ? 'h-2.5 w-2.5 bg-white' : 'h-2 w-2 bg-white/40 hover:bg-white/70'
                   }`} />
+                </button>
               ))}
             </div>
           )}
@@ -587,7 +591,7 @@ export function ProductImageGallery({ images: rawImages, productName, badge, med
 
           {isZoomed && (
             <button onClick={(e) => { e.stopPropagation(); toggleZoom(); }}
-              className="absolute bottom-6 right-6 w-10 h-10 flex items-center justify-center text-white/80 hover:text-white z-30 transition-all bg-black/50 backdrop-blur-sm rounded-full border border-white/20"
+              className="absolute bottom-6 right-6 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/80 backdrop-blur-sm transition-all hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               aria-label="Zoom out">
               <ZoomOut size={20} />
             </button>
@@ -595,7 +599,7 @@ export function ProductImageGallery({ images: rawImages, productName, badge, med
 
           {!isZoomed && (
             <button onClick={(e) => { e.stopPropagation(); toggleZoom(); }}
-              className="absolute bottom-6 right-6 w-10 h-10 flex items-center justify-center text-white/80 hover:text-white z-30 transition-all bg-black/50 backdrop-blur-sm rounded-full border border-white/20"
+              className="absolute bottom-6 right-6 z-30 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 text-white/80 backdrop-blur-sm transition-all hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
               aria-label="Zoom in">
               <ZoomIn size={20} />
             </button>

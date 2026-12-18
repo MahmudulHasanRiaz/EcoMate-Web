@@ -119,28 +119,37 @@ export default function TestimonialsCarousel({ reviews }: { reviews: ReviewItem[
         <>
           <button
             onClick={prev}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 md:-translate-x-12 w-9 h-9 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-500 hover:text-brand-blue hover:border-brand-blue transition-all"
+            aria-label="Previous testimonial"
+            className="absolute left-0 top-1/2 flex h-11 w-11 -translate-x-2 -translate-y-1/2 items-center justify-center rounded-full md:-translate-x-12 bg-white border border-gray-200 shadow-sm text-gray-500 hover:text-brand-blue hover:border-brand-blue transition-all"
           >
             <ChevronLeft size={18} />
           </button>
           <button
             onClick={next}
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 md:translate-x-12 w-9 h-9 rounded-full bg-white border border-gray-200 shadow-sm flex items-center justify-center text-gray-500 hover:text-brand-blue hover:border-brand-blue transition-all"
+            aria-label="Next testimonial"
+            className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 translate-x-2 items-center justify-center rounded-full md:translate-x-12 bg-white border border-gray-200 shadow-sm text-gray-500 hover:text-brand-blue hover:border-brand-blue transition-all"
           >
             <ChevronRight size={18} />
           </button>
 
-          <div className="flex items-center justify-center gap-2 mt-8">
+          <div className="mt-4 flex items-center justify-center gap-1">
             {items.map((_, i) => (
               <button
                 key={i}
+                type="button"
                 onClick={() => setCurrent(i)}
-                className={`rounded-full transition-all ${
-                  i === current
-                    ? "w-6 h-2 bg-brand-blue"
-                    : "w-2 h-2 bg-gray-300 hover:bg-gray-400"
-                }`}
-              />
+                aria-label={`Go to testimonial ${i + 1}`}
+                aria-current={i === current ? "true" : undefined}
+                className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-blue"
+              >
+                <span
+                  className={`block rounded-full transition-all ${
+                    i === current
+                      ? "h-2 w-6 bg-brand-blue"
+                      : "h-2 w-2 bg-gray-300 hover:bg-gray-400"
+                  }`}
+                />
+              </button>
             ))}
           </div>
         </>

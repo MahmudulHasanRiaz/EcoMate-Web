@@ -77,14 +77,14 @@ export default function CategoryList() {
               <button
                 onClick={() => scroll('left')}
                 aria-label="Scroll categories left"
-                className="w-8 h-8 md:w-10 md:h-10 rounded-full border border-gray-200 bg-white text-gray-600 flex items-center justify-center hover:bg-brand-blue hover:text-white hover:border-brand-blue transition-all"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 hover:bg-brand-blue hover:text-white hover:border-brand-blue transition-all"
               >
                 <ChevronLeft size={20} />
               </button>
               <button
                 onClick={() => scroll('right')}
                 aria-label="Scroll categories right"
-                className="w-8 h-8 md:w-10 md:h-10 rounded-full border border-gray-200 bg-white text-gray-600 flex items-center justify-center hover:bg-brand-blue hover:text-white hover:border-brand-blue transition-all"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 hover:bg-brand-blue hover:text-white hover:border-brand-blue transition-all"
               >
                 <ChevronRight size={20} />
               </button>

@@ -91,14 +91,14 @@ export default function HeroSlideshow({ slides }: { slides: Slide[] }) {
           <button
             onClick={prevSlide}
             aria-label="Previous slide"
-            className="w-10 h-10 rounded-full bg-white/80 text-gray-800 flex items-center justify-center hover:bg-white transition-colors shadow-sm pointer-events-auto"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-gray-800 hover:bg-white transition-colors shadow-sm pointer-events-auto"
           >
             <ChevronLeft size={20} />
           </button>
           <button
             onClick={nextSlide}
             aria-label="Next slide"
-            className="w-10 h-10 rounded-full bg-white/80 text-gray-800 flex items-center justify-center hover:bg-white transition-colors shadow-sm pointer-events-auto"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-gray-800 hover:bg-white transition-colors shadow-sm pointer-events-auto"
           >
             <ChevronRight size={20} />
           </button>
@@ -107,13 +107,14 @@ export default function HeroSlideshow({ slides }: { slides: Slide[] }) {
 
       {/* Pagination Dots */}
       {slides.length > 1 && (
-        <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-3 z-20">
+        <div className="absolute bottom-1 left-0 right-0 z-20 flex justify-center gap-1">
           {slides.map((_, index) => (
             <button
               key={index}
               onClick={() => setCurrentSlide(index)}
               aria-label={`Go to slide ${index + 1}`}
-              className="flex items-center justify-center w-6 h-6"
+              aria-current={index === currentSlide ? "true" : undefined}
+              className="flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
             >
               <span className={`block rounded-full transition-all ${index === currentSlide ? 'bg-white w-4 h-2' : 'bg-white/50 hover:bg-white/80 w-2 h-2'}`} />
             </button>
