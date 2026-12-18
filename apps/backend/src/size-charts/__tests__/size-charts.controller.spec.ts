@@ -20,12 +20,12 @@ describe('SizeChartsController', () => {
   });
 
   describe('public methods', () => {
-    it.each(publicMethods)('does not add RequiresFeature on %s', (method) => {
+    it.each(publicMethods)('adds RequiresFeature(admin_size_charts) on %s', (method) => {
       const meta = Reflect.getMetadata(
         REQUIRES_FEATURE_KEY,
         SizeChartsController.prototype[method],
       );
-      expect(meta).toBeUndefined();
+      expect(meta).toBe('admin_size_charts');
     });
   });
 });

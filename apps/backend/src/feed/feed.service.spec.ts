@@ -30,6 +30,7 @@ describe('FeedService', () => {
     isRestoreWriteBlocked: jest.fn().mockResolvedValue(false),
     productFeedConfig: {
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -175,6 +176,7 @@ describe('FeedService', () => {
   describe('updateConfig', () => {
     it('should update config fields', async () => {
       const updated = { ...mockConfig, isActive: false };
+      mockPrisma.productFeedConfig.findUnique.mockResolvedValue(mockConfig);
       mockPrisma.productFeedConfig.update.mockResolvedValue(updated);
 
       const result = await service.updateConfig('cfg-1', { isActive: false });
@@ -192,6 +194,7 @@ describe('FeedService', () => {
         excludeOutOfStock: true,
         minPriceFilter: 500,
       };
+      mockPrisma.productFeedConfig.findUnique.mockResolvedValue(mockConfig);
       mockPrisma.productFeedConfig.update.mockResolvedValue(updated);
 
       const result = await service.updateConfig('cfg-1', {
@@ -211,6 +214,7 @@ describe('FeedService', () => {
   describe('regenerateToken', () => {
     it('should generate new 64-char hex token and update', async () => {
       const updated = { ...mockConfig, secureToken: 'new-token-64-chars' };
+      mockPrisma.productFeedConfig.findUnique.mockResolvedValue(mockConfig);
       mockPrisma.productFeedConfig.update.mockResolvedValue(updated);
 
       const result = await service.regenerateToken('cfg-1');

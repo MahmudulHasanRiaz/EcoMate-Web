@@ -7,22 +7,22 @@ describe('CmsPagesController', () => {
   const publicMethods = ['findActiveForFooter', 'findBySlug'];
 
   describe('admin methods', () => {
-    it.each(adminMethods)('adds RequiresFeature(admin_cms) on %s', (method) => {
+    it.each(adminMethods)('adds RequiresFeature(admin_cms_pages) on %s', (method) => {
       const meta = Reflect.getMetadata(
         REQUIRES_FEATURE_KEY,
         CmsPagesController.prototype[method],
       );
-      expect(meta).toBe('admin_cms');
+      expect(meta).toBe('admin_cms_pages');
     });
   });
 
   describe('public methods', () => {
-    it.each(publicMethods)('does not add RequiresFeature on %s', (method) => {
+    it.each(publicMethods)('adds RequiresFeature(admin_cms_pages) on %s', (method) => {
       const meta = Reflect.getMetadata(
         REQUIRES_FEATURE_KEY,
         CmsPagesController.prototype[method],
       );
-      expect(meta).toBeUndefined();
+      expect(meta).toBe('admin_cms_pages');
     });
   });
 });
