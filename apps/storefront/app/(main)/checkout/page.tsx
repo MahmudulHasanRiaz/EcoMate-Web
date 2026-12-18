@@ -454,7 +454,11 @@ export default function CheckoutPage() {
   const validPhone = !user ? normalizePhone(guestPhone) : true;
   const showPhoneError = !user && guestPhone.length > 0 && !validPhone;
   const phoneOk = !user ? (guestPhone.length === 0 || validPhone) : true;
-  const canSubmit = coItems.length > 0 && !submitting && (user || (guestName.length > 0 && phoneOk)) && !noDeliveryError && Object.keys(fieldErrors).length === 0;
+  const paymentAvailable =
+    (paymentOptionType === 'CASH_ON_DELIVERY' && hasCodGateway) ||
+    (paymentOptionType === 'FULL_PAYMENT' && hasFullPayment) ||
+    (paymentOptionType === 'PARTIAL_PAYMENT' && hasPartialPayment);
+  const canSubmit = coItems.length > 0 && !submitting && paymentAvailable && (user || (guestName.length > 0 && phoneOk)) && !noDeliveryError && Object.keys(fieldErrors).length === 0;
 
   useEffect(() => { localStorage.setItem('checkout_guestName', guestName); }, [guestName]);
   useEffect(() => { localStorage.setItem('checkout_guestPhone', guestPhone); }, [guestPhone]);
@@ -466,15 +470,19 @@ export default function CheckoutPage() {
   useEffect(() => { localStorage.setItem('checkout_paymentOptionType', paymentOptionType); }, [paymentOptionType]);
 
   useEffect(() => {
-    if (!hasCodGateway) {
-      setPaymentOptionType((current) => {
-        if (current !== 'CASH_ON_DELIVERY') return current;
-        if (hasFullPayment) return 'FULL_PAYMENT';
-        if (hasPartialPayment) return 'PARTIAL_PAYMENT';
-        return current; // no-op: same reference, React bails out
-      });
-    }
-  }, [hasCodGateway, hasFullPayment, hasPartialPayment]);
+    if (gateways.length === 0) return; // not loaded yet
+    setPaymentOptionType((current) => {
+      const available =
+        (current === 'CASH_ON_DELIVERY' && hasCodGateway) ||
+        (current === 'FULL_PAYMENT' && hasFullPayment) ||
+        (current === 'PARTIAL_PAYMENT' && hasPartialPayment);
+      if (available) return current;
+      if (hasCodGateway) return 'CASH_ON_DELIVERY';
+      if (hasFullPayment) return 'FULL_PAYMENT';
+      if (hasPartialPayment) return 'PARTIAL_PAYMENT';
+      return current;
+    });
+  }, [gateways.length, hasCodGateway, hasFullPayment, hasPartialPayment]);
 
   /**
    * Material cart signature (spec §8): a stable fingerprint of the logical

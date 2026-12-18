@@ -80,25 +80,23 @@ export function StorefrontConfigProvider({ children, initialConfig, needsDeferre
   // check keeps the SSR set (never lock on a transient error).
   useEffect(() => {
     let cancelled = false;
-    getLicenseFeaturesFresh().then((features) => {
+    // Sequence: deferred merge first, fresh licence check last, so a
+    // stale deferred snapshot can never overwrite the healed set.
+    (async () => {
+      if (needsDeferredConfig) {
+        try {
+          const full = await getStorefrontConfig();
+          if (!cancelled) setConfig((prev) => mergeDeferredConfig(prev, full));
+        } catch {}
+      }
+      const features = await getLicenseFeaturesFresh();
       if (cancelled || !features) return;
       setConfig((prev) =>
         prev.licenseFeatures?.join("\u0000") === features.join("\u0000")
           ? prev
           : { ...prev, licenseFeatures: features },
       );
-    });
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    if (!needsDeferredConfig) return;
-    let cancelled = false;
-    getStorefrontConfig()
-      .then((full) => {
-        if (!cancelled) setConfig((prev) => mergeDeferredConfig(prev, full));
-      })
-      .catch(() => {});
+    })();
     return () => { cancelled = true; };
   }, [needsDeferredConfig]);
 

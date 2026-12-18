@@ -200,3 +200,19 @@ describe('Tenant-configured footer groups', () => {
     expect(html).not.toContain('Empty Group');
   });
 });
+
+describe('Footer tracking licence gate', () => {
+  const cfg=(features:string[])=>({...CONFIG,licenseFeatures:features,menu:{footer:{groups:[
+    {id:'g1',title:'Help',items:[{id:'i1',label:'Order Tracking',url:'/orders'},{id:'i2',label:'Support',url:'/support'},{id:'i3',label:'Track page',url:'/pages/track-order'}]},
+    {id:'g2',title:'TrackingOnly',items:[{id:'i4',label:'Track',url:'/orders/ORD-1'}]},
+  ],columns:[]}}}) as unknown as StorefrontConfig;
+  it('hides /orders links and empty group without storefront_order_tracking',()=>{
+    const html=renderToString(<Footer config={cfg([])} />);
+    expect(html).not.toContain('Order Tracking'); expect(html).not.toContain('TrackingOnly');
+    expect(html).not.toContain('href="/orders'); expect(html).toContain('Support'); expect(html).toContain('/pages/track-order');
+  });
+  it('shows tracking when licensed or wildcard',()=>{
+    expect(renderToString(<Footer config={cfg(['storefront_order_tracking'])} />)).toContain('Order Tracking');
+    expect(renderToString(<Footer config={cfg(['*'])} />)).toContain('Order Tracking');
+  });
+});

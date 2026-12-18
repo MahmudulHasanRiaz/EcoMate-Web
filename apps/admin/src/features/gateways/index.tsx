@@ -203,6 +203,10 @@ export function GatewaySettings() {
       queryClient.invalidateQueries({ queryKey: ['payment-options'] })
       toast.success('Payment option updated successfully')
     },
+    onError: (e: any) => {
+      queryClient.invalidateQueries({ queryKey: ['payment-options'] })
+      toast.error(e?.response?.data?.message || 'Failed to update payment option')
+    },
   })
 
   const updateGatewayMut = useMutation({
@@ -213,6 +217,10 @@ export function GatewaySettings() {
       queryClient.invalidateQueries({ queryKey: ['admin-gateways'] })
       queryClient.invalidateQueries({ queryKey: ['payment-effective-settings'] })
       toast.success('Gateway settings updated successfully')
+    },
+    onError: (e: any) => {
+      queryClient.invalidateQueries({ queryKey: ['payment-options'] })
+      toast.error(e?.response?.data?.message || 'Failed to update gateway settings')
     },
   })
 
@@ -399,6 +407,7 @@ export function GatewaySettings() {
           {(optionsData || []).sort((a, b) => a.sortOrder - b.sortOrder).map(option => {
             const Icon = optionIcons[option.type] || ShieldCheck
             const isCod = option.type === 'CASH_ON_DELIVERY'
+            const optionLocked = isCod && licenseLoaded && !hasFeature('gateway_cod')
             return (
               <Card key={option.id} className={cn(isCod ? 'border-none shadow-sm bg-muted/20' : 'shadow-sm')}>
                 <CardContent className='p-3 flex items-center justify-between gap-3'>
@@ -407,7 +416,7 @@ export function GatewaySettings() {
                       <Icon className='h-4 w-4 text-primary' />
                     </div>
                     <div className='space-y-0.5'>
-                      <CardTitle className='text-sm'>{option.name}</CardTitle>
+                      <CardTitle className='text-sm flex items-center gap-2'>{option.name}{optionLocked && (<Badge variant='secondary' className='text-[10px] font-medium'><Lock className='h-3 w-3 mr-1' /> Locked</Badge>)}</CardTitle>
                       {option.description && (
                         <CardDescription className='text-[11px]'>{option.description}</CardDescription>
                       )}
@@ -415,7 +424,9 @@ export function GatewaySettings() {
                   </div>
                   <div className='flex items-center gap-2.5 shrink-0'>
                     <Switch
+                      aria-label={`${option.name} enabled`}
                       checked={option.enabled}
+                      disabled={optionLocked && !option.enabled}
                       onCheckedChange={(v) => updateOptionMut.mutate({ type: option.type, data: { enabled: v } })}
                     />
                     <span className='text-[10px] font-bold uppercase tracking-wider text-muted-foreground'>
@@ -473,13 +484,16 @@ export function GatewaySettings() {
                               <CardTitle className='text-sm flex items-center gap-2'>
                                 {g.name}
                                 {noSettlementBadge(g)}
+                                {gatewayLocked(g) && (<Badge variant='secondary' className='text-[10px] font-medium'><Lock className='h-3 w-3 mr-1' /> Locked</Badge>)}
                               </CardTitle>
                               <CardDescription className='text-[11px]'>Allow customers to pay when they receive the order.{g.account ? ` Settles to ${g.account.name} (${g.account.code}).` : ''}</CardDescription>
                             </div>
                           </div>
                           <div className='flex items-center gap-2.5'>
                             <Switch
+                              aria-label={`${g.name} enabled`}
                               checked={g.enabled}
+                              disabled={gatewayLocked(g) && !g.enabled}
                               onCheckedChange={(v) => updateGatewayMut.mutate({ code: g.code, data: { enabled: v } })}
                             />
                             <span className='text-[10px] font-bold uppercase tracking-wider text-muted-foreground'>
@@ -492,7 +506,7 @@ export function GatewaySettings() {
                           <Button
                             size='sm'
                             onClick={() => updateGatewayMut.mutate({ code: g.code, data: d })}
-                            disabled={updateGatewayMut.isPending}
+                            disabled={updateGatewayMut.isPending || (gatewayLocked(g) && d.enabled)}
                           >
                             {updateGatewayMut.isPending ? <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' /> : <Save className='h-3.5 w-3.5 mr-2' />}
                             Save
@@ -741,7 +755,7 @@ export function GatewaySettings() {
                               </div>
                             )}
                             <div className='sm:col-span-2 flex justify-end'>
-                              <Button size='sm' onClick={() => handleGatewaySave(g.code)} disabled={updateGatewayMut.isPending}>
+                              <Button size='sm' onClick={() => handleGatewaySave(g.code)} disabled={updateGatewayMut.isPending || (gatewayLocked(g) && d.enabled)}>
                                 {updateGatewayMut.isPending ? <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' /> : <Save className='h-3.5 w-3.5 mr-2' />}
                                 Save Configuration
                               </Button>

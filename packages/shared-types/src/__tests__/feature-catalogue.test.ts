@@ -180,3 +180,14 @@ describe('2026-12-18 all-feature audit', () => {
     ).toBe(false);
   });
 });
+
+describe('grouped cycle: live chat chain + effective leak', () => {
+  it('live chat needs website chat too', () => {
+    expect(resolveFeatureAccess(['catalogue_v2','storefront','admin_unified_inbox','storefront_live_chat'],'storefront_live_chat')).toBe(false);
+    expect(effectiveFeatures(['catalogue_v2','storefront','admin_unified_inbox','storefront_live_chat'])).not.toContain('storefront_live_chat');
+    expect(effectiveFeatures(['catalogue_v2','storefront','admin_unified_inbox','inbox_website_chat','storefront_live_chat'])).toContain('storefront_live_chat');
+  });
+  it('explicit micro without main excluded from effective set', () => {
+    expect(effectiveFeatures(['catalogue_v2','inbox_whatsapp'])).not.toContain('inbox_whatsapp');
+  });
+});

@@ -895,6 +895,9 @@ export class SystemSettingsController {
               for (const o of opts) {
                 paymentOptions[o.type] = o.enabled;
               }
+              if (!this.featureFlags.canUse('gateway_cod')) {
+                paymentOptions.CASH_ON_DELIVERY = false;
+              }
             } catch {}
             return paymentOptions;
           })(),

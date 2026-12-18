@@ -248,6 +248,11 @@ function InboxSettingsForm() {
                     />
                   </div>
                 )}
+                {ch === 'WEBSITE' && licenseLoaded && !hasFeature('storefront_live_chat') && (
+                  <div className="w-full">
+                    <ChannelLockedNote channel="Live chat" feature="storefront_live_chat" />
+                  </div>
+                )}
                 {state?.lastError && (
                   <p className="w-full text-xs text-destructive">{state.lastError}</p>
                 )}

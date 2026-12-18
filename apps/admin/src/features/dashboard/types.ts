@@ -42,6 +42,7 @@ export interface WidgetConfig {
   description?: string
   component: ComponentType<WidgetProps>
   minRole: RoleKey
+  feature?: string
   defaultSpan: number
   sizes?: {
     sm?: number

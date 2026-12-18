@@ -19,5 +19,5 @@ export const monWidgets: WidgetConfig[] = [
   { id: 'new-customers', component: NewCustomers, minRole: 'employee', defaultSpan: 1, sizes: { xl: 1 }, title: 'New Customers' },
   { id: 'low-stock', component: LowStockAlert, minRole: 'employee', defaultSpan: 1, sizes: { xl: 1 }, title: 'Low Stock' },
   { id: 'recent-orders', component: RecentOrders, minRole: 'employee', defaultSpan: 2, sizes: { xl: 2 }, title: 'Recent Orders' },
-  { id: 'activity', component: ActivityLog, minRole: 'employee', defaultSpan: 2, sizes: { xl: 2 }, title: 'Activity Log' },
+  { id: 'activity', feature: 'admin_activity_logs', component: ActivityLog, minRole: 'employee', defaultSpan: 2, sizes: { xl: 2 }, title: 'Activity Log' },
 ]

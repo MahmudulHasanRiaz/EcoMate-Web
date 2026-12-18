@@ -8,6 +8,7 @@ vi.mock('@/lib/api-client', () => ({
 import {
   hasLicenseFeature,
   getLicenseFeaturesFresh,
+  getStorefrontConfig,
 } from '@/lib/api/storefront-config';
 
 describe('hasLicenseFeature (license wildcard)', () => {
@@ -58,5 +59,18 @@ describe('getLicenseFeaturesFresh (no-purge licence self-heal)', () => {
   it('returns null on a malformed payload', async () => {
     apiGet.mockResolvedValue({ data: { features: 'storefront_wishlist' } });
     await expect(getLicenseFeaturesFresh()).resolves.toBeNull();
+  });
+});
+
+describe('getStorefrontConfig cumulative licence syncs', () => {
+  beforeEach(() => { apiGet.mockReset(); });
+  it('refetches every call so successive syncs are seen', async () => {
+    apiGet.mockResolvedValueOnce({ data: { licenseFeatures: [] } });
+    apiGet.mockResolvedValueOnce({ data: { licenseFeatures: ['storefront_wishlist'] } });
+    apiGet.mockResolvedValueOnce({ data: { licenseFeatures: [] } });
+    await expect(getStorefrontConfig()).resolves.toMatchObject({ licenseFeatures: [] });
+    await expect(getStorefrontConfig()).resolves.toMatchObject({ licenseFeatures: ['storefront_wishlist'] });
+    await expect(getStorefrontConfig()).resolves.toMatchObject({ licenseFeatures: [] });
+    expect(apiGet).toHaveBeenCalledTimes(3);
   });
 });

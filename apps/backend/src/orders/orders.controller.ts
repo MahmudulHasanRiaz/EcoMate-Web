@@ -60,18 +60,20 @@ export class OrdersController {
     paymentOptionType?: string;
   }): void {
     if (!this.featureFlags) return;
-    const feature = dto.gatewayCode
-      ? gatewayFeatureFor({ code: dto.gatewayCode })
-      : dto.paymentOptionType === 'CASH_ON_DELIVERY'
-        ? 'gateway_cod'
-        : null;
-    if (feature && !this.featureFlags.canUse(feature)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        code: 'FEATURE_NOT_INCLUDED',
-        feature,
-        message: `Feature "${feature}" is not included in your plan`,
-      });
+    // Check BOTH: COD option + a licensed gatewayCode must not bypass gateway_cod.
+    const features = [
+      dto.paymentOptionType === 'CASH_ON_DELIVERY' ? 'gateway_cod' : null,
+      dto.gatewayCode ? gatewayFeatureFor({ code: dto.gatewayCode }) : null,
+    ].filter(Boolean) as string[];
+    for (const feature of features) {
+      if (!this.featureFlags.canUse(feature)) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'FEATURE_NOT_INCLUDED',
+          feature,
+          message: `Feature "${feature}" is not included in your plan`,
+        });
+      }
     }
   }
 

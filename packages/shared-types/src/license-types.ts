@@ -157,7 +157,7 @@ export const FEATURES: Record<string, FeatureFlag> = {
   inbox_whatsapp: { key: 'inbox_whatsapp', enabled: true, dependencies: ['admin_unified_inbox'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   inbox_tiktok: { key: 'inbox_tiktok', enabled: true, dependencies: ['admin_unified_inbox'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   inbox_website_chat: { key: 'inbox_website_chat', enabled: true, dependencies: ['admin_unified_inbox', 'storefront'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
-  storefront_live_chat: { key: 'storefront_live_chat', enabled: true, dependencies: ['storefront', 'admin_unified_inbox'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  storefront_live_chat: { key: 'storefront_live_chat', enabled: true, dependencies: ['storefront', 'admin_unified_inbox', 'inbox_website_chat'], group: 'J', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_cms_pages: { key: 'admin_cms_pages', enabled: true, group: 'J', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_referrals: { key: 'admin_referrals', enabled: true, dependencies: ['storefront_referral'], group: 'J', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_campaigns: { key: 'admin_campaigns', enabled: true, group: 'J', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: true },
@@ -334,7 +334,10 @@ export function effectiveFeatures(features: readonly string[]): string[] {
   if (features.includes('*')) return ['*'];
   const open = new Set(features);
   for (const key of FEATURE_KEYS) {
+    // Explicit-but-dependency-unmet keys must not leak to UI/status:
+    // canUse() resolves them closed, so the effective set must too.
     if (resolveFeatureAccess(features, key)) open.add(key);
+    else open.delete(key);
   }
   return [...open];
 }

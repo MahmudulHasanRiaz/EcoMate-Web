@@ -200,24 +200,21 @@ export function hasLicenseFeature(config: { licenseFeatures?: string[] } | null 
   return features.includes('*') || features.includes(key);
 }
 
-let cachedConfig: StorefrontConfig | null = null;
 let fetchPromise: Promise<StorefrontConfig> | null = null;
 
+// No resolved-value cache: licence syncs change licenseFeatures, and a
+// module-lifetime snapshot made wishlist (and every gated surface) stale
+// across successive syncs until hard reload. In-flight dedupe only.
 export async function getStorefrontConfig(): Promise<StorefrontConfig> {
-  if (cachedConfig) return cachedConfig;
   if (fetchPromise) return fetchPromise;
   fetchPromise = apiClient.get<StorefrontConfig>("/system-settings/storefront")
-    .then(({ data }) => {
-      cachedConfig = data;
-      return data;
-    });
-  const config = await fetchPromise;
-  fetchPromise = null;
-  return config;
+    .then(({ data }) => data)
+    .finally(() => { fetchPromise = null; });
+  return fetchPromise;
 }
 
 export function clearConfigCache() {
-  cachedConfig = null;
+  fetchPromise = null;
 }
 
 /**

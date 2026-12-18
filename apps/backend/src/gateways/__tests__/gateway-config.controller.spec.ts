@@ -236,3 +236,18 @@ describe('GatewayConfigController — findAllOptions credential masking', () => 
     expect((rows[0] as any).gateways[0].credentialKeys).toEqual([]);
   });
 });
+
+describe('GatewayConfigController — grouped cycle licence gates', () => {
+  const flags=(open:string[])=>({canUse:(f:string)=>open.includes(f)} as any);
+  it('COD option enable rejected without gateway_cod, disable allowed', async () => {
+    const upsert=jest.fn().mockResolvedValue({});
+    const c=new GatewayConfigController({paymentOption:{upsert}} as any, flags([]));
+    await expect(c.upsertOption('CASH_ON_DELIVERY' as any,{enabled:true})).rejects.toMatchObject({response:{code:'FEATURE_NOT_INCLUDED',feature:'gateway_cod'}});
+    await expect(c.upsertOption('CASH_ON_DELIVERY' as any,{enabled:false})).resolves.toEqual({});
+  });
+  it('payment-form rows carry licensed flag', async () => {
+    const row={id:'g1',code:'cash',name:'Cash',type:'cash',paymentOptionType:'CASH_ON_DELIVERY',enabled:true,showOnAdmin:true,logoUrl:null,phoneNumber:null,accountId:null,account:null};
+    const c=new GatewayConfigController({paymentGateway:{findMany:jest.fn().mockResolvedValue([row])}} as any, flags([]));
+    await expect(c.findAllForPaymentForm()).resolves.toMatchObject([{code:'cash',licensed:false}]);
+  });
+});

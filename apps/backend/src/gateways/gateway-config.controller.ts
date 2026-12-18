@@ -20,7 +20,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { FeatureFlagsService, RequiresFeature } from '@ecomate/feature-flags';
-import { gatewayFeatureFor, isPipraPayConfigured } from './gateway-feature';
+import { gatewayFeatureFor, isPipraPayConfigured, paymentOptionFeatureFor } from './gateway-feature';
 import { normalizePhone } from '../common/utils/phone-utils';
 import {
   ensureGatewaySettlementAccount,
@@ -60,6 +60,18 @@ export class GatewayConfigController implements OnApplicationBootstrap {
     // previously only PipraPay was gated, the rest could not be disabled).
     @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
+
+  private assertFeatureEntitled(feature: string | null, enabling: boolean | undefined): void {
+    if (!enabling || !feature || !this.featureFlags) return;
+    if (!this.featureFlags.canUse(feature)) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FEATURE_NOT_INCLUDED',
+        feature,
+        message: `Feature "${feature}" is not included in your plan`,
+      });
+    }
+  }
 
   private gatewayEntitled(gateway: any): boolean {
     return (
@@ -370,6 +382,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
     const validTypes = Object.values(PaymentOptionType);
     if (!validTypes.includes(type))
       throw new BadRequestException(`Invalid payment option type: "${type}"`);
+    this.assertFeatureEntitled(paymentOptionFeatureFor(type), dto?.enabled);
     const displayNames: Record<string, string> = {
       FULL_PAYMENT: 'Full Payment',
       PARTIAL_PAYMENT: 'Partial Payment',
@@ -470,6 +483,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
       type: g.type,
       paymentOptionType: g.paymentOptionType,
       enabled: g.enabled,
+      licensed: this.gatewayEntitled(g),
       showOnAdmin: g.showOnAdmin,
       logoUrl: g.logoUrl,
       phoneNumber: g.phoneNumber,
@@ -685,6 +699,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
       partialPercentage?: number;
     },
   ) {
+    this.assertFeatureEntitled(paymentOptionFeatureFor(type), dto?.enabled);
     return this.prisma.productPaymentOption.upsert({
       where: {
         productId_comboId_paymentOptionType: {
@@ -756,6 +771,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
       partialPercentage?: number;
     },
   ) {
+    this.assertFeatureEntitled(paymentOptionFeatureFor(type), dto?.enabled);
     return this.prisma.productPaymentOption.upsert({
       where: {
         productId_comboId_paymentOptionType: {
@@ -837,6 +853,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
   @RequiresFeature('admin_payments')
   @Post('bank-accounts')
   async createBankAccount(@Body() dto: CreateBankAccountDto) {
+    this.assertFeatureEntitled('gateway_manual', true);
     const gateway = await this.requireBankGateway();
     const created = await this.prisma.bankAccount.create({
       data: {
@@ -861,6 +878,8 @@ export class GatewayConfigController implements OnApplicationBootstrap {
     @Param('id') id: string,
     @Body() dto: UpdateBankAccountDto,
   ) {
+    // Disabling a bank account stays allowed while unlicensed.
+    this.assertFeatureEntitled('gateway_manual', dto.isActive !== false);
     const gateway = await this.requireBankGateway();
     // Prisma update/delete take a unique filter only, so scope the row to
     // this gateway with a lookup first (404 when it belongs elsewhere).

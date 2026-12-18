@@ -36,5 +36,5 @@ export function enabledGatewayOptions(gateways: GatewayConfig[] | undefined): Ga
  * block work on payments that already exist.
  */
 export function adminSelectableGatewayOptions(gateways: GatewayConfig[] | undefined): GatewayConfig[] {
-  return enabledGatewayOptions(gateways).filter((g) => g.showOnAdmin !== false)
+  return enabledGatewayOptions(gateways).filter((g) => g.showOnAdmin !== false && g.licensed !== false)
 }

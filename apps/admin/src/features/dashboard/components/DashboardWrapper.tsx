@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth-store'
+import { useLicenseStore } from '@/stores/license-store'
 import { useDateFilter } from '../use-date-filter'
 import { DateFilter } from './DateFilter'
 import { ViewSwitch } from './ViewSwitch'
@@ -36,10 +37,14 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
   const { preset, dateRange, view, setView } = useDateFilter()
   const userRole = (useAuthStore(s => s.auth.user?.role) || 'cashier') as RoleKey
 
+  const licenseLoaded = useLicenseStore(s => s.loaded)
+  const hasFeature = useLicenseStore(s => s.hasFeature)
   const configs = useMemo(() => {
     const all = route === 'mon' ? monWidgets : opWidgets
-    return all.filter(cfg => canAccess(userRole, cfg.minRole))
-  }, [route, userRole])
+    // Fail-closed until licence loads: cached features may predate a downgrade.
+    return all.filter(cfg => canAccess(userRole, cfg.minRole) && (!cfg.feature || (licenseLoaded && hasFeature(cfg.feature))))
+  }, [route, userRole, licenseLoaded, hasFeature])
+  const showActivity = configs.some(cfg => cfg.id === 'activity')
 
   return (
     <>
@@ -135,13 +140,15 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
                 isLoading={false}
                 view={view}
               />
-              <ActivityLog
-                dateRange={dateRange}
-                preset={preset}
-                userRole={userRole}
-                isLoading={false}
-                view={view}
-              />
+              {showActivity && (
+                <ActivityLog
+                  dateRange={dateRange}
+                  preset={preset}
+                  userRole={userRole}
+                  isLoading={false}
+                  view={view}
+                />
+              )}
               <LowStockAlert
                 dateRange={dateRange}
                 preset={preset}

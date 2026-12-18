@@ -20,6 +20,7 @@ export interface GatewayConfig {
   /** Whether the gateway's payment option is enabled (POS-visible set). */
   paymentOptionEnabled?: boolean;
   enabled: boolean;
+  licensed?: boolean;
   mode: string;
   phoneNumber: string | null;
   /** Part 1: default settlement account mapped in Settings → Payment Gateways. */
