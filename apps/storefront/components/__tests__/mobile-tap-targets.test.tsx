@@ -21,6 +21,13 @@ describe('mobile tap targets', () => {
       expect(el.className).toContain('min-w-11');
     }
     expect(screen.getByRole('link', { name: /Home/ })).toHaveAttribute('aria-current', 'page');
+    // 299px: outer px-2 + item px-0.5 reclaims label room so the last
+    // item ("Account") is not clipped by the pill edge; label contained.
+    const account = screen.getByRole('link', { name: /Account/ });
+    expect(account.className).toContain('px-0.5');
+    expect(account.querySelector('span')?.className).toContain('max-w-full');
+    expect(account.querySelector('span')?.className).toContain('truncate');
+    expect(container.querySelector('nav')?.parentElement?.className).toContain('px-2');
   });
 
   it('hero carousel arrows and dots are at least 44px', () => {

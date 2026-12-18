@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const itemClass =
-  "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center rounded-full px-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue";
-const labelClass = "mt-0.5 text-[10px] leading-none";
+  "flex min-h-11 min-w-11 flex-1 flex-col items-center justify-center rounded-full px-0.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue";
+const labelClass = "mt-0.5 max-w-full truncate whitespace-nowrap text-[10px] leading-none";
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -19,7 +19,7 @@ export default function BottomNav() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 md:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-2 md:hidden">
       {/* Floating pill nav: rounded-full is the pill case of the radius rule */}
       <nav
         aria-label="Primary"

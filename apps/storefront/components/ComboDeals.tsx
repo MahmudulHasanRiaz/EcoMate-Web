@@ -79,9 +79,9 @@ export default function ComboDeals() {
                       unoptimized={useUnoptimized}
                     />
                     {savings && (
-                      <div className="absolute top-3 left-3 bg-[#2ecc71] text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-sm z-10">Save {savings}</div>
+                      <div className="absolute top-2 left-2 max-w-[calc(50%-0.625rem)] truncate bg-[#2ecc71] text-white text-[9px] min-[360px]:text-[10px] font-bold px-1 py-0.5 rounded shadow-sm z-10">Save {savings}</div>
                     )}
-                    <div className="absolute top-3 right-3 bg-brand-blue text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm uppercase tracking-wider z-10">Combo</div>
+                    <div className="absolute top-2 right-2 max-w-[calc(50%-0.625rem)] truncate bg-brand-blue text-white text-[8px] min-[360px]:text-[9px] font-bold px-1 py-0.5 rounded shadow-sm uppercase tracking-normal min-[360px]:tracking-wider z-10">Combo</div>
                   </div>
                   <div className="p-4 flex flex-col flex-1">
                     <h4 className="text-[14px] md:text-[15px] font-bold text-gray-800 mb-2 line-clamp-1 group-hover:text-brand-blue transition-colors">{combo.name}</h4>

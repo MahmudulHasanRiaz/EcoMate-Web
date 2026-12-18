@@ -206,7 +206,7 @@ const isVar = product.type === 'variable' && (
   return (
     <div className="bg-white rounded-[3px] overflow-hidden flex flex-col h-full border border-gray-200 relative group transition-shadow duration-[var(--duration-med)] ease-out hover:shadow-[0_12px_30px_-12px_rgba(0,0,0,0.18)] select-none">
       {(product.saveAmount && product.originalPrice) && (
-        <div className="absolute top-2 right-2 max-w-[calc(100%-3.5rem)] truncate bg-brand-success-dark text-white text-[10px] md:text-[11px] px-2 py-0.5 rounded-sm z-10 font-bold shadow-sm">
+        <div className="absolute top-2 right-1.5 max-w-[calc(100%-3.25rem)] truncate bg-brand-success-dark text-white text-[9px] min-[360px]:text-[10px] md:text-[11px] px-1.5 py-0.5 rounded-sm z-10 font-bold shadow-sm">
           Save {Math.round((product.saveAmount / product.originalPrice) * 100)}%
         </div>
       )}

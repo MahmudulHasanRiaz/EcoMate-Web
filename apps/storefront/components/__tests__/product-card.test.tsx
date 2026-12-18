@@ -83,5 +83,8 @@ describe('ProductCard mockup style', () => {
     const pill = screen.getAllByText('Out of Stock')[0];
     expect(pill.parentElement?.className).toContain('top-[3.25rem]');
     expect(screen.getByText(/Save 26%/).className).toContain('truncate');
+    // Narrow-card badge sizing: fits clear of the wishlist button.
+    expect(screen.getByText(/Save 26%/).className).toContain('text-[9px]');
+    expect(screen.getByText(/Save 26%/).className).toContain('max-w-[calc(100%-3.25rem)]');
   });
 });
