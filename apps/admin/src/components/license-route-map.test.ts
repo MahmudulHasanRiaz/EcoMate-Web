@@ -16,7 +16,11 @@ describe('licenseFeatureForPath', () => {
     )
     expect(licenseFeatureForPath('/op/orders/123')).toBe('admin_orders')
     expect(licenseFeatureForPath('/hr/careers')).toBe('admin_hr_careers')
-    expect(licenseFeatureForPath('/hr/employees')).toBe('admin_hr')
+    // Employees is its own main feature (sidebar + backend controller gate),
+    // distinct from the broader HR panel feature.
+    expect(licenseFeatureForPath('/hr/employees')).toBe('admin_employees')
+    expect(licenseFeatureForPath('/op/employees')).toBe('admin_employees')
+    expect(licenseFeatureForPath('/hr/leave')).toBe('admin_hr')
   })
 
   it('leaves recovery and overview routes exempt', () => {

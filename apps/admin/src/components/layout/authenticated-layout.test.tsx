@@ -27,7 +27,14 @@ vi.mock('@/lib/api-client', () => ({
 
 vi.mock('@/stores/license-store', () => ({
   useLicenseStore: Object.assign(
-    (selector: (s: any) => unknown) => selector({ features: ['*'], setFeatures: vi.fn(), getState: () => ({ setFeatures: vi.fn() }) }),
+    (selector: (s: any) => unknown) =>
+      selector({
+        features: ['*'],
+        loaded: true,
+        hasFeature: () => true,
+        setFeatures: vi.fn(),
+        getState: () => ({ setFeatures: vi.fn() }),
+      }),
     { getState: () => ({ setFeatures: vi.fn() }) }
   ),
 }))
@@ -56,12 +63,15 @@ vi.mock('@/context/search-provider', () => ({ SearchProvider: ({ children }: any
 vi.mock('@/context/panel-provider', () => ({ PanelProvider: ({ children }: any) => children }))
 
 const navigate = vi.hoisted(() => vi.fn())
-const location = vi.hoisted(() => ({ pathname: '/op/overview' }))
+const location = vi.hoisted(() => ({ pathname: '/op/overview', href: '/op/overview' }))
 
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => null,
   useNavigate: () => navigate,
-  useLocation: () => location,
+  // LicensePathGuard calls useLocation({ select }) and expects the selected
+  // pathname string back — honour the selector like the real router.
+  useLocation: (opts?: { select?: (loc: typeof location) => unknown }) =>
+    opts?.select ? opts.select(location) : location,
 }))
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }))

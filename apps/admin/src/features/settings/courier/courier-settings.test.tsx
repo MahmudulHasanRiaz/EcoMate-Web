@@ -21,8 +21,11 @@ vi.mock('sonner', () => ({
 }))
 
 vi.mock('@/stores/license-store', () => ({
-  useLicenseStore: (sel: (s: { hasFeature: (key: string) => boolean }) => unknown) =>
-    sel({ hasFeature: () => true }),
+  // Courier cards render inside LicenseRouteGuard, which renders nothing
+  // until the licence status has loaded — the mock must say so.
+  useLicenseStore: (
+    sel: (s: { loaded: boolean; hasFeature: (key: string) => boolean }) => unknown,
+  ) => sel({ loaded: true, hasFeature: () => true }),
 }))
 
 // The sets manager runs its own CRUD queries; the parent label only needs the
