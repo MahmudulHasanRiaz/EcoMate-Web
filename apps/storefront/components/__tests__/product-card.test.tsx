@@ -78,5 +78,10 @@ describe('ProductCard mockup style', () => {
     renderCard({ ...saleProduct, stock: 0 });
     expect(screen.getAllByText('Out of Stock').length).toBeGreaterThan(0);
     expect(screen.queryByText('ADD TO CART')).toBeNull();
+    // 299px card: OOS pill stacks below the wishlist button so it can
+    // never overlap/clip the Save badge at the top-right.
+    const pill = screen.getAllByText('Out of Stock')[0];
+    expect(pill.parentElement?.className).toContain('top-[3.25rem]');
+    expect(screen.getByText(/Save 26%/).className).toContain('truncate');
   });
 });

@@ -48,17 +48,17 @@ export function Shipments() {
         <div><h2 className='text-xl font-bold tracking-tight'>Shipments</h2><p className='text-muted-foreground'>Manage order shipments.</p></div>
         <Card><CardContent className='p-0'>
           <Table>
-            <TableHeader><TableRow><TableHead>Order</TableHead><TableHead>Courier</TableHead><TableHead>Tracking #</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow><TableHead>Order</TableHead><TableHead className='hidden sm:table-cell'>Courier</TableHead><TableHead className='hidden md:table-cell'>Tracking #</TableHead><TableHead>Status</TableHead><TableHead>Actions</TableHead></TableRow></TableHeader>
             <TableBody>
               {isLoading ? <TableRow><TableCell colSpan={5} className='text-center py-8'><EcoMateLoader size="md" className='mx-auto' /></TableCell></TableRow> :
                shipments.length ? shipments.map((s: any) => (
                 <TableRow key={s.id}>
-                  <TableCell className='font-mono text-sm'>{s.order?.displayId || s.orderId?.slice(0,8) || '—'}</TableCell>
-                  <TableCell>{s.courier || '—'}</TableCell>
-                  <TableCell className='font-mono text-sm'>{s.trackingNo || '—'}</TableCell>
+                  <TableCell className='max-w-[7rem] truncate font-mono text-sm'>{s.order?.displayId || s.orderId?.slice(0,8) || '—'}</TableCell>
+                  <TableCell className='hidden max-w-[8rem] truncate sm:table-cell'>{s.courier || '—'}</TableCell>
+                  <TableCell className='hidden max-w-[10rem] truncate font-mono text-sm md:table-cell'>{s.trackingNo || '—'}</TableCell>
                   <TableCell><Badge variant='outline'>{s.status}</Badge></TableCell>
                   <TableCell>
-                    <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => { setEditShipment(s); setForm({ trackingNo: s.trackingNo || '', courier: s.courier || '', status: s.status || 'pending' }) }}>
+                    <Button variant='ghost' size='icon' className='h-11 w-11' aria-label='Edit shipment' onClick={() => { setEditShipment(s); setForm({ trackingNo: s.trackingNo || '', courier: s.courier || '', status: s.status || 'pending' }) }}>
                       <Pencil className='h-3.5 w-3.5' />
                     </Button>
                   </TableCell>
@@ -79,7 +79,7 @@ export function Shipments() {
               <option value='pending'>Pending</option><option value='in_transit'>In Transit</option><option value='delivered'>Delivered</option><option value='returned'>Returned</option>
             </select></div>
           </div>
-          <DialogFooter>
+          <DialogFooter className='flex-wrap'>
             <Button variant='outline' onClick={() => setEditShipment(null)}>Cancel</Button>
             <Button onClick={() => upsertMut.mutate({ orderId: editShipment.orderId, data: form })}>Save</Button>
           </DialogFooter>

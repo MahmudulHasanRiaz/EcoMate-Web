@@ -206,13 +206,13 @@ const isVar = product.type === 'variable' && (
   return (
     <div className="bg-white rounded-[3px] overflow-hidden flex flex-col h-full border border-gray-200 relative group transition-shadow duration-[var(--duration-med)] ease-out hover:shadow-[0_12px_30px_-12px_rgba(0,0,0,0.18)] select-none">
       {(product.saveAmount && product.originalPrice) && (
-        <div className="absolute top-2 right-2 bg-brand-success-dark text-white text-[10px] md:text-[11px] px-2 py-0.5 rounded-sm z-10 font-bold shadow-sm">
+        <div className="absolute top-2 right-2 max-w-[calc(100%-3.5rem)] truncate bg-brand-success-dark text-white text-[10px] md:text-[11px] px-2 py-0.5 rounded-sm z-10 font-bold shadow-sm">
           Save {Math.round((product.saveAmount / product.originalPrice) * 100)}%
         </div>
       )}
       {isOos && (
-        <div className="absolute left-14 top-3 z-10">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+        <div className="absolute left-2 top-[3.25rem] z-10 max-w-[calc(100%-1rem)]">
+          <span className="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-medium bg-red-100 text-red-800">
             Out of Stock
           </span>
         </div>

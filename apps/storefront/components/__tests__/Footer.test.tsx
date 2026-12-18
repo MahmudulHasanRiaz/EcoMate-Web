@@ -51,6 +51,10 @@ describe('Footer hydration safety', () => {
   });
 
   const renderFooter = () => render(<Footer config={CONFIG} />);
+  it('reserves bottom-nav clearance on mobile', () => {
+    const { container } = renderFooter();
+    expect(container.querySelector('footer')?.className).toContain('pb-[calc(6rem+env(safe-area-inset-bottom))]');
+  });
 
   it('server renders no platform-specific store link', () => {
     const html = renderToString(<Footer config={CONFIG} />);

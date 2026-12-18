@@ -576,8 +576,8 @@ export default function ArchivePageClient({
       </div>
 
       <div className="max-w-screen-xl mx-auto px-4 py-4 md:py-6">
-        <div className="bg-white rounded-[4px] border border-gray-200 p-1.5 md:p-2 mb-4 md:mb-6 flex items-center justify-between gap-2 overflow-x-auto [&::-webkit-scrollbar]:hidden">
-          <button onClick={() => setIsFilterOpen(true)} className="flex items-center gap-2 border border-brand-blue text-brand-blue px-4 py-1.5 md:py-2 rounded-[4px] font-medium text-[12px] md:text-[13px] uppercase hover:bg-brand-blue/5 transition-colors whitespace-nowrap">
+        <div className="bg-white rounded-[4px] border border-gray-200 p-1.5 md:p-2 mb-4 md:mb-6 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 md:flex md:justify-between">
+          <button onClick={() => setIsFilterOpen(true)} className="flex h-11 items-center gap-1.5 border border-brand-blue text-brand-blue px-2.5 md:h-auto md:gap-2 md:px-4 md:py-2 rounded-[4px] font-medium text-[12px] md:text-[13px] uppercase hover:bg-brand-blue/5 transition-colors whitespace-nowrap">
             <Filter size={15} strokeWidth={2}/> FILTERS
           </button>
           <SearchBox
@@ -586,8 +586,8 @@ export default function ArchivePageClient({
             onChange={setSearchQuery}
             onSubmit={() => commitSearch(searchQuery)}
           />
-          <div className="flex items-center gap-2">
-            <div className="relative flex-shrink-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="relative min-w-0 flex-1 md:flex-none">
               <select
                 value={sortBy}
                 aria-label="Sort products"
@@ -596,7 +596,7 @@ export default function ArchivePageClient({
                   setSortBy(next);
                   applyFilters({ sort: next });
                 }}
-                className="appearance-none bg-white border border-gray-200 rounded-[4px] px-3 py-1.5 md:px-4 md:py-2 pr-8 text-[12px] md:text-[13px] text-gray-600 outline-none focus:border-brand-blue transition-all cursor-pointer"
+                className="h-11 w-full min-w-0 truncate appearance-none bg-white border border-gray-200 rounded-[4px] px-2.5 md:h-auto md:w-auto md:px-4 md:py-2 pr-8 text-[12px] md:text-[13px] text-gray-600 outline-none focus:border-brand-blue transition-all cursor-pointer"
               >
                  <option value="default">Default Sorting</option>
                  <option value="popularity">Popularity</option>
