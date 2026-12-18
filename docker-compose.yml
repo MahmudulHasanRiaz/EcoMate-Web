@@ -98,7 +98,7 @@ services:
       # StackMate licence server (KEYMATE_API_URL = legacy fallback name).
       STACKMATE_API_URL: ${STACKMATE_API_URL:-}
       KEYMATE_API_URL: ${KEYMATE_API_URL:-}
-      STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ecomate}
+      STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ECOMATE}
       LICENSE_TRIAL_ENABLED: ${LICENSE_TRIAL_ENABLED:-true}
       LICENSE_DEMO_MODE: ${LICENSE_DEMO_MODE:-false}
       # Legacy licence bypass (demo/dev only; never on client stacks).
@@ -241,7 +241,7 @@ services:
       # StackMate licence server (KEYMATE_API_URL = legacy fallback name).
       STACKMATE_API_URL: ${STACKMATE_API_URL:-}
       KEYMATE_API_URL: ${KEYMATE_API_URL:-}
-      STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ecomate}
+      STACKMATE_PRODUCT_CODE: ${STACKMATE_PRODUCT_CODE:-ECOMATE}
       LICENSE_TRIAL_ENABLED: ${LICENSE_TRIAL_ENABLED:-true}
       LICENSE_DEMO_MODE: ${LICENSE_DEMO_MODE:-false}
       # Legacy licence bypass (demo/dev only; never on client stacks).
