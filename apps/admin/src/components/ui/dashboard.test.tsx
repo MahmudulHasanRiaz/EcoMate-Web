@@ -75,7 +75,9 @@ describe('StatusBadge', () => {
   it('renders color + icon + text together', () => {
     render(<StatusBadge tone="success">Delivered</StatusBadge>)
     expect(screen.getByText('Delivered')).toBeTruthy()
-    const pill = screen.getByText('Delivered').closest('span')
+    const label = screen.getByText('Delivered')
+    const pill = label.closest('.status-pill')
+    expect(label.className).toContain('truncate')
     expect(pill?.className).toContain('bg-success-soft')
     expect(pill?.querySelector('svg')).toBeTruthy()
   })
