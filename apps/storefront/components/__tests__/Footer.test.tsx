@@ -210,6 +210,8 @@ describe('Footer tracking licence gate', () => {
     const html=renderToString(<Footer config={cfg([])} />);
     expect(html).not.toContain('Order Tracking'); expect(html).not.toContain('TrackingOnly');
     expect(html).not.toContain('href="/orders'); expect(html).toContain('Support'); expect(html).toContain('/pages/track-order');
+    // A different licence key must not unlock tracking (wrong-key regression).
+    expect(renderToString(<Footer config={cfg(['admin_cms_pages'])} />)).not.toContain('Order Tracking');
   });
   it('shows tracking when licensed or wildcard',()=>{
     expect(renderToString(<Footer config={cfg(['storefront_order_tracking'])} />)).toContain('Order Tracking');

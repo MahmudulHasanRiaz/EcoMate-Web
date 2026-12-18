@@ -56,7 +56,7 @@ export default function Footer({ config }: { config: StorefrontConfig }) {
   // (single source of truth in menu_config). No runtime default merge:
   // an unconfigured tenant gets content-aware starter groups from the
   // backend, a configured-empty footer stays empty.
-  const trackingLicensed = hasLicenseFeature(config, 'admin_cms_pages');
+  const trackingLicensed = hasLicenseFeature(config, 'storefront_order_tracking');
   const isTrackingUrl = (url?: string) => {
     if (!url || !url.startsWith('/')) return false;
     const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
