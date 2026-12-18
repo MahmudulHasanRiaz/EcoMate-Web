@@ -43,6 +43,7 @@ describe('GatewayConfigController — D17 payment-form list', () => {
       type: 'cash',
       paymentOptionType: 'CASH_ON_DELIVERY',
       enabled: true,
+      licensed: true,
       showOnAdmin: true,
       logoUrl: null,
       phoneNumber: null,
@@ -52,6 +53,17 @@ describe('GatewayConfigController — D17 payment-form list', () => {
     expect(rows[0]).not.toHaveProperty('credentials');
     expect(rows[0]).not.toHaveProperty('staffAutoVerifiedOverride');
     expect(rows[0]).not.toHaveProperty('editAllowedOverride');
+  });
+
+  it('flags an unlicensed gateway licensed:false but still lists it', async () => {
+    const prisma: any = {
+      paymentGateway: { findMany: jest.fn().mockResolvedValue([cashRow]) },
+    };
+    const featureFlags: any = { canUse: jest.fn().mockReturnValue(false) };
+    const controller = new GatewayConfigController(prisma, featureFlags);
+    const rows = await controller.findAllForPaymentForm();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].licensed).toBe(false);
   });
 
   it('reads a deactivated mapped account as unmapped (stale-mapping warning path)', async () => {
