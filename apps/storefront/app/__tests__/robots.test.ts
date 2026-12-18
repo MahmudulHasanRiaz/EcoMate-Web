@@ -17,7 +17,7 @@ describe('robots (4.4, F4)', () => {
   });
 
   it('disallows private pages (no trailing slash — prefix covers the page itself) and references the sitemap', async () => {
-    mockConfig.mockResolvedValue({ searchIndexingEnabled: true });
+    mockConfig.mockResolvedValue({ searchIndexingEnabled: true, licenseFeatures: ['seo_suite'] });
     const r = await robots();
     const rules = Array.isArray(r.rules) ? r.rules[0] : (r.rules as any);
     for (const p of ['/account', '/admin', '/checkout', '/cart', '/orders', '/wishlist']) {
@@ -27,7 +27,7 @@ describe('robots (4.4, F4)', () => {
   });
 
   it('uses NEXT_PUBLIC_STOREFRONT_URL for the sitemap line when set (F3)', async () => {
-    mockConfig.mockResolvedValue({ searchIndexingEnabled: true });
+    mockConfig.mockResolvedValue({ searchIndexingEnabled: true, licenseFeatures: ['seo_suite'] });
     process.env.NEXT_PUBLIC_STOREFRONT_URL = 'https://test.local';
     try {
       expect((await robots()).sitemap).toBe('https://test.local/sitemap.xml');
@@ -47,12 +47,20 @@ describe('robots (4.4, F4)', () => {
   });
 
   it('flag ON: allow / with the private-page disallow list and the sitemap reference', async () => {
-    mockConfig.mockResolvedValue({ searchIndexingEnabled: true });
+    mockConfig.mockResolvedValue({ searchIndexingEnabled: true, licenseFeatures: ['seo_suite'] });
     const r = await robots();
     const rules = Array.isArray(r.rules) ? r.rules[0] : (r.rules as any);
     expect(rules.allow).toBe('/');
     expect(rules.disallow).toContain('/account');
     expect(r.sitemap).toBe('https://example.com/sitemap.xml');
+  });
+
+  it('without seo_suite: crawl allowed, no sitemap reference', async () => {
+    mockConfig.mockResolvedValue({ searchIndexingEnabled: true, licenseFeatures: [] });
+    const r = await robots();
+    const rules = Array.isArray(r.rules) ? r.rules[0] : (r.rules as any);
+    expect(rules.allow).toBe('/');
+    expect(r.sitemap).toBeUndefined();
   });
 
   it('config fetch failure fails closed (Disallow /)', async () => {

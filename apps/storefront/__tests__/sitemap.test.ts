@@ -9,10 +9,13 @@ vi.mock('@/lib/api-server', () => ({ serverFetch: vi.fn() }));
 
 const mockServerFetch = serverFetch as unknown as ReturnType<typeof vi.fn>;
 
-const mockBackend = (overrides: { indexing?: boolean; footerPages?: any[] } = {}) => {
+const mockBackend = (overrides: { indexing?: boolean; footerPages?: any[]; features?: string[] } = {}) => {
   mockServerFetch.mockImplementation(async (path: string) => {
     if (path === '/system-settings/storefront') {
       return { searchIndexingEnabled: overrides.indexing ?? true };
+    }
+    if (path === '/license/status') {
+      return { features: overrides.features ?? ['seo_suite'] };
     }
     if (path.startsWith('/categories')) {
       return { data: [{ slug: 'cat-1', updatedAt: '2026-11-14T00:00:00.000Z' }] };
@@ -90,6 +93,11 @@ describe('sitemap', () => {
 
   it('D7 flag OFF → empty sitemap', async () => {
     mockBackend({ indexing: false });
+    await expect(sitemap()).resolves.toEqual([]);
+  });
+
+  it('without seo_suite → empty sitemap', async () => {
+    mockBackend({ features: ['storefront_wishlist'] });
     await expect(sitemap()).resolves.toEqual([]);
   });
 

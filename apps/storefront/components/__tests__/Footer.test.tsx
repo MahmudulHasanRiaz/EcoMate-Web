@@ -16,6 +16,9 @@ const CONFIG = {
   social: {},
   footer: {},
   menu: {},
+  // App-download row is licence-gated (mobile_distribution) — the
+  // hydration tests below exercise the licensed surface.
+  licenseFeatures: ['mobile_distribution'],
 } as unknown as StorefrontConfig;
 
 const setUserAgent = (ua: string) => {
@@ -130,6 +133,15 @@ describe('Footer hydration safety', () => {
     await act(async () => {});
     expect(screen.getByText('Download on')).toBeTruthy();
     expect(screen.queryByText('Get it on')).toBeNull();
+  });
+});
+
+describe('Footer app-download licence gate', () => {
+  it('hides the app-download row without mobile_distribution', () => {
+    const config = { ...CONFIG, licenseFeatures: [] } as unknown as StorefrontConfig;
+    const html = renderToString(<Footer config={config} />);
+    expect(html).not.toContain('Open on your phone to install the app');
+    expect(html).not.toContain('/mobile-download/storefront/');
   });
 });
 
