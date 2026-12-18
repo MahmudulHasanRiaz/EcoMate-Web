@@ -78,11 +78,13 @@ export class CampaignsController {
     return this.campaignsService.remove(id);
   }
 
+  @RequiresFeature('admin_email_campaigns')
   @Post(':id/send')
   async send(@Param('id') id: string) {
     return this.campaignsService.sendCampaign(id);
   }
 
+  @RequiresFeature('admin_email_campaigns')
   @Post(':id/test')
   async sendTest(@Param('id') id: string, @Body('email') email: string) {
     return this.campaignsService.sendTest(id, email);

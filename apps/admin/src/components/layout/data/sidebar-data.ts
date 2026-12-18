@@ -107,7 +107,7 @@ export const sidebarData: SidebarData = {
         // ── Growth ──
         inSection({ title: 'Coupons & Discounts', url: '/op/coupons', icon: Percent, feature: 'admin_coupons' }, 'Growth', 'violet'),
         inSection({
-          title: 'Marketing', icon: Megaphone, feature: 'admin_email_campaigns',
+          title: 'Marketing', icon: Megaphone, feature: 'admin_campaigns',
           items: [{ title: 'Campaigns', url: '/op/campaigns', icon: Megaphone }],
         }, 'Growth', 'violet'),
         inSection({
@@ -228,7 +228,7 @@ export const sidebarData: SidebarData = {
           ],
         }, 'Access', 'violet'),
         // ── System ──
-        inSection({ title: 'Backup & Restore', url: '/mon/backup', icon: HardDrive }, 'System', 'neutral'),
+        inSection({ title: 'Backup & Restore', url: '/mon/backup', icon: HardDrive, feature: 'db_backup' }, 'System', 'neutral'),
         inSection({ title: 'Pages', url: '/mon/pages', icon: FileText, feature: 'admin_cms_pages' }, 'System', 'neutral'),
         inSection({ title: 'Store Locations', url: '/mon/settings/store-locations', icon: MapPin, feature: 'admin_cms_pages' }, 'System', 'neutral'),
         inSection({ title: 'Notifications', url: '/mon/notifications', icon: Bell, feature: 'admin_notifications' }, 'System', 'neutral'),

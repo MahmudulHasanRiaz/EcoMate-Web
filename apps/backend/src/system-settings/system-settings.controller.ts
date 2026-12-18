@@ -760,36 +760,42 @@ export class SystemSettingsController {
         },
         meta: {
           pixelEnabled:
+            this.featureFlags.canUse('integration_meta') &&
             (map['tracking_meta_enabled'] || map['meta_pixel_enabled']) ===
-            'true',
+              'true',
           // Legacy single-pixel field, retained for backward compatibility with
           // existing consumers. New code reads `pixelIds`.
-          pixelId:
-            map['tracking_meta_pixel_id'] || process.env.META_PIXEL_ID || '',
+          pixelId: this.featureFlags.canUse('integration_meta')
+            ? map['tracking_meta_pixel_id'] || process.env.META_PIXEL_ID || ''
+            : '',
           // Step 3 — multi-pixel browser fan-out. PUBLIC DATA ONLY: this is the
           // browser-safe projection (id/label/pixelId) of the same destination
           // list the server dispatcher uses, resolved by the SAME shared function
           // so the browser can never initialize a pixel the server does not
           // deliver to. Access tokens are structurally excluded from this shape
           // and must never be added to it.
-          pixelIds: publicMetaDestinations(
+          pixelIds: !this.featureFlags.canUse('integration_meta')
+            ? []
+            : publicMetaDestinations(
             resolveMetaDestinations(
               map['tracking_meta_destinations'],
               map['tracking_meta_pixel_id'] || process.env.META_PIXEL_ID,
               map['tracking_meta_access_token'] || process.env.META_ACCESS_TOKEN,
             ),
-          ).map((d) => d.pixelId),
+            ).map((d) => d.pixelId),
           purchaseMode: map['tracking_meta_purchase_mode'] || 'instant',
           validatedStatus: map['tracking_meta_validated_status'] || '',
         },
         tiktok: {
           pixelEnabled:
+            this.featureFlags.canUse('integration_tiktok') &&
             (map['tracking_tiktok_enabled'] || map['tiktok_pixel_enabled']) ===
-            'true',
-          pixelCode:
-            map['tracking_tiktok_pixel_code'] ||
-            process.env.TIKTOK_PIXEL_CODE ||
-            '',
+              'true',
+          pixelCode: this.featureFlags.canUse('integration_tiktok')
+            ? map['tracking_tiktok_pixel_code'] ||
+              process.env.TIKTOK_PIXEL_CODE ||
+              ''
+            : '',
           purchaseMode: map['tracking_tiktok_purchase_mode'] || 'instant',
           validatedStatus: map['tracking_tiktok_validated_status'] || '',
         },
@@ -886,11 +892,15 @@ export class SystemSettingsController {
         ),
         catalogImageRatio: parseCatalogImageRatio(map['catalogImageRatio']),
         features: {
-          sizeChart: map['size_chart_enabled'] === 'true',
+          sizeChart:
+            map['size_chart_enabled'] === 'true' &&
+            this.featureFlags.canUse('admin_size_charts'),
           hideOosFromArchive: map['hide_oos_products'] === 'true',
           maintenanceMode: map['maintenance_mode'] === 'true',
           defaultVariantSelected: map['default_variant_selected'] !== 'false',
-          showReviews: map['show_reviews'] !== 'false',
+          showReviews:
+            map['show_reviews'] !== 'false' &&
+            this.featureFlags.canUse('storefront_reviews'),
         },
         thankYou: {
           title: map['thanks_page_title'] || '',
@@ -1103,18 +1113,29 @@ export class SystemSettingsController {
       }
     }
     // Per-platform licence write gate for the client-configurable tracking
-    // integrations (GA4 / Google Ads / Clarity). The admin UI shows these
-    // tabs locked+upgrade when unlicensed; this is the server-side backstop
-    // so a direct API call cannot configure a platform the licence does not
-    // include. Meta/TikTok keys are deliberately NOT gated here — existing
-    // clients are grandfathered on those surfaces.
+    // integrations (GA4 / Google Ads / Clarity / Meta / TikTok), R2 storage
+    // (s3_storage) and CMS menu/homepage (admin_cms). The admin UI shows
+    // these locked+upgrade when unlicensed; this is the server-side
+    // backstop so a direct API call cannot configure a surface the licence
+    // does not include. Legacy licences keep Meta/TikTok via defaultOpen
+    // grandfathering (2026-12-18 audit).
     const gatedKeyFeature = key.startsWith('tracking_ga4')
       ? 'integration_ga4'
       : key.startsWith('tracking_clarity')
         ? 'integration_clarity'
         : key.startsWith('tracking_google_ads')
           ? 'integration_google_ads'
-          : null;
+          : key.startsWith('tracking_meta') || key === 'meta_pixel_enabled'
+            ? 'integration_meta'
+            : key.startsWith('tracking_tiktok') || key === 'tiktok_pixel_enabled'
+              ? 'integration_tiktok'
+              : key.startsWith('smtp_')
+                ? 'smtp_server'
+                : key.startsWith('storage_r2_')
+                  ? 's3_storage'
+                  : key === 'menu_config' || key.startsWith('homepage_')
+                    ? 'admin_cms'
+                    : null;
     if (gatedKeyFeature && !this.featureFlags.canUse(gatedKeyFeature)) {
       throw new ForbiddenException({
         statusCode: 403,
@@ -1377,7 +1398,7 @@ export class SystemSettingsController {
 
   @Get('smtp')
   @Permissions('view_system_settings')
-  @RequiresFeature('admin_settings')
+  @RequiresFeature('smtp_server')
   async getSmtpSettings() {
     const keys = [
       'smtp_host',
@@ -1398,7 +1419,7 @@ export class SystemSettingsController {
 
   @Put('smtp')
   @Permissions('edit_system_settings')
-  @RequiresFeature('admin_settings')
+  @RequiresFeature('smtp_server')
   async updateSmtpSettings(@Body() body: Record<string, string>) {
     const allowedKeys = [
       'smtp_host',
@@ -1428,7 +1449,7 @@ export class SystemSettingsController {
 
   @Post('smtp/test')
   @Permissions('edit_system_settings')
-  @RequiresFeature('admin_settings')
+  @RequiresFeature('smtp_server')
   async testSmtp() {
     const keys = [
       'smtp_host',

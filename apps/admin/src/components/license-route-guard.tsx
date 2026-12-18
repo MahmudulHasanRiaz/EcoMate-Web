@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
+import { useLocation } from '@tanstack/react-router'
 import { useLicenseStore } from '@/stores/license-store'
+import { licenseFeatureForPath } from './license-route-map'
+import { featureLabel } from '@/lib/feature-label'
 
 /**
  * Direct-route licence guard. Sidebar hiding is not a guard: typing the
@@ -37,4 +40,20 @@ export function LicenseRouteGuard({
     )
   }
   return <>{children}</>
+}
+
+/**
+ * Central guard for the authenticated layout: resolves the current
+ * pathname through the route->feature map and locks direct URLs for
+ * unlicensed features. Exempt routes render untouched.
+ */
+export function LicensePathGuard({ children }: { children: ReactNode }) {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const feature = licenseFeatureForPath(pathname)
+  if (!feature) return <>{children}</>
+  return (
+    <LicenseRouteGuard feature={feature} title={`${featureLabel(feature)} is locked`}>
+      {children}
+    </LicenseRouteGuard>
+  )
 }

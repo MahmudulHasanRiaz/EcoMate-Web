@@ -11,6 +11,7 @@ import {
 import HideOnCheckout from "@/components/HideOnCheckout";
 import FlyCartLayer from "@/components/FlyCartLayer";
 import { getStorefrontConfigServer } from "@/lib/api/storefront-config-server";
+import { hasLicenseFeature } from "@/lib/api/storefront-config";
 
 /**
  * D7 — when search-engine indexing is OFF, every page under (main)
@@ -45,7 +46,7 @@ export default async function MainLayout({
       <BottomNav />
       <LazyFloatingWidgets />
       <LazyWebsiteChatWidget />
-      <FlyCartLayer />
+      {hasLicenseFeature(config, 'storefront_flying_cart') && <FlyCartLayer />}
     </>
   );
 }

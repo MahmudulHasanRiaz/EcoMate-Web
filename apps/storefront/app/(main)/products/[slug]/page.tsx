@@ -182,11 +182,11 @@ export default async function ProductPage(props: { params: Promise<{ slug: strin
     try {
       reviewsVisible = (await getStorefrontConfigServer()).features?.showReviews !== false;
     } catch {}
-    // Customization section gate (license feature 'product-customization').
+    // Customization section gate (license feature 'admin_product_customization').
     let customizationEnabled = false;
     try {
       const cfg = await getStorefrontConfigServer();
-      customizationEnabled = hasLicenseFeature(cfg as any, 'product-customization');
+      customizationEnabled = hasLicenseFeature(cfg as any, 'admin_product_customization');
     } catch {}
     const ratingValue = product.averageRating || product.rating || 0;
     const reviewCount = product.reviewCount || 0;

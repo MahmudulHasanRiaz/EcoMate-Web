@@ -23,7 +23,7 @@ export class CheckoutLeadsController {
   constructor(private readonly svc: CheckoutLeadsService) {}
 
   @Roles('superadmin', 'admin', 'employee')
-  @RequiresFeature('admin_checkout_leads')
+  @RequiresFeature('admin_incomplete_orders')
   @Get()
   findAll(
     @Query('page') page?: string,
@@ -46,14 +46,14 @@ export class CheckoutLeadsController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
-  @RequiresFeature('admin_checkout_leads')
+  @RequiresFeature('admin_incomplete_orders')
   @Get('summary')
   summary() {
     return this.svc.getSummary();
   }
 
   @Roles('superadmin', 'admin', 'employee')
-  @RequiresFeature('admin_checkout_leads')
+  @RequiresFeature('admin_incomplete_orders')
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.svc.findOne(id);
@@ -61,6 +61,7 @@ export class CheckoutLeadsController {
 
   @RateLimitPolicy('checkout')
   @Public()
+  @RequiresFeature('admin_checkout_leads')
   @Post()
   upsert(@Body() dto: UpsertLeadDto) {
     return this.svc.upsert({
@@ -79,7 +80,7 @@ export class CheckoutLeadsController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
-  @RequiresFeature('admin_checkout_leads')
+  @RequiresFeature('admin_incomplete_orders')
   @Patch(':id/status')
   updateStatus(
     @Param('id') id: string,
@@ -90,7 +91,7 @@ export class CheckoutLeadsController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
-  @RequiresFeature('admin_checkout_leads')
+  @RequiresFeature('admin_incomplete_orders')
   @Patch(':id/assign')
   assign(
     @Param('id') id: string,
@@ -114,7 +115,7 @@ export class CheckoutLeadsController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
-  @RequiresFeature('admin_checkout_leads')
+  @RequiresFeature('admin_incomplete_orders')
   @Post('bulk/assign')
   bulkAssign(
     @Body('ids') ids: string[],
@@ -125,7 +126,7 @@ export class CheckoutLeadsController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
-  @RequiresFeature('admin_checkout_leads')
+  @RequiresFeature('admin_incomplete_orders')
   @Post('bulk/status')
   bulkStatus(@Body('ids') ids: string[], @Body('status') status: string) {
     return this.svc.bulkStatus(ids, status);

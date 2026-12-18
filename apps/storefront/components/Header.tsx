@@ -80,7 +80,9 @@ export default function Header({}: {}) {
 
           {/* Action Icons - Right */}
           <div className="flex items-center gap-1 md:gap-5">
-            <HeaderAction icon={<ClipboardList size={20} />} label="Track Order" hideOnMobile href="/orders" />
+            {hasLicenseFeature(config, 'storefront_order_tracking') && (
+              <HeaderAction icon={<ClipboardList size={20} />} label="Track Order" hideOnMobile href="/orders" />
+            )}
             {user ? (
               <HeaderAction icon={<div className="w-6 h-6 bg-brand-blue/10 text-brand-blue rounded-full flex items-center justify-center text-[11px] font-bold">{(user.firstName?.[0] || user.email[0]).toUpperCase()}</div>} label={user.firstName || 'Account'} hideOnMobile href="/account" />
             ) : (

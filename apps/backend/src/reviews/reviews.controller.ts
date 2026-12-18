@@ -20,6 +20,7 @@ export class ReviewsController {
   constructor(private readonly svc: ReviewsService) {}
 
   @Public()
+  @RequiresFeature('storefront_reviews')
   @Get('product/:slug')
   async findByProduct(
     @Param('slug') slug: string,
@@ -35,12 +36,14 @@ export class ReviewsController {
 
   @Public()
   @RateLimitPolicy('strict_public')
+  @RequiresFeature('storefront_reviews')
   @Post()
   async create(@Body() dto: CreateReviewDto) {
     return this.svc.create(dto);
   }
 
   @Public()
+  @RequiresFeature('storefront_reviews')
   @Get('latest')
   async findLatest(@Query('limit') limit?: string) {
     return this.svc.findLatest(limit ? parseInt(limit) : 6);

@@ -12,7 +12,7 @@ import {
 } from './customization.types';
 
 /** License feature key for the whole customization add-on feature (Q20). */
-export const PRODUCT_CUSTOMIZATION_FEATURE = 'product-customization';
+export const PRODUCT_CUSTOMIZATION_FEATURE = 'admin_product_customization';
 
 const GROUP_TYPES = ['single', 'multi', 'text'] as const;
 const PRICING_KINDS = ['per_unit', 'per_line'] as const;

@@ -93,6 +93,8 @@ export function TrackingSettings() {
   // public config, so this cannot open a platform by itself.
   const licenseLoaded = useLicenseStore((s) => s.loaded)
   const hasFeature = useLicenseStore((s) => s.hasFeature)
+  const canMeta = !licenseLoaded || hasFeature('integration_meta')
+  const canTiktok = !licenseLoaded || hasFeature('integration_tiktok')
   const canGa4 = !licenseLoaded || hasFeature('integration_ga4')
   const canGoogleAds = !licenseLoaded || hasFeature('integration_google_ads')
   const canClarity = !licenseLoaded || hasFeature('integration_clarity')
@@ -203,6 +205,8 @@ export function TrackingSettings() {
     // Never write a locked platform's keys — the backend would reject
     // them (403 FEATURE_NOT_INCLUDED) and fail the whole save.
     const entitledUpdates = updates.filter((u) => {
+      if (u.key.startsWith('tracking_meta_')) return canMeta
+      if (u.key.startsWith('tracking_tiktok_')) return canTiktok
       if (u.key.startsWith('tracking_ga4_')) return canGa4
       if (u.key.startsWith('tracking_google_ads_')) return canGoogleAds
       if (u.key.startsWith('tracking_clarity_')) return canClarity
@@ -260,11 +264,15 @@ export function TrackingSettings() {
       <Tabs defaultValue='meta' className='w-full'>
         <TabsList className='grid w-full grid-cols-3 sm:w-auto sm:min-w-[24rem] sm:grid-cols-5' aria-label='Tracking providers'>
           <TabsTrigger value='meta' className='gap-2'>
-            <span className={metaEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
+            {canMeta
+              ? <span className={metaEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
+              : <Lock className='h-3 w-3 text-muted-foreground' aria-hidden />}
             Meta
           </TabsTrigger>
           <TabsTrigger value='tiktok' className='gap-2'>
-            <span className={tiktokEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
+            {canTiktok
+              ? <span className={tiktokEnabled ? 'h-1.5 w-1.5 rounded-full bg-emerald-500' : 'h-1.5 w-1.5 rounded-full bg-muted-foreground/40'} aria-hidden />
+              : <Lock className='h-3 w-3 text-muted-foreground' aria-hidden />}
             TikTok
           </TabsTrigger>
           <TabsTrigger value='ga4' className='gap-2'>
@@ -288,6 +296,9 @@ export function TrackingSettings() {
         </TabsList>
 
         <TabsContent value='meta' className='mt-6 space-y-4'>
+          {!canMeta ? (
+            <LockedProviderPanel title='Meta (Facebook)' feature='integration_meta' />
+          ) : (<>
           {/* Provider-level Meta delivery settings — always visible. These apply
               whether delivery runs through destinations or the legacy fallback:
               tracking_meta_enabled, tracking_meta_purchase_mode,
@@ -409,6 +420,7 @@ export function TrackingSettings() {
           </CollapsibleContent>
         </Card>
       </Collapsible>
+          </>)}
         </TabsContent>
 
         {/* TikTok — same visual language as Meta (header + purchase timing +
@@ -416,6 +428,9 @@ export function TrackingSettings() {
             currently support one TikTok destination only, so there is no Add
             Destination control here. */}
         <TabsContent value='tiktok' className='mt-6 space-y-4'>
+          {!canTiktok ? (
+            <LockedProviderPanel title='TikTok Events API' feature='integration_tiktok' />
+          ) : (<>
           <Card className='overflow-hidden'>
             <CardHeader className='pb-4'>
               <ProviderHeader title='TikTok Events API' enabled={tiktokEnabled} onToggle={setTiktokEnabled} />
@@ -491,6 +506,7 @@ export function TrackingSettings() {
               </div>
             </CardContent>
           </Card>
+          </>)}
         </TabsContent>
 
         {/* GA4 — client-configured. Browser tracking is flat; server-side

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LicenseRouteGuard } from '@/components/license-route-guard'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Plus, Pencil, Trash2, ChevronRight, ChevronDown, BookOpen, Lock, Unlock, Circle } from 'lucide-react'
@@ -274,12 +275,15 @@ export function ChartOfAccounts() {
             <Button size='sm' onClick={openCreateAccount}>
               <Plus className='h-4 w-4 mr-1' /> Add Account
             </Button>
-            <Button size='sm' variant='outline' onClick={() => setPeriodDialogOpen(true)}>
-              <Plus className='h-4 w-4 mr-1' /> Create Period
-            </Button>
+            <LicenseRouteGuard feature='admin_financial_periods' title='Financial Periods is locked'>
+              <Button size='sm' variant='outline' onClick={() => setPeriodDialogOpen(true)}>
+                <Plus className='h-4 w-4 mr-1' /> Create Period
+              </Button>
+            </LicenseRouteGuard>
           </div>
         </div>
 
+        <LicenseRouteGuard feature='admin_financial_periods' title='Financial Periods is locked'>
         <Card>
           <CardHeader>
             <CardTitle className='text-lg'>Financial Periods</CardTitle>
@@ -327,6 +331,7 @@ export function ChartOfAccounts() {
             )}
           </CardContent>
         </Card>
+        </LicenseRouteGuard>
 
         <Card>
           <CardHeader>

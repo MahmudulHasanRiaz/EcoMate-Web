@@ -151,6 +151,23 @@ export function GatewaySettings() {
   const licenseLoaded = useLicenseStore((s) => s.loaded)
   const hasFeature = useLicenseStore((s) => s.hasFeature)
   const pipraLocked = licenseLoaded && !hasFeature('gateway_piprapay')
+  // Per-gateway licence feature (mirrors backend gateway-feature.ts):
+  // API gateways are per-provider, manual wallets are gateway_manual,
+  // cash/COD is gateway_cod.
+  const gatewayFeature = (g: { code?: string; type?: string; paymentOptionType?: string }) => {
+    const code = String(g.code ?? '').trim().toLowerCase()
+    const api: Record<string, string> = {
+      bkash_pgw: 'gateway_bkash', bkash_api: 'gateway_bkash',
+      nagad_api: 'gateway_nagad', nagad_pgw: 'gateway_nagad',
+      rocket_api: 'gateway_rocket', rocket_pgw: 'gateway_rocket',
+      sslcommerz: 'gateway_sslcommerz', surjopay: 'gateway_surjopay',
+      aamarpay: 'gateway_aamarpay', piprapay: 'gateway_piprapay',
+    }
+    if (code === 'cash' || code === 'cod' || g.type === 'cash' || g.paymentOptionType === 'CASH_ON_DELIVERY') return 'gateway_cod'
+    return api[code] ?? 'gateway_manual'
+  }
+  const gatewayLocked = (g: { code?: string; type?: string; paymentOptionType?: string }) =>
+    licenseLoaded && !hasFeature(gatewayFeature(g))
   const { data: optionsData, isLoading } = useQuery({
     queryKey: ['payment-options'],
     queryFn: () => gatewayApi.listOptions().then(r => r.data),
@@ -500,7 +517,7 @@ export function GatewaySettings() {
                             {g.name}
                             {g.enabled && <CheckCircle2 className='h-3 w-3 text-green-500' />}
                             {noSettlementBadge(g)}
-                            {g.code === 'piprapay' && pipraLocked && (
+                            {gatewayLocked(g) && (
                               <Badge variant='secondary' className='text-[10px] font-medium'>
                                 <Lock className='h-3 w-3 mr-1' /> Locked
                               </Badge>
@@ -532,7 +549,7 @@ export function GatewaySettings() {
                       <div className='flex items-center gap-3'>
                         <Switch 
                           checked={d.enabled}
-                          disabled={g.code === 'piprapay' && pipraLocked}
+                          disabled={gatewayLocked(g) && !d.enabled}
                           onCheckedChange={(v) => { 
                             initGatewayEdit(g); 
                             const currentMode = d.mode || g.mode || (g.type === 'api' ? 'sandbox' : 'personal');
@@ -665,7 +682,7 @@ export function GatewaySettings() {
                                   )}
                                 </ul>
                                 <Separator className='my-2' />
-                                <Button size='sm' className='w-full' onClick={() => handleGatewaySave(g.code)} disabled={updateGatewayMut.isPending || (g.code === 'piprapay' && pipraLocked)}>
+                                <Button size='sm' className='w-full' onClick={() => handleGatewaySave(g.code)} disabled={updateGatewayMut.isPending || (gatewayLocked(g) && d.enabled)}>
                                   {updateGatewayMut.isPending ? <EcoMateLoader size="sm" className='mr-2 text-white dark:text-white' /> : <Save className='h-3.5 w-3.5 mr-2' />}
                                   Save API Settings
                                 </Button>

@@ -35,19 +35,19 @@ export function Settings() {
       groupLabel: 'Storefront',
       items: [
       { title: 'Storefront', href: '/mon/settings/storefront', icon: <Store size={18} /> },
-      { title: 'Homepage Sections', href: '/mon/settings/homepage', icon: <Monitor size={18} /> },
+      { title: 'Homepage Sections', href: '/mon/settings/homepage', icon: <Monitor size={18} />, feature: 'admin_cms', lockedWhenUnlicensed: true },
       { title: 'Branding & Identity', href: '/mon/settings/branding', icon: <Palette size={18} /> },
       ],
     },
     {
       groupLabel: 'Integrations',
       items: [
-        { title: 'Payment Gateways', href: '/mon/settings/gateways', icon: <CreditCard size={18} /> },
+        { title: 'Payment Gateways', href: '/mon/settings/gateways', icon: <CreditCard size={18} />, feature: 'admin_payments', lockedWhenUnlicensed: true },
         { title: 'Inventory', href: '/mon/settings/inventory', icon: <Package size={18} /> },
-        { title: 'Courier', href: '/mon/settings/courier', icon: <Truck size={18} /> },
+        { title: 'Courier', href: '/mon/settings/courier', icon: <Truck size={18} />, feature: 'admin_courier', lockedWhenUnlicensed: true },
         { title: 'Shipping', href: '/mon/settings/shipping', icon: <Package size={18} /> },
-        { title: 'Tracking & Analytics', href: '/mon/settings/tracking', icon: <Radio size={18} /> },
-        { title: 'SMTP / Email', href: '/mon/settings/smtp', icon: <Mail size={18} /> },
+        { title: 'Tracking & Analytics', href: '/mon/settings/tracking', icon: <Radio size={18} />, feature: 'admin_tracking', lockedWhenUnlicensed: true },
+        { title: 'SMTP / Email', href: '/mon/settings/smtp', icon: <Mail size={18} />, feature: 'smtp_server', lockedWhenUnlicensed: true },
         { title: 'Auth & Integrations', href: '/mon/settings/auth', icon: <Shield size={18} /> },
         { title: 'Unified Inbox', href: '/mon/settings/inbox', icon: <MessageSquareText size={18} />, feature: 'admin_unified_inbox', lockedWhenUnlicensed: true },
       ],
@@ -55,8 +55,8 @@ export function Settings() {
     {
       groupLabel: 'Content',
       items: [
-        { title: 'Menu', href: '/mon/settings/menu', icon: <List size={18} /> },
-        { title: 'Storage', href: '/mon/settings/storage', icon: <HardDrive size={18} /> },
+        { title: 'Menu', href: '/mon/settings/menu', icon: <List size={18} />, feature: 'admin_cms', lockedWhenUnlicensed: true },
+        { title: 'Storage', href: '/mon/settings/storage', icon: <HardDrive size={18} />, feature: 's3_storage', lockedWhenUnlicensed: true },
       ],
     },
     {
@@ -64,8 +64,8 @@ export function Settings() {
       items: [
         { title: 'Order Statuses', href: '/mon/settings/order-statuses', icon: <RefreshCw size={18} /> },
         { title: 'License Settings', href: '/mon/settings/license', icon: <Key size={18} /> },
-        { title: 'Mobile App', href: '/mon/settings/mobile', icon: <Smartphone size={18} /> },
-        { title: 'Price Label', href: '/mon/settings/price-label', icon: <Printer size={18} /> },
+        { title: 'Mobile App', href: '/mon/settings/mobile', icon: <Smartphone size={18} />, feature: 'mobile_distribution', lockedWhenUnlicensed: true },
+        { title: 'Price Label', href: '/mon/settings/price-label', icon: <Printer size={18} />, feature: 'admin_price_tags', lockedWhenUnlicensed: true },
       ],
     },
   ]

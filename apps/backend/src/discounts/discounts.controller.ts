@@ -18,14 +18,18 @@ import {
   UpdateDiscountDto,
 } from './dto/discount.dto';
 
-// Same feature flag as coupons: the admin menu is one "Coupons &
-// Discounts" entry, and discounts ride the coupons license surface.
+// Admin CRUD is the admin_discount_campaigns micro (2026-12-18 audit:
+// it previously rode admin_coupons, so the micro could not be disabled).
+// Public evaluate/active stay under the class gate and additionally
+// return empty in the service when the micro is unlicensed, so checkout
+// never 403s — it simply charges no automatic discount.
 @Controller('discounts')
 @RequiresFeature('admin_coupons')
 export class DiscountsController {
   constructor(private readonly discountsService: DiscountsService) {}
 
   @Permissions('view_discounts')
+  @RequiresFeature('admin_discount_campaigns')
   @Get()
   async findAll() {
     return this.discountsService.findAll();
@@ -48,30 +52,35 @@ export class DiscountsController {
   }
 
   @Permissions('view_discounts')
+  @RequiresFeature('admin_discount_campaigns')
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return this.discountsService.findOne(id);
   }
 
   @Permissions('view_discounts')
+  @RequiresFeature('admin_discount_campaigns')
   @Get(':id/applications')
   async findApplications(@Param('id') id: string) {
     return this.discountsService.findApplications(id);
   }
 
   @Permissions('create_discounts')
+  @RequiresFeature('admin_discount_campaigns')
   @Post()
   async create(@Body() dto: CreateDiscountDto) {
     return this.discountsService.create(dto);
   }
 
   @Permissions('edit_discounts')
+  @RequiresFeature('admin_discount_campaigns')
   @Put(':id')
   async update(@Param('id') id: string, @Body() dto: UpdateDiscountDto) {
     return this.discountsService.update(id, dto);
   }
 
   @Permissions('delete_discounts')
+  @RequiresFeature('admin_discount_campaigns')
   @Delete(':id')
   async remove(@Param('id') id: string) {
     return this.discountsService.remove(id);

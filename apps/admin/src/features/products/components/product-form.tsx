@@ -130,7 +130,7 @@ export function ProductForm({ open, onOpenChange, currentRow, mode }: Props) {
   const [lowStockQty, setLowStockQty] = useState('')
   const [weightGram, setWeightGram] = useState('')
   const [customizationGroups, setCustomizationGroups] = useState<any[]>([])
-  const hasCustomizationFeature = useLicenseStore((s) => s.hasFeature)('product-customization')
+  const hasCustomizationFeature = useLicenseStore((s) => s.hasFeature)('admin_product_customization')
   const [categoryIds, setCategoryIds] = useState<string[]>([])
   const [brandId, setBrandId] = useState<string>('')
   const [isActive, setIsActive] = useState(true)

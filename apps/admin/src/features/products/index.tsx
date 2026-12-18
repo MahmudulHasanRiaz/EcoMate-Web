@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
+import { useLicenseStore } from '@/stores/license-store'
 import type { PaginationState } from '@tanstack/react-table'
 import { Link } from '@tanstack/react-router'
 import { Plus, Upload, Trash2, CheckCircle, XCircle, Package, Printer, Rocket, FileEdit, Search as SearchIcon, X } from 'lucide-react'
@@ -280,6 +281,7 @@ export function Products() {
             >
               <Package className='h-3.5 w-3.5' /> Adjust Stock
             </Button>
+            {useLicenseStore.getState().hasFeature('admin_import_products') && (
             <Button
               variant='outline'
               size='sm'
@@ -288,6 +290,7 @@ export function Products() {
             >
               <Link to='/op/import-products'><Upload className='h-3.5 w-3.5' /> Import</Link>
             </Button>
+            )}
             <Button
               size='sm'
               className='h-8.5 gap-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-xs'

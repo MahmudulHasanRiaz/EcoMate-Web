@@ -5,7 +5,7 @@ import { CourierWebhookService } from './courier-webhook.service';
 import { WebhookAttemptService } from './webhook-attempt.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { randomBytes } from 'node:crypto';
-import { RequiresFeature } from '@ecomate/feature-flags';
+import { FeatureFlagsService, RequiresFeature } from '@ecomate/feature-flags';
 import { Roles } from '../common/decorators/roles.decorator';
 import { WebhookAttemptOutcome } from '@prisma/client';
 import { CancelCarrybeeOrderDto } from './dto/cancel-carrybee-order.dto';
@@ -25,7 +25,24 @@ export class CourierManagerController {
     private readonly webhooks: CourierWebhookService,
     @Optional() private readonly sets?: SteadfastCredentialSetsService,
     @Optional() private readonly accounts?: CourierAccountsService,
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
+
+  /** Per-provider licence gate: courier_steadfast / courier_pathao /
+   *  courier_redx / courier_carrybee. Unknown providers fail closed.
+   *  Webhooks are exempt (in-flight parcels must keep updating). */
+  private assertCourierLicensed(courier: string): void {
+    if (!this.featureFlags) return;
+    const feature = `courier_${String(courier ?? '').trim().toLowerCase()}`;
+    if (!this.featureFlags.canUse(feature)) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FEATURE_NOT_INCLUDED',
+        feature,
+        message: `Feature "${feature}" is not included in your plan`,
+      });
+    }
+  }
 
   private requireAccounts(): CourierAccountsService {
     if (!this.accounts) throw new Error('Courier accounts not available');
@@ -178,6 +195,7 @@ export class CourierManagerController {
     @Param('courier') courier: string,
     @Body() dto: Record<string, unknown>,
   ) {
+    this.assertCourierLicensed(courier);
     // Empty = keep (2026-10-25): since GET no longer returns values, the
     // admin form sends blank for unchanged secrets. A blank must never
     // wipe a stored secret — only a non-empty value overwrites it. (There
@@ -239,6 +257,7 @@ export class CourierManagerController {
     @Param('courier') courier: string,
     @Body() dto: UpdateCourierEnabledDto,
   ): Promise<{ courier: string; enabled: boolean }> {
+    this.assertCourierLicensed(courier);
     // Missing row (P2025) is mapped to 404 by GlobalExceptionFilter.
     return this.prisma.courierCredentials.update({
       where: { courier },
@@ -249,6 +268,7 @@ export class CourierManagerController {
 
   @Post('credentials/:courier/generate-webhook-secret')
   async generateWebhookSecret(@Param('courier') courier: string) {
+    this.assertCourierLicensed(courier);
     const secret = randomBytes(32).toString('hex');
     await this.prisma.courierCredentials.update({
       where: { courier },
@@ -262,6 +282,7 @@ export class CourierManagerController {
     @Param('courier') courier: string,
     @Body() dto: { orderIds: string[]; credentialSetId?: string },
   ) {
+    this.assertCourierLicensed(courier);
     // Multiple Courier Accounts: NO manual account override at send —
     // dto.credentialSetId is accepted for call-site compatibility and
     // ignored; the account resolves from each order's sales-channel
@@ -294,6 +315,7 @@ export class CourierManagerController {
       isDefault?: boolean;
     },
   ) {
+    this.assertCourierLicensed(courier);
     return this.requireAccounts().createAccount(courier, dto);
   }
 
@@ -512,6 +534,7 @@ export class CourierManagerController {
 
   @Get('steadfast/balance')
   async getSteadfastBalance(@Query('setId') setId?: string) {
+    this.assertCourierLicensed('steadfast');
     return this.svc.getSteadfastBalance({ credentialSetId: setId ?? null });
   }
 
@@ -523,6 +546,7 @@ export class CourierManagerController {
    */
   @Post('steadfast/reconcile-return')
   async reconcileSteadfastReturn(@Body() dto: { consignmentId?: string }) {
+    this.assertCourierLicensed('steadfast');
     return this.webhooks.reconcileSteadfastReturn({
       consignmentId: dto?.consignmentId ?? '',
     });
@@ -539,11 +563,13 @@ export class CourierManagerController {
       credentialSetId?: string;
     },
   ) {
+    this.assertCourierLicensed('steadfast');
     return this.svc.createSteadfastReturnRequest(dto);
   }
 
   @Get('steadfast/return/:id')
   async getSteadfastReturn(@Param('id') id: string, @Query('setId') setId?: string) {
+    this.assertCourierLicensed('steadfast');
     return this.svc.getSteadfastReturnRequest(id, { credentialSetId: setId ?? null });
   }
 
@@ -553,6 +579,7 @@ export class CourierManagerController {
     @Query('page') page?: string,
     @Query('all') all?: string,
   ) {
+    this.assertCourierLicensed('steadfast');
     return this.svc.getSteadfastReturnRequests({
       credentialSetId: setId ?? null,
       page: page ? parseInt(page, 10) : undefined,
@@ -566,6 +593,7 @@ export class CourierManagerController {
     @Query('page') page?: string,
     @Query('all') all?: string,
   ) {
+    this.assertCourierLicensed('steadfast');
     return this.svc.getSteadfastPayments({
       credentialSetId: setId ?? null,
       page: page ? parseInt(page, 10) : undefined,
@@ -575,11 +603,13 @@ export class CourierManagerController {
 
   @Get('steadfast/payment/:id')
   async getSteadfastPayment(@Param('id') id: string, @Query('setId') setId?: string) {
+    this.assertCourierLicensed('steadfast');
     return this.svc.getSteadfastPaymentWithConsignments(id, { credentialSetId: setId ?? null });
   }
 
   @Get('steadfast/police-stations')
   async getSteadfastPoliceStations(@Query('setId') setId?: string) {
+    this.assertCourierLicensed('steadfast');
     return this.svc.getSteadfastPoliceStations({ credentialSetId: setId ?? null });
   }
 
@@ -587,6 +617,7 @@ export class CourierManagerController {
   async bulkCreateSteadfastOrders(
     @Body() dto: { orderIds: string[]; credentialSetId?: string },
   ) {
+    this.assertCourierLicensed('steadfast');
     const orders = await this.prisma.order.findMany({
       where: { id: { in: dto.orderIds } },
       include: {
@@ -608,6 +639,7 @@ export class CourierManagerController {
 
   @Get('redx/parcel/:trackingId')
   async getRedxParcelDetails(@Param('trackingId') trackingId: string) {
+    this.assertCourierLicensed('redx');
     return this.svc.getRedxParcelDetails(trackingId);
   }
 
@@ -623,6 +655,7 @@ export class CourierManagerController {
     @Query('cash_collection_amount') cashCollectionAmount?: string,
     @Query('weight') weight?: string,
   ) {
+    this.assertCourierLicensed('redx');
     return this.svc.getRedxCharge({
       delivery_area_id: deliveryAreaId as any,
       pickup_area_id: pickupAreaId as any,
@@ -633,6 +666,7 @@ export class CourierManagerController {
 
   @Get('redx/track/:trackingId')
   async trackRedxParcel(@Param('trackingId') trackingId: string) {
+    this.assertCourierLicensed('redx');
     return this.svc.trackRedxParcel(trackingId);
   }
 
@@ -642,6 +676,7 @@ export class CourierManagerController {
     @Param('trackingId') trackingId: string,
     @Body() dto: { reason: string },
   ) {
+    this.assertCourierLicensed('redx');
     return this.svc.cancelRedxParcel(trackingId, dto.reason);
   }
 
@@ -649,6 +684,7 @@ export class CourierManagerController {
   // POST .../cancel + cancellation_reason → 202).
   @Get('carrybee/details/:consignmentId')
   async getCarrybeeOrderDetails(@Param('consignmentId') consignmentId: string) {
+    this.assertCourierLicensed('carrybee');
     return this.svc.getCarrybeeOrderDetails(consignmentId);
   }
 
@@ -659,6 +695,7 @@ export class CourierManagerController {
    */
   @Post('pathao/bulk')
   async bulkCreatePathaoOrders(@Body() dto: { orderIds: string[] }) {
+    this.assertCourierLicensed('pathao');
     const orders = await this.prisma.order.findMany({
       where: { id: { in: dto.orderIds } },
       include: {
@@ -677,6 +714,7 @@ export class CourierManagerController {
 
   @Get('pathao/info/:consignmentId')
   async getPathaoOrderInfo(@Param('consignmentId') consignmentId: string) {
+    this.assertCourierLicensed('pathao');
     return (this.svc as any).getPathaoOrderInfo(consignmentId);
   }
 
@@ -685,6 +723,7 @@ export class CourierManagerController {
     @Param('consignmentId') consignmentId: string,
     @Body() dto: CancelCarrybeeOrderDto,
   ) {
+    this.assertCourierLicensed('carrybee');
     return this.svc.cancelCarrybeeOrder(consignmentId, dto?.reason);
   }
 

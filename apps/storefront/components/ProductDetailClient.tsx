@@ -171,7 +171,7 @@ export default function ProductDetailClient({ product, defaultColor, initialRela
   // Server-resolved size-chart assignment (endpoint truthiness). The trigger
   // shows ONLY for assigned+active charts — never from the bare flag (Fix 2).
   sizeGuideAvailable: boolean;
-  // License gate for the customization section ('product-customization').
+  // License gate for the customization section ('admin_product_customization').
   customizationEnabled?: boolean;
 }) {
   const { items, addToCart, updateQuantity, startBuyNow } = useCart();

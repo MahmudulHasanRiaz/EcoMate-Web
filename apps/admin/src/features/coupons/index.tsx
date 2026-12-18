@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Plus, Pencil, Trash2, Percent, DollarSign, Eye } from 'lucide-react'
 import { EcoMateLoader } from '@/assets/ecomate-loader'
+import { LicenseRouteGuard } from '@/components/license-route-guard'
 
 const couponsApi = {
   list: () => apiClient.get('/coupons'),
@@ -122,7 +123,9 @@ export function Coupons() {
         </CardContent></Card>
           </TabsContent>
           <TabsContent value='discounts'>
-            <Discounts />
+            <LicenseRouteGuard feature='admin_discount_campaigns' title='Automatic Discounts is locked'>
+              <Discounts />
+            </LicenseRouteGuard>
           </TabsContent>
         </Tabs>
       </Main>

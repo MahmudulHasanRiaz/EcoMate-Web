@@ -2,12 +2,16 @@ import { SearchIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useSearch } from '@/context/search-provider'
 import { Button } from './ui/button'
+import { useLicenseStore } from '@/stores/license-store'
 
 export function GlobalSearchBar({
   className,
   ...props
 }: React.ComponentProps<'button'>) {
   const { openSearch, open } = useSearch()
+  const loaded = useLicenseStore((s) => s.loaded)
+  const hasFeature = useLicenseStore((s) => s.hasFeature)
+  if (loaded && !hasFeature('admin_global_search')) return null
 
   return (
     <Button

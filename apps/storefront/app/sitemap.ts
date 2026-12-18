@@ -78,6 +78,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
     storefrontCfg = cfg;
     if (cfg?.searchIndexingEnabled === false) return [];
+    // SEO suite licence: unlicensed installs get no sitemap entries
+    // (basic page metadata stays; robots keeps allowing crawl).
+    // licenseFeatures is merged client-side from /license/status, so
+    // read it from there directly.
+    try {
+      const status = await serverFetch<any>('/license/status', { tags: ['config'] });
+      const features: string[] = status?.features ?? [];
+      if (features.length && !features.includes('*') && !features.includes('seo_suite')) return [];
+    } catch {
+      if (!isBuildPhase) throw new Error('sitemap: licence status unreachable');
+    }
   } catch {
     if (!isBuildPhase) {
       throw new Error('sitemap: backend unreachable — refusing to cache a degenerate sitemap');

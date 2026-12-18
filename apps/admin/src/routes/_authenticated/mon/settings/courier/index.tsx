@@ -8,7 +8,7 @@ function requireAnyCourier() {
   const store = useLicenseStore.getState()
   const hasAny = COURIER_FEATURES.some((f) => store.hasFeature(f))
   if (!hasAny) {
-    throw redirect({ to: '/license-denied', search: { feature: 'courier' } })
+    throw redirect({ to: '/license-denied', search: { feature: 'admin_courier' } })
   }
 }
 

@@ -17,7 +17,7 @@ import { RequiresFeature } from '@ecomate/feature-flags';
 
 @UseGuards(AccountingEnabledGuard)
 @Controller('financial-periods')
-@RequiresFeature('admin_accounting')
+@RequiresFeature('admin_financial_periods')
 export class FinancialPeriodsController {
   constructor(
     private readonly financialPeriodsService: FinancialPeriodsService,

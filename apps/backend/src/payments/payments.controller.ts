@@ -1,4 +1,14 @@
-import { Controller, Get, Post, Put, Body, Param, Query } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  Query,
+  Optional,
+  ForbiddenException,
+} from '@nestjs/common';
 import { RateLimitPolicy } from '../common/rate-limit/rate-limit-policy.decorator';
 import { PaymentsService } from './payments.service';
 import { CreatePaymentDto, VerifyPaymentDto } from '../orders/dto/order.dto';
@@ -6,11 +16,15 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
-import { RequiresFeature } from '@ecomate/feature-flags';
+import { FeatureFlagsService, RequiresFeature } from '@ecomate/feature-flags';
+import { gatewayFeatureFor } from '../gateways/gateway-feature';
 
 @Controller('payments')
 export class PaymentsController {
-  constructor(private readonly svc: PaymentsService) {}
+  constructor(
+    private readonly svc: PaymentsService,
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
+  ) {}
 
   @Roles('superadmin', 'admin', 'employee')
   @RequiresFeature('admin_payments')
@@ -55,6 +69,19 @@ export class PaymentsController {
     @Body() dto: CreatePaymentDto,
     @CurrentUser() user: { userId: string; role?: string } | null | undefined,
   ) {
+    // Per-gateway licence gate: recording a payment through a gateway
+    // the licence excludes is refused even via direct API.
+    if (this.featureFlags && dto.gatewayCode) {
+      const feature = gatewayFeatureFor({ code: dto.gatewayCode });
+      if (!this.featureFlags.canUse(feature)) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'FEATURE_NOT_INCLUDED',
+          feature,
+          message: `Feature "${feature}" is not included in your plan`,
+        });
+      }
+    }
     // Staff recording on behalf of a customer: context-bound staff actor
     // (logged-in non-customer), exempt from the order-ownership gate and
     // eligible for S1 auto-verification inside the service.

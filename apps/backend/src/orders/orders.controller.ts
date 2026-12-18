@@ -9,6 +9,8 @@ import {
   Query,
   Sse,
   Req,
+  Optional,
+  ForbiddenException,
 } from '@nestjs/common';
 import { RateLimitPolicy } from '../common/rate-limit/rate-limit-policy.decorator';
 
@@ -37,7 +39,8 @@ import { Public } from '../common/decorators/public.decorator';
 import { Observable } from 'rxjs';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
-import { RequiresFeature } from '@ecomate/feature-flags';
+import { FeatureFlagsService, RequiresFeature } from '@ecomate/feature-flags';
+import { gatewayFeatureFor } from '../gateways/gateway-feature';
 
 @Controller('orders')
 export class OrdersController {
@@ -46,7 +49,31 @@ export class OrdersController {
     private readonly events: OrdersEventService,
     private readonly lockSvc: OrderEditLockService,
     private readonly othersService: OrderOthersService,
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
+
+  /** Per-gateway licence gate at order creation: a direct API call must
+   *  not place a COD/manual/API-gateway order the licence excludes,
+   *  even though the public gateway list already hides it. */
+  private assertGatewayLicensed(dto: {
+    gatewayCode?: string;
+    paymentOptionType?: string;
+  }): void {
+    if (!this.featureFlags) return;
+    const feature = dto.gatewayCode
+      ? gatewayFeatureFor({ code: dto.gatewayCode })
+      : dto.paymentOptionType === 'CASH_ON_DELIVERY'
+        ? 'gateway_cod'
+        : null;
+    if (feature && !this.featureFlags.canUse(feature)) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FEATURE_NOT_INCLUDED',
+        feature,
+        message: `Feature "${feature}" is not included in your plan`,
+      });
+    }
+  }
 
   @Roles('superadmin', 'admin', 'employee')
   @RequiresFeature('admin_orders')
@@ -113,6 +140,7 @@ export class OrdersController {
   @RateLimitPolicy('checkout')
   @Post()
   create(@Body() dto: CreateOrderDto, @Req() req: any, @CurrentUser() user?: any) {
+    this.assertGatewayLicensed(dto);
     return this.svc.create(
       dto,
       req?.ip || req?.socket?.remoteAddress || '',
@@ -131,6 +159,7 @@ export class OrdersController {
 
   @Public()
   @RateLimitPolicy('strict_public')
+  @RequiresFeature('storefront_order_tracking')
   @Get('public/phone/:phone')
   findByPhone(@Param('phone') phone: string) {
     return this.svc.findByPhone(phone);
@@ -147,6 +176,7 @@ export class OrdersController {
    */
   @Public()
   @RateLimitPolicy('strict_public')
+  @RequiresFeature('storefront_order_tracking')
   @Get('public/external/:phone/:number')
   findByExternalNumber(
     @Param('phone') phone: string,
@@ -157,6 +187,7 @@ export class OrdersController {
 
   @Public()
   @RateLimitPolicy('strict_public')
+  @RequiresFeature('storefront_order_tracking')
   @Get('public/display/:displayId')
   findByDisplayId(@Param('displayId') displayId: string) {
     return this.svc.findByDisplayId(displayId);
@@ -180,6 +211,7 @@ export class OrdersController {
    */
   @Public()
   @RateLimitPolicy('strict_public')
+  @RequiresFeature('storefront_order_tracking')
   @Get('public/:reference')
   findByReference(@Param('reference') reference: string) {
     return this.svc.findByDisplayId(reference);

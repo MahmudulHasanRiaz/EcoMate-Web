@@ -4,6 +4,8 @@ import {
   Get,
   Param,
   BadRequestException,
+  ForbiddenException,
+  Optional,
   Query,
   Req,
 } from '@nestjs/common';
@@ -11,7 +13,7 @@ import * as fastify from 'fastify';
 import { ImportService } from './import.service';
 import { OrderImportService } from './order-import.service';
 import { ImportJobManager } from './import-job-manager';
-import { RequiresFeature } from '@ecomate/feature-flags';
+import { FeatureFlagsService, RequiresFeature } from '@ecomate/feature-flags';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import * as Papa from 'papaparse';
 
@@ -25,17 +27,30 @@ function estimateCsvRows(content: string): number {
 }
 
 @Controller('import')
-@RequiresFeature('admin_import')
 export class ImportController {
   constructor(
     private readonly importService: ImportService,
     private readonly orderImportService: OrderImportService,
     private readonly jobManager: ImportJobManager,
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
 
   @Get('status/:jobId')
   @Permissions('run_import')
   getJobStatus(@Param('jobId') jobId: string) {
+    // Any-of: either import micro may poll its own job status.
+    if (
+      this.featureFlags &&
+      !this.featureFlags.canUse('admin_import_products') &&
+      !this.featureFlags.canUse('admin_order_import')
+    ) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: 'FEATURE_NOT_INCLUDED',
+        feature: 'admin_import',
+        message: 'Feature "admin_import" is not included in your plan',
+      });
+    }
     const job = this.jobManager.getJob(jobId);
     if (!job) {
       throw new BadRequestException('Job not found');
@@ -45,6 +60,7 @@ export class ImportController {
 
   @Post('products')
   @Permissions('run_import')
+  @RequiresFeature('admin_import_products')
   async importProducts(
     @Req() req: fastify.FastifyRequest,
     @Query('mode') mode?: string,
@@ -114,6 +130,7 @@ export class ImportController {
 
   @Post('orders')
   @Permissions('run_import')
+  @RequiresFeature('admin_order_import')
   async importOrders(@Req() req: fastify.FastifyRequest) {
     const file = await req.file();
     if (!file) {

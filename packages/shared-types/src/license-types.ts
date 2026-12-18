@@ -63,7 +63,7 @@ export interface LicenseToken {
 /**
  * Reconciled feature catalogue (Phase 0, 2026-12): multi-tenant EcoMate
  * groups/keys adopted as the shared catalogue (Boss Q-L9) + EcoMate-Web
- * specific keys kept in their ST groups. 118 keys = 99 MT + 12 ST-only
+ * specific keys kept in their ST groups. 119 keys = 99 MT + 12 ST-only + 1 admin_product_customization micro (was gated in code but missing from the catalogue, so it could never be sold or enabled)
  * + 1 Phase-4 media micro (admin_media_folders)
  * + 2 Phase-3 auth micros (email_otp_login, phone_otp_login)
  * + 3 keys already enforced in backend code but missing from this
@@ -75,19 +75,19 @@ export const FEATURES: Record<string, FeatureFlag> = {
   // ── A: Storefront (1) ──
   storefront: { key: 'storefront', enabled: true, group: 'A', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   // ── B: Public Add-ons (5) ──
-  storefront_order_tracking: { key: 'storefront_order_tracking', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  storefront_flying_cart: { key: 'storefront_flying_cart', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  storefront_reviews: { key: 'storefront_reviews', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
+  storefront_order_tracking: { key: 'storefront_order_tracking', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  storefront_flying_cart: { key: 'storefront_flying_cart', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  storefront_reviews: { key: 'storefront_reviews', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
   storefront_wishlist: { key: 'storefront_wishlist', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   storefront_referral: { key: 'storefront_referral', enabled: true, dependencies: ['storefront'], group: 'B', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   // ── C: Storefront Enhancements (3) ──
   offline_conversion: { key: 'offline_conversion', enabled: true, group: 'C', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  pwa_setup: { key: 'pwa_setup', enabled: true, dependencies: ['storefront'], group: 'C', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  seo_suite: { key: 'seo_suite', enabled: true, dependencies: ['storefront'], group: 'C', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
+  pwa_setup: { key: 'pwa_setup', enabled: true, dependencies: ['storefront'], group: 'C', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  seo_suite: { key: 'seo_suite', enabled: true, dependencies: ['storefront'], group: 'C', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
   // ── D: Tracking & Analytics Integrations (5) ──
   integration_ga4: { key: 'integration_ga4', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  integration_tiktok: { key: 'integration_tiktok', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  integration_meta: { key: 'integration_meta', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
+  integration_tiktok: { key: 'integration_tiktok', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  integration_meta: { key: 'integration_meta', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
   integration_google_ads: { key: 'integration_google_ads', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   integration_clarity: { key: 'integration_clarity', enabled: true, dependencies: ['storefront'], group: 'D', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   // ── E: Core Admin — Operation (14) ──
@@ -106,27 +106,28 @@ export const FEATURES: Record<string, FeatureFlag> = {
   admin_users: { key: 'admin_users', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_access_presets: { key: 'admin_access_presets', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_coupons: { key: 'admin_coupons', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  admin_discount_campaigns: { key: 'admin_discount_campaigns', enabled: true, dependencies: ['admin_coupons'], group: 'E', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
+  admin_discount_campaigns: { key: 'admin_discount_campaigns', enabled: true, dependencies: ['admin_coupons'], group: 'E', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: true },
   admin_checkout_leads: { key: 'admin_checkout_leads', enabled: true, dependencies: ['admin_orders'], group: 'E', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_staff_users: { key: 'admin_staff_users', enabled: true, group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  admin_print: { key: 'admin_print', enabled: true, dependencies: ['admin_orders'], group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  // ── F: Product Enhancement (5) ──
+  admin_print: { key: 'admin_print', enabled: true, dependencies: ['admin_orders'], group: 'E', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
+  // ── F: Product Enhancement (6) ──
   admin_size_charts: { key: 'admin_size_charts', enabled: true, dependencies: ['admin_products'], group: 'F', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_combos: { key: 'admin_combos', enabled: true, dependencies: ['admin_products'], group: 'F', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  admin_import_products: { key: 'admin_import_products', enabled: true, dependencies: ['admin_products'], group: 'F', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  admin_price_tags: { key: 'admin_price_tags', enabled: true, dependencies: ['admin_products'], group: 'F', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
+  admin_import_products: { key: 'admin_import_products', enabled: true, dependencies: ['admin_products', 'admin_import'], group: 'F', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
+  admin_price_tags: { key: 'admin_price_tags', enabled: true, dependencies: ['admin_products'], group: 'F', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
+  admin_product_customization: { key: 'admin_product_customization', enabled: true, dependencies: ['admin_products'], group: 'F', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_reviews: { key: 'admin_reviews', enabled: true, dependencies: ['storefront_reviews'], group: 'F', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   // ── G: Supply Chain (4) ──
   admin_suppliers: { key: 'admin_suppliers', enabled: true, dependencies: ['admin_products'], group: 'G', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_purchases: { key: 'admin_purchases', enabled: true, dependencies: ['admin_suppliers', 'admin_inventory'], group: 'G', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  admin_order_import: { key: 'admin_order_import', enabled: true, dependencies: ['admin_orders'], group: 'G', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
+  admin_order_import: { key: 'admin_order_import', enabled: true, dependencies: ['admin_orders', 'admin_import'], group: 'G', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_import: { key: 'admin_import', enabled: true, dependencies: ['admin_products'], group: 'G', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: true },
   // ── H: Financial (5) ──
   admin_expenses: { key: 'admin_expenses', enabled: true, group: 'H', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_payments: { key: 'admin_payments', enabled: true, dependencies: ['admin_orders'], group: 'H', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_refunds: { key: 'admin_refunds', enabled: true, dependencies: ['admin_orders'], group: 'H', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_accounting: { key: 'admin_accounting', enabled: true, group: 'H', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  admin_financial_periods: { key: 'admin_financial_periods', enabled: true, dependencies: ['admin_accounting'], group: 'H', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
+  admin_financial_periods: { key: 'admin_financial_periods', enabled: true, dependencies: ['admin_accounting'], group: 'H', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
   // ── I: HR & Operations (5) ──
   admin_payroll: { key: 'admin_payroll', enabled: true, group: 'I', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_employees: { key: 'admin_employees', enabled: true, group: 'I', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
@@ -173,20 +174,20 @@ export const FEATURES: Record<string, FeatureFlag> = {
   admin_tracking: { key: 'admin_tracking', enabled: true, group: 'K', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_shipments: { key: 'admin_shipments', enabled: true, dependencies: ['admin_orders'], group: 'K', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: true },
   // ── L: Courier Services (7) ──
-  courier_steadfast: { key: 'courier_steadfast', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  courier_pathao: { key: 'courier_pathao', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  courier_redx: { key: 'courier_redx', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  courier_carrybee: { key: 'courier_carrybee', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
+  courier_steadfast: { key: 'courier_steadfast', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  courier_pathao: { key: 'courier_pathao', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  courier_redx: { key: 'courier_redx', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  courier_carrybee: { key: 'courier_carrybee', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'L', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
   admin_courier_settlement: { key: 'admin_courier_settlement', enabled: true, dependencies: ['admin_accounting', 'admin_orders'], group: 'L', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_courier: { key: 'admin_courier', enabled: true, dependencies: ['admin_orders'], group: 'L', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: true },
   multiple_courier_accounts: { key: 'multiple_courier_accounts', enabled: true, dependencies: ['admin_courier'], group: 'L', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
   // ── M: Payment Gateways (9) ──
-  gateway_bkash: { key: 'gateway_bkash', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  gateway_nagad: { key: 'gateway_nagad', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  gateway_rocket: { key: 'gateway_rocket', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  gateway_sslcommerz: { key: 'gateway_sslcommerz', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  gateway_surjopay: { key: 'gateway_surjopay', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  gateway_aamarpay: { key: 'gateway_aamarpay', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
+  gateway_bkash: { key: 'gateway_bkash', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  gateway_nagad: { key: 'gateway_nagad', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  gateway_rocket: { key: 'gateway_rocket', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  gateway_sslcommerz: { key: 'gateway_sslcommerz', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  gateway_surjopay: { key: 'gateway_surjopay', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
+  gateway_aamarpay: { key: 'gateway_aamarpay', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: 'legacy', defaultOpen: true },
   gateway_manual: { key: 'gateway_manual', enabled: true, group: 'M', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: true },
   gateway_cod: { key: 'gateway_cod', enabled: true, group: 'M', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: true },
   gateway_piprapay: { key: 'gateway_piprapay', enabled: true, dependencies: ['storefront'], group: 'M', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
@@ -199,14 +200,14 @@ export const FEATURES: Record<string, FeatureFlag> = {
   admin_support_enquiries: { key: 'admin_support_enquiries', enabled: true, group: 'N', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: true },
   // ── O: Infrastructure (9) ──
   pos_system: { key: 'pos_system', enabled: true, dependencies: ['admin_products'], group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
-  smtp_server: { key: 'smtp_server', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
-  s3_storage: { key: 's3_storage', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
+  smtp_server: { key: 'smtp_server', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
+  s3_storage: { key: 's3_storage', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
   db_backup: { key: 'db_backup', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
   custom_domain: { key: 'custom_domain', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   mobile_distribution: { key: 'mobile_distribution', enabled: true, dependencies: ['storefront'], group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   mobile_distribution_admin: { key: 'mobile_distribution_admin', enabled: true, dependencies: ['mobile_distribution'], group: 'O', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
   mobile_distribution_pos: { key: 'mobile_distribution_pos', enabled: true, dependencies: ['mobile_distribution'], group: 'O', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },
-  image_resize_proxy: { key: 'image_resize_proxy', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
+  image_resize_proxy: { key: 'image_resize_proxy', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
   // ── P: External Stores (4) ──
   admin_stores: { key: 'admin_stores', enabled: true, dependencies: ['admin_products', 'admin_orders'], group: 'P', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: false },
   admin_woocommerce_stores: { key: 'admin_woocommerce_stores', enabled: true, dependencies: ['admin_stores', 'admin_products', 'admin_orders'], group: 'P', kind: 'micro', introducedIn: '2026-12-parity', defaultOpen: false },
@@ -290,8 +291,17 @@ export function resolveFeatureAccess(
     // by this same rule, recursively.
     return dependenciesMet(features, featureKey);
   }
+  // Aliases are a legacy-licence rename safety net ONLY. On a
+  // catalogue_v2 licence every key is explicit: disabling admin_cms
+  // while admin_cms_pages stays enabled must actually lock admin_cms
+  // (2026-12-18 118-key audit — alias bypass made 5 keys un-disableable).
   const aliases = FEATURE_ALIASES[featureKey];
-  if (aliases?.some((alias) => features.includes(alias))) return true;
+  if (
+    isLegacyLicense(features) &&
+    aliases?.some((alias) => features.includes(alias))
+  ) {
+    return true;
+  }
   if (isLegacyLicense(features) && FEATURES[featureKey]?.defaultOpen) {
     // Grandfathered surfaces stay open exactly as before, even when a
     // legacy licence never listed the dependency key explicitly

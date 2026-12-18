@@ -166,7 +166,7 @@ export class UpdateProductDto {
   weightGram?: number | null;
   // Customization definition (owner Q15/Q20); null or [] clears it.
   // Clearing is always allowed; setting a non-empty definition requires
-  // the 'product-customization' license feature.
+  // the 'admin_product_customization' license feature.
   @IsOptional()
   @ValidateIf((o) => o.customizations !== null)
   @IsArray()

@@ -914,6 +914,7 @@ export function Orders() {
             </p>
           </div>
           <div className='flex items-center gap-2'>
+            {useLicenseStore.getState().hasFeature('admin_order_import') && (
             <Button
               variant='outline'
               size='sm'
@@ -922,6 +923,7 @@ export function Orders() {
             >
               <Upload className='h-3.5 w-3.5' /> Import Orders
             </Button>
+            )}
             <Button
               size='sm'
               className='h-8.5 gap-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-xs'
@@ -1354,8 +1356,10 @@ export function Orders() {
                               <DropdownMenuSeparator />
                               <DropdownMenuItem className='text-destructive focus:text-destructive text-xs cursor-pointer' onClick={() => setBlockPhones({ phones: [getCustomerPhone(o) || ''], contextLabel: o.displayId })}><Ban className='h-3.5 w-3.5 mr-2' />Block Phone</DropdownMenuItem>
                               <DropdownMenuSeparator />
+                              {useLicenseStore.getState().hasFeature('admin_print') && (<>
                               <DropdownMenuItem onClick={() => window.open(`/admin/op/print/sticker/${o.id}`, '_blank')} className='text-xs cursor-pointer'><Printer className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Print Sticker</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => window.open(`/admin/op/print/invoice/${o.id}`, '_blank')} className='text-xs cursor-pointer'><Receipt className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Print Invoice</DropdownMenuItem>
+                              </>)}
                               {o.trackingUrl && <DropdownMenuItem onClick={() => window.open(o.trackingUrl || undefined, '_blank')} className='text-xs cursor-pointer'><ExternalLink className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Track Shipment</DropdownMenuItem>}
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
@@ -1615,12 +1619,14 @@ export function Orders() {
               )}
             </div>
             <div className='h-4 w-px bg-border/60' />
+            {useLicenseStore.getState().hasFeature('admin_print') && (<>
             <Button variant='outline' size='sm' className='h-8 text-xs rounded-lg gap-1.5' onClick={() => { const ids = selected.join(','); window.open(`/admin/op/print/bulk?type=sticker&ids=${ids}`, '_blank') }}>
               <Printer className='h-3 w-3' /> Stickers
             </Button>
             <Button variant='outline' size='sm' className='h-8 text-xs rounded-lg gap-1.5' onClick={() => { const ids = selected.join(','); window.open(`/admin/op/print/bulk?type=invoice&ids=${ids}`, '_blank') }}>
               <Receipt className='h-3 w-3' /> Invoices
             </Button>
+            </>)}
             <Button
               variant='outline'
               size='sm'

@@ -35,6 +35,7 @@ import { GlobalSearchBar } from '@/components/global-search-bar';
 import { ThemeSwitch } from '@/components/theme-switch';
 import { ProfileDropdown } from '@/components/profile-dropdown';
 import { PageInfo } from '@/components/page-info';
+import { LicenseRouteGuard } from '@/components/license-route-guard';
 
 const PLATFORM_LABELS: Record<string, string> = {
   meta: 'Meta (Facebook)',
@@ -187,11 +188,14 @@ export function FeedsPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {PLATFORM_ORDER.map((platform) => {
           const feed = feeds.find((f) => f.platform === platform);
+          // Per-platform micro: feed_meta / feed_google / feed_tiktok.
+          const platformFeature = `feed_${platform}`;
           const feedUrl = feed ? getFeedUrl(feed.secureToken, feed.platform) : null;
 
           if (!feed) {
             return (
-              <Card key={platform}>
+              <LicenseRouteGuard key={platform} feature={platformFeature} title={`${PLATFORM_LABELS[platform]} feed is locked`}>
+              <Card>
                 <CardContent className="py-8 text-center space-y-3">
                   <p className="text-sm font-medium">{PLATFORM_LABELS[platform]}</p>
                   <p className="text-xs text-muted-foreground">Not configured</p>
@@ -209,11 +213,13 @@ export function FeedsPage() {
                   </Button>
                 </CardContent>
               </Card>
+              </LicenseRouteGuard>
             );
           }
 
           return (
-            <Card key={feed.id}>
+            <LicenseRouteGuard key={feed.id} feature={platformFeature} title={`${PLATFORM_LABELS[platform]} feed is locked`}>
+            <Card>
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -438,6 +444,7 @@ export function FeedsPage() {
                 )}
               </CardContent>
             </Card>
+            </LicenseRouteGuard>
           );
         })}
       </div>

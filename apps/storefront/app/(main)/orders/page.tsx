@@ -27,6 +27,7 @@ import apiClient from '@/lib/api-client';
 import { useRouter } from 'next/navigation';
 import { formatPrice } from '@/lib/utils';
 import { useStorefrontConfig } from '@/context/StorefrontConfigContext';
+import { hasLicenseFeature } from '@/lib/api/storefront-config';
 
 interface OrderItem {
   id: string;
@@ -377,6 +378,18 @@ export default function OrdersPage() {
       }
     }
   }, []);
+
+  // Order tracking is a licence feature: hidden on the storefront when
+  // unlicensed (backend public lookups 403 as the backstop).
+  if (!hasLicenseFeature(config, 'storefront_order_tracking')) {
+    return (
+      <div className="bg-[#f8f9fa] min-h-screen pb-12 font-sans text-gray-800">
+        <div className="max-w-3xl mx-auto px-4 py-16 text-center">
+          <p className="text-sm text-gray-500">Order tracking is not available.</p>
+        </div>
+      </div>
+    );
+  }
 
   const activeStageIdx = order ? determineActiveStageIndex(order.status?.name || 'Pending', order.timeline) : 0;
   const terminalState = order ? resolveTerminalState(order.status?.name || '') : null;

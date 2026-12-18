@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from '@tanstack/react-router'
+import { LicensePathGuard } from '@/components/license-route-guard'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -358,7 +359,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               className="flex flex-col h-screen w-screen overflow-hidden bg-zinc-50 dark:bg-zinc-950"
             >
               <div className="panel-accent-line" aria-hidden />
-              {children ?? <Outlet />}
+              <LicensePathGuard>{children ?? <Outlet />}</LicensePathGuard>
             </main>
           </LayoutProvider>
         </PanelProvider>
@@ -389,7 +390,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
               'peer-data-[variant=inset]:has-data-[layout=fixed]:h-[calc(100svh-(var(--spacing)*4))]'
             )}
           >
-            {children ?? <Outlet />}
+            <LicensePathGuard>{children ?? <Outlet />}</LicensePathGuard>
           </SidebarInset>
         </SidebarProvider>
       </LayoutProvider>

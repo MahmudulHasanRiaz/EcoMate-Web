@@ -20,6 +20,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RateLimitPolicy } from '../common/rate-limit/rate-limit-policy.decorator';
 import type { FastifyReply } from 'fastify';
+import { RequiresFeature } from '@ecomate/feature-flags';
 
 /**
  * ATOMIC IDEMPOTENCY: Schema now has
@@ -54,6 +55,7 @@ export class BkashPgwController {
    */
   @Public()
   @RateLimitPolicy('checkout')
+  @RequiresFeature('gateway_bkash')
   @Post('create')
   async create(
     @Body()

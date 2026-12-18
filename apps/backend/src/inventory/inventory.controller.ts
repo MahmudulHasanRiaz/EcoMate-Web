@@ -179,12 +179,14 @@ export class InventoryController {
   }
 
   @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('admin_inventory_valuation')
   @Get('valuation')
   async valuation(@Query() query: ValuationQueryDto) {
     return this.inventoryService.valuation(query);
   }
 
   @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('admin_inventory_valuation')
   @Get('valuation/managed')
   async managedStockValue(@Query() query: ValuationQueryDto) {
     return this.inventoryService.managedStockValue(query);

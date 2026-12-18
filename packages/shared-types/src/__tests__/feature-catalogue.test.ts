@@ -43,7 +43,7 @@ describe('grandfathering (Q-L5)', () => {
   });
 
   it('legacy license does NOT open not-yet-built micros', () => {
-    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'integration_clarity', 'gateway_piprapay', 'admin_media_folders', 'attribution_google', 'attribution_tiktok', 'feed_google', 'multiple_courier_accounts', 'admin_discount_campaigns', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
+    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'integration_clarity', 'gateway_piprapay', 'admin_media_folders', 'attribution_google', 'attribution_tiktok', 'feed_google', 'multiple_courier_accounts', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
       expect(resolveFeatureAccess(LEGACY, k)).toBe(false);
     }
   });
@@ -126,5 +126,57 @@ describe('dependency enforcement (Phase 6 WS-E)', () => {
     expect(resolveFeatureAccess(LEGACY, 'admin_warehouses')).toBe(true);
     expect(resolveFeatureAccess(LEGACY, 'admin_landing_custom_code')).toBe(true);
     expect(resolveFeatureAccess([], 'pos_system')).toBe(true);
+  });
+});
+
+describe('2026-12-18 all-feature audit', () => {
+  it('catalogue has 119 keys including admin_product_customization', () => {
+    expect(FEATURE_KEYS).toHaveLength(119);
+    expect(FEATURES).toHaveProperty('admin_product_customization');
+    expect(resolveFeatureAccess([...CURRENT, 'admin_products'], 'admin_product_customization')).toBe(false);
+    expect(
+      resolveFeatureAccess([...CURRENT, 'admin_products', 'admin_product_customization'], 'admin_product_customization'),
+    ).toBe(true);
+  });
+
+  it('aliases do not bypass an explicit catalogue_v2 disable', () => {
+    // Alias source present, target deliberately not granted: stays closed.
+    expect(resolveFeatureAccess(['catalogue_v2', 'admin_cms_pages'], 'admin_cms')).toBe(false);
+    expect(resolveFeatureAccess(['catalogue_v2', 'admin_email_campaigns'], 'admin_campaigns')).toBe(false);
+    expect(resolveFeatureAccess(['catalogue_v2', 'admin_dispatch'], 'admin_shipments')).toBe(false);
+    expect(
+      resolveFeatureAccess(['catalogue_v2', 'admin_products', 'admin_import', 'admin_import_products'], 'admin_import'),
+    ).toBe(true);
+    // Legacy licences keep the alias behaviour.
+    expect(resolveFeatureAccess(['admin_cms_pages'], 'admin_cms')).toBe(true);
+  });
+
+  it('newly gated pre-existing surfaces: legacy grandfathered, v2 explicit', () => {
+    for (const k of [
+      'storefront_order_tracking', 'storefront_flying_cart', 'storefront_reviews',
+      'pwa_setup', 'seo_suite', 'integration_meta', 'integration_tiktok',
+      'admin_discount_campaigns', 'admin_print', 'admin_price_tags',
+      'admin_financial_periods', 'smtp_server', 's3_storage',
+      'image_resize_proxy', 'courier_steadfast', 'courier_pathao',
+      'gateway_bkash', 'gateway_nagad', 'gateway_sslcommerz',
+    ]) {
+      expect(resolveFeatureAccess(LEGACY, k), k).toBe(true);
+      expect(resolveFeatureAccess(CURRENT, k), k).toBe(false);
+    }
+  });
+
+  it('import micros need the admin_import umbrella', () => {
+    expect(
+      resolveFeatureAccess(['catalogue_v2', 'admin_products', 'admin_import_products'], 'admin_import_products'),
+    ).toBe(false);
+    expect(
+      resolveFeatureAccess(
+        ['catalogue_v2', 'admin_products', 'admin_import', 'admin_import_products'],
+        'admin_import_products',
+      ),
+    ).toBe(true);
+    expect(
+      resolveFeatureAccess(['catalogue_v2', 'admin_orders', 'admin_order_import'], 'admin_order_import'),
+    ).toBe(false);
   });
 });

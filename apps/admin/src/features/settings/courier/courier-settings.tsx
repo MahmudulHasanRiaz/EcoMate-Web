@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { LicenseRouteGuard } from '@/components/license-route-guard'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api-client'
@@ -420,7 +421,8 @@ export function CourierSettings() {
               : 'text-muted-foreground'
 
           return (
-            <Card key={courier} className={form.enabled ? 'border-l-4' : ''} style={form.enabled ? { borderLeftColor: info.color } : {}}>
+            <LicenseRouteGuard key={courier} feature={`courier_${courier}`} title={`${info.name} is locked`}>
+            <Card className={form.enabled ? 'border-l-4' : ''} style={form.enabled ? { borderLeftColor: info.color } : {}}>
               <CardHeader className='pb-3'>
                 <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-3'>
@@ -643,6 +645,7 @@ export function CourierSettings() {
                 </Button>
               </CardContent>
             </Card>
+            </LicenseRouteGuard>
           )
         })}
       </div>

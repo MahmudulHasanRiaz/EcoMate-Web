@@ -28,6 +28,7 @@ import {
 } from '../payments/payment-account';
 import { PaymentJournalService } from '../accounting/payment-journal.service';
 import { OrdersService } from '../orders/orders.service';
+import { FeatureFlagsService } from '@ecomate/feature-flags';
 
 @Injectable()
 export class CheckoutLeadsService {
@@ -47,6 +48,7 @@ export class CheckoutLeadsService {
     // Phase 2 — auto-journal for receipts recorded during a lead conversion.
     // Optional so existing unit tests keep working.
     @Optional() private readonly paymentJournal?: PaymentJournalService,
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
 
   async findAll(query: {
@@ -900,6 +902,8 @@ private async resolveCanonicalLead(
     order: any,
     tx?: Prisma.TransactionClient,
   ) {
+    // Offline conversion reporting is its own licence feature.
+    if (this.featureFlags && !this.featureFlags.canUse('offline_conversion')) return;
     try {
       let email = '';
       let phone = '';

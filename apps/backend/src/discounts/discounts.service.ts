@@ -2,7 +2,9 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import { FeatureFlagsService } from '@ecomate/feature-flags';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   evaluateDiscounts,
@@ -36,7 +38,15 @@ import {
  */
 @Injectable()
 export class DiscountsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Optional() private featureFlags?: FeatureFlagsService,
+  ) {}
+
+  /** Automatic discounts are the admin_discount_campaigns micro. */
+  private licensed(): boolean {
+    return !this.featureFlags || this.featureFlags.canUse('admin_discount_campaigns');
+  }
 
   async findAll() {
     const discounts = await this.prisma.discount.findMany({
@@ -106,6 +116,7 @@ export class DiscountsService {
 
   /** Active rules as a public summary (no internals, safe for storefront). */
   async findActiveSummaries(now = new Date()) {
+    if (!this.licensed()) return [];
     const rows = await this.findActiveRules(now);
     return rows.map((r) => ({
       id: r.id,
@@ -342,7 +353,7 @@ export class DiscountsService {
       customerKey?: { userId?: string; phone?: string };
     } = {},
   ) {
-    let rules = await this.findActiveRules(now);
+    let rules = this.licensed() ? await this.findActiveRules(now) : [];
     if (rules.length === 0 || dto.items.length === 0) {
       const subtotal = dto.items.reduce(
         (s, i) => s + i.unitPrice * i.quantity + (i.addonAmount ?? 0),

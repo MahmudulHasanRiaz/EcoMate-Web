@@ -21,7 +21,7 @@ import { InviteUserDto } from './dto/invite-user.dto';
 import { BulkUpdateUsersDto } from './dto/bulk-user.dto';
 
 @Controller('users')
-@RequiresFeature('admin_staff_users')
+@RequiresFeature('admin_users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
@@ -80,6 +80,7 @@ export class UsersController {
   // status to inactive and revokes every live session, and the account can
   // be reactivated later. There is deliberately no DELETE route here.
   @Permissions('edit_users')
+  @RequiresFeature('admin_staff_users')
   @Post(':id/deactivate')
   @HttpCode(HttpStatus.OK)
   async deactivate(@Param('id') id: string, @CurrentUser() user?: any) {
@@ -87,6 +88,7 @@ export class UsersController {
   }
 
   @Permissions('edit_users')
+  @RequiresFeature('admin_staff_users')
   @Post(':id/reactivate')
   @HttpCode(HttpStatus.OK)
   async reactivate(@Param('id') id: string, @CurrentUser() user?: any) {
@@ -94,12 +96,14 @@ export class UsersController {
   }
 
   @Permissions('edit_users')
+  @RequiresFeature('admin_staff_users')
   @Post('bulk-update')
   async bulkUpdate(@Body() dto: BulkUpdateUsersDto, @CurrentUser() user?: any) {
     return this.usersService.bulkUpdateStatus(user, dto.ids, dto.status);
   }
 
   @Permissions('create_users')
+  @RequiresFeature('admin_staff_users')
   @Post('invite')
   async invite(@Body() dto: InviteUserDto) {
     return {

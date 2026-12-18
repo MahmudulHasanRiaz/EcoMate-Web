@@ -87,6 +87,7 @@ export class FeedService {
 
     const licensed = await this.featureFlags.canUse('admin_product_feeds');
     if (!licensed) throw new ForbiddenException('Feature is not licensed');
+    this.assertPlatformLicensed(platform);
 
     return { config, tenantId: config.tenantId };
   }
@@ -599,6 +600,7 @@ export class FeedService {
       where: { id },
     });
     if (!config) throw new NotFoundException('Feed config not found');
+    this.assertPlatformLicensed(config.platform);
 
     const storeName = await this.getStoreName();
     const filter = await this.buildProductFilter(config);
@@ -692,6 +694,17 @@ export class FeedService {
     };
   }
 
+  /** Per-platform micro: feed_meta / feed_google / feed_tiktok. */
+  private assertPlatformLicensed(platform: string): void {
+    const feature = `feed_${String(platform ?? '').trim().toLowerCase()}`;
+    if (!['feed_meta', 'feed_google', 'feed_tiktok'].includes(feature)) {
+      throw new BadRequestException(`Unknown feed platform: ${platform}`);
+    }
+    if (!this.featureFlags.canUse(feature)) {
+      throw new ForbiddenException(`Feature "${feature}" is not included in your plan`);
+    }
+  }
+
   async listConfigs() {
     return this.prisma.productFeedConfig.findMany({
       orderBy: { platform: 'asc' },
@@ -699,6 +712,7 @@ export class FeedService {
   }
 
   async createConfig(dto: any) {
+    this.assertPlatformLicensed(dto.platform);
     const existing = await this.prisma.productFeedConfig.findFirst({
       where: { platform: dto.platform },
     });
@@ -721,6 +735,9 @@ export class FeedService {
   }
 
   async updateConfig(id: string, dto: any) {
+    const existing = await this.prisma.productFeedConfig.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Feed config not found');
+    this.assertPlatformLicensed(existing.platform);
     const allowed: any = {};
     if (dto.isActive !== undefined) allowed.isActive = dto.isActive;
     if (dto.excludeOutOfStock !== undefined) allowed.excludeOutOfStock = dto.excludeOutOfStock;
@@ -733,6 +750,9 @@ export class FeedService {
   }
 
   async regenerateToken(id: string) {
+    const existing = await this.prisma.productFeedConfig.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Feed config not found');
+    this.assertPlatformLicensed(existing.platform);
     const token = crypto.randomBytes(32).toString('hex');
     return this.prisma.productFeedConfig.update({
       where: { id },

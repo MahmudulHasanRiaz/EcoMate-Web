@@ -118,7 +118,12 @@ export default async function RootLayout({
   const licenseActive = (initialConfig as any)?._licenseActive ?? true;
   const licenseMessage = (initialConfig as any)?._licenseMessage ?? '';
   const licenseFeatures: string[] = (initialConfig as any)?.licenseFeatures ?? [];
-  const hasMobileDistro = hasLicenseFeature({ licenseFeatures }, 'mobile_distribution');
+  // PWA installability is the pwa_setup feature; mobile_distribution
+  // (native app distribution) also includes it.
+  const hasMobileDistro =
+    hasLicenseFeature({ licenseFeatures }, 'mobile_distribution') ||
+    hasLicenseFeature({ licenseFeatures }, 'pwa_setup');
+  const hasSeoSuite = hasLicenseFeature({ licenseFeatures }, 'seo_suite');
 
   const BASE_URL =
     canonicalDomainFromConfig(initialConfig) ||
@@ -202,7 +207,9 @@ export default async function RootLayout({
             first-paint subset only; deferred fields load on mount via
             the provider — see lib/api/storefront-config-split.ts). */}
 
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: stringifyForScript(jsonLd) }} />
+        {hasSeoSuite && (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: stringifyForScript(jsonLd) }} />
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: stringifyForScript({

@@ -20,7 +20,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { Permissions } from '../common/decorators/permissions.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { FeatureFlagsService, RequiresFeature } from '@ecomate/feature-flags';
-import { isPipraPayConfigured } from './gateway-feature';
+import { gatewayFeatureFor, isPipraPayConfigured } from './gateway-feature';
 import { normalizePhone } from '../common/utils/phone-utils';
 import {
   ensureGatewaySettlementAccount,
@@ -52,35 +52,47 @@ const toPublicBankAccount = (a: any) => ({
 export class GatewayConfigController implements OnApplicationBootstrap {
   constructor(
     private readonly prisma: PrismaService,
-    // License entitlement for the PipraPay add-on (gateway_piprapay).
-    // Global module in the app; optional so unit constructions keep
-    // working — production always wires it, and when present a missing
-    // feature fails closed for PipraPay only. Existing gateways keep
-    // today's behaviour (no new gate on grandfathered surfaces).
+    // Per-gateway licence entitlement (gateway_bkash, gateway_cod,
+    // gateway_manual, ...). Global module in the app; optional so unit
+    // constructions keep working — production always wires it. Legacy
+    // licences keep existing gateways via defaultOpen grandfathering;
+    // catalogue_v2 licences are explicit per gateway (2026-12-18 audit:
+    // previously only PipraPay was gated, the rest could not be disabled).
     @Optional() private readonly featureFlags?: FeatureFlagsService,
   ) {}
 
-  private pipraPayEntitled(): boolean {
-    return !this.featureFlags || this.featureFlags.canUse('gateway_piprapay');
+  private gatewayEntitled(gateway: any): boolean {
+    return (
+      !this.featureFlags ||
+      this.featureFlags.canUse(gatewayFeatureFor(gateway))
+    );
   }
 
-  private assertPipraPayEntitled(code: string | null | undefined): void {
-    if (String(code ?? '').trim().toLowerCase() !== 'piprapay') return;
-    if (!this.pipraPayEntitled()) {
+  /** Block enabling a gateway the licence does not include. Editing or
+   *  disabling an unlicensed gateway stays allowed so an admin can
+   *  always turn a surface off. */
+  private assertGatewayEntitled(
+    gateway: any,
+    enabling: boolean | undefined,
+  ): void {
+    if (!enabling) return;
+    const feature = gatewayFeatureFor(gateway);
+    if (!this.gatewayEntitled(gateway)) {
       throw new ForbiddenException({
         statusCode: 403,
         code: 'FEATURE_NOT_INCLUDED',
-        feature: 'gateway_piprapay',
-        message: 'Feature "gateway_piprapay" is not included in your plan',
+        feature,
+        message: `Feature "${feature}" is not included in your plan`,
       });
     }
   }
 
-  /** Customer visibility: PipraPay only when entitled AND configured
-   *  (BYO baseUrl + apiKey); every other gateway is unchanged. */
+  /** Customer visibility: entitled gateways only; PipraPay additionally
+   *  only when configured (BYO baseUrl + apiKey). */
   private gatewayVisible(gateway: any): boolean {
+    if (!this.gatewayEntitled(gateway)) return false;
     if (gateway.code !== 'piprapay') return true;
-    return this.pipraPayEntitled() && isPipraPayConfigured(gateway.credentials);
+    return isPipraPayConfigured(gateway.credentials);
   }
 
   async onApplicationBootstrap() {
@@ -481,7 +493,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
   @RequiresFeature('admin_payments')
   @Post()
   async createGateway(@Body() dto: any) {
-    this.assertPipraPayEntitled(dto.code);
+    this.assertGatewayEntitled(dto, dto.enabled ?? false);
     const phoneNumber = dto.phoneNumber
       ? normalizePhone(dto.phoneNumber)
       : null;
@@ -533,7 +545,7 @@ export class GatewayConfigController implements OnApplicationBootstrap {
   @RequiresFeature('admin_payments')
   @Put(':code')
   async upsertGateway(@Param('code') code: string, @Body() dto: any) {
-    this.assertPipraPayEntitled(code);
+    this.assertGatewayEntitled({ code, type: dto.type, paymentOptionType: dto.paymentOptionType }, dto.enabled);
     const phoneNumber = dto.phoneNumber
       ? normalizePhone(dto.phoneNumber)
       : null;

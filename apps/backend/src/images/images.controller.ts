@@ -9,7 +9,9 @@ import {
   InternalServerErrorException,
   BadGatewayException,
   Headers,
+  Optional,
 } from '@nestjs/common';
+import { FeatureFlagsService } from '@ecomate/feature-flags';
 import type { FastifyReply } from 'fastify';
 import { createHash } from 'crypto';
 import { ExternalImageFetchError, ImagesService } from './images.service';
@@ -25,7 +27,10 @@ export class ImagesController {
     Promise<{ buffer: Buffer; ext: string; mime: string }>
   >();
 
-  constructor(private readonly imagesService: ImagesService) {}
+  constructor(
+    private readonly imagesService: ImagesService,
+    @Optional() private readonly featureFlags?: FeatureFlagsService,
+  ) {}
 
   private cacheKey(
     path: string,
@@ -107,16 +112,31 @@ export class ImagesController {
       throw new BadRequestException('Invalid version parameter');
     }
 
-    const key = this.cacheKey(path, w, h, q, fit, version);
+    // image_resize_proxy licence: unlicensed installs serve the
+    // original image (dimensions/quality ignored) instead of breaking
+    // every storefront image URL.
+    const resizeLicensed =
+      !this.featureFlags || this.featureFlags.canUse('image_resize_proxy');
+    const effW = resizeLicensed ? width : undefined;
+    const effH = resizeLicensed ? height : undefined;
+    const effQ = resizeLicensed ? quality : undefined;
+    const key = this.cacheKey(
+      path,
+      effW?.toString(),
+      effH?.toString(),
+      effQ?.toString(),
+      fit,
+      version,
+    );
 
     try {
       let promise = this.inflight.get(key);
       if (!promise) {
         promise = this.imagesService.resize({
           path,
-          w: width,
-          h: height,
-          q: quality,
+          w: effW,
+          h: effH,
+          q: effQ,
           fit: fit as any,
           version,
         });

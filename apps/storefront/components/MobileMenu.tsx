@@ -113,6 +113,7 @@ export default function MobileMenu({}: {}) {
               </div>
               
               <div className="bg-[#fcfcfc] rounded-xl overflow-hidden border border-gray-100/80 shadow-sm">
+                {hasLicenseFeature(config, 'storefront_order_tracking') && (
                 <Link 
                   href="/orders"
                   onClick={closeMenu}
@@ -121,6 +122,7 @@ export default function MobileMenu({}: {}) {
                   <Calendar size={18} strokeWidth={1.5} /> 
                   <span className="text-[13px] font-medium tracking-wide">Track Your Order</span>
                 </Link>
+                )}
                 {hasLicenseFeature(config, 'storefront_wishlist') && (
                   <Link 
                     href="/wishlist" 

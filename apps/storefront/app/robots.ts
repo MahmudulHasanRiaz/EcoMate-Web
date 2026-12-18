@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { canonicalSiteUrl } from '@/lib/site-url';
 import { getStorefrontConfigServer } from '@/lib/api/storefront-config-server';
+import { hasLicenseFeature } from '@/lib/api/storefront-config';
 
 // Robots must be evaluated at request time, never baked at build time:
 // the flag lives in the backend and can change without a redeploy.
@@ -36,12 +37,15 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     };
   }
 
+  // SEO suite licence gates the sitemap reference only — crawling
+  // itself is never blocked by a licence state.
+  const hasSeoSuite = hasLicenseFeature(config as any, 'seo_suite');
   return {
     rules: {
       userAgent: '*',
       allow: '/',
       disallow: ['/account', '/admin', '/checkout', '/cart', '/orders', '/wishlist'],
     },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    ...(hasSeoSuite ? { sitemap: `${baseUrl}/sitemap.xml` } : {}),
   };
 }

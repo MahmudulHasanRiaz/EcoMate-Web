@@ -9,12 +9,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Roles } from '../common/decorators/roles.decorator';
+import { RequiresFeature } from '@ecomate/feature-flags';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { HrSelfServiceService } from './hr-self-service.service';
 import { CreateSelfLeaveRequestDto } from './dto/create-self-leave-request.dto';
 import { SelfAttendanceActionDto } from './dto/self-attendance-action.dto';
 
 @Controller('hr/my')
+@RequiresFeature('admin_hr')
 @Roles('superadmin', 'admin', 'employee', 'cashier')
 export class HrSelfServiceController {
   constructor(private readonly service: HrSelfServiceService) {}

@@ -4,7 +4,7 @@ StackMate is the licence source of truth (replaces KeyMate; `KEYMATE_API_URL` is
 
 ## Configuration
 - `STACKMATE_API_URL` — e.g. `https://sm.commercians.com/api/v1` (deployment config, never hardcoded per client)
-- `STACKMATE_PRODUCT_CODE` — product code in StackMate (default `ecomate`); the EcoMate product and all 118 catalogue feature keys must exist in StackMate admin before licences can carry them. Include `catalogue_v2=true` entitlement for explicit-only licences; licences without it keep grandfathered (`defaultOpen`) features.
+- `STACKMATE_PRODUCT_CODE` — product code in StackMate (default `ecomate`); the EcoMate product and all 119 catalogue feature keys must exist in StackMate admin before licences can carry them. Include `catalogue_v2=true` entitlement for explicit-only licences; licences without it keep grandfathered (`defaultOpen`) features.
 - `LICENSE_TRIAL_ENABLED` — fresh installs get a 30-day all-open trial (recorded once).
 - `LICENSE_DEMO_MODE` — demo only, never on client installs.
 - `SKIP_LICENSE_CHECK` — legacy bypass; do not use on demo/client once a licence is provisioned.

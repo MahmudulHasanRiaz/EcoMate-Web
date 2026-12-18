@@ -6,9 +6,11 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   try {
     const config = await getStorefrontConfigServer()
     const licenseFeatures: string[] = (config as any)?.licenseFeatures ?? [];
-    const hasMobileDistro = hasLicenseFeature({ licenseFeatures }, 'mobile_distribution');
+    const hasMobileDistro =
+      hasLicenseFeature({ licenseFeatures }, 'mobile_distribution') ||
+      hasLicenseFeature({ licenseFeatures }, 'pwa_setup');
 
-    // Without mobile distribution: return non-installable manifest
+    // Without pwa_setup/mobile distribution: non-installable manifest
     if (!hasMobileDistro) {
       return {
         name: config.store.name || 'EcoMate',

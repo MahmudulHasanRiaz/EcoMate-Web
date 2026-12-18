@@ -382,14 +382,18 @@ export class TrackingSettingsService {
     // work set must not contain a provider that has nowhere to deliver. This
     // preserves the old behaviour for a legacy install (which always resolves to
     // exactly one destination when a pixel id is set).
-    // GA4 / Google Ads additionally require their licensed feature (inside
-    // getGa4ServerConfig / getGoogleAdsConfig): a configured-but-unlicensed
-    // platform never joins the capture work set. Meta/TikTok keep their
-    // existing ungated behaviour in this phase (grandfathering).
+    // Every platform requires its licensed feature: a configured-but-
+    // unlicensed platform never joins the capture work set. Meta/TikTok
+    // legacy licences keep working via defaultOpen grandfathering
+    // (2026-12-18 audit — they were previously ungated for everyone).
     const enabledProviders: string[] = [];
-    if (map['tracking_meta_enabled'] === 'true' && metaDestinationsAtCapture.length > 0)
+    if (
+      this.hasFeature('integration_meta') &&
+      map['tracking_meta_enabled'] === 'true' &&
+      metaDestinationsAtCapture.length > 0
+    )
       enabledProviders.push('meta');
-    if (map['tracking_tiktok_enabled'] === 'true')
+    if (this.hasFeature('integration_tiktok') && map['tracking_tiktok_enabled'] === 'true')
       enabledProviders.push('tiktok');
     if (ga4Server.enabled) enabledProviders.push('ga4');
     if (googleAds) enabledProviders.push('google_ads');
