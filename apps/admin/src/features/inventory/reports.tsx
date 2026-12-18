@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { useLicenseStore } from '@/stores/license-store'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api-client'
@@ -211,9 +212,11 @@ export function Reports() {
     },
   })
 
+  const canValuation = useLicenseStore((s) => !s.loaded || s.hasFeature('admin_inventory_valuation'))
   const { data: physValuation } = useQuery({
     queryKey: ['inventory-valuation-physical'],
     queryFn: () => apiClient.get('/inventory/valuation').then(r => r.data),
+    enabled: canValuation,
   })
 
   const {

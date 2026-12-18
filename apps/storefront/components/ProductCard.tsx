@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import { hasLicenseFeature } from "@/lib/api/storefront-config";
 import { ShoppingCart, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
@@ -248,6 +249,7 @@ const isVar = product.type === 'variable' && (
             onError={handleImageError}
           />
         )}
+        {hasLicenseFeature(config, 'storefront_wishlist') && (
         <button
           onClick={(e) => { e.stopPropagation(); toggle(product.id); }}
           aria-label={isWishlisted(product.id) ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
@@ -258,6 +260,7 @@ const isVar = product.type === 'variable' && (
           }`}>
           <Heart size={16} className={isWishlisted(product.id) ? 'fill-white' : ''} />
         </button>
+        )}
       </Link>
 
       <div className="p-2 md:p-3 flex flex-col flex-1 bg-white">

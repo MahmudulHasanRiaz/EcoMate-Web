@@ -8,15 +8,27 @@ describe('CheckoutLeadsController', () => {
     'findOne',
     'updateStatus',
     'assign',
-    'convert',
     'bulkAssign',
     'bulkStatus',
   ];
 
-  const publicMethods = ['upsert'];
+  const captureMethods = ['upsert', 'convert'];
 
   describe('admin methods', () => {
     it.each(adminMethods)(
+      'adds RequiresFeature(admin_incomplete_orders) on %s',
+      (method) => {
+        const meta = Reflect.getMetadata(
+          REQUIRES_FEATURE_KEY,
+          CheckoutLeadsController.prototype[method],
+        );
+        expect(meta).toBe('admin_incomplete_orders');
+      },
+    );
+  });
+
+  describe('capture methods', () => {
+    it.each(captureMethods)(
       'adds RequiresFeature(admin_checkout_leads) on %s',
       (method) => {
         const meta = Reflect.getMetadata(
@@ -26,15 +38,5 @@ describe('CheckoutLeadsController', () => {
         expect(meta).toBe('admin_checkout_leads');
       },
     );
-  });
-
-  describe('public methods', () => {
-    it.each(publicMethods)('does not add RequiresFeature on %s', (method) => {
-      const meta = Reflect.getMetadata(
-        REQUIRES_FEATURE_KEY,
-        CheckoutLeadsController.prototype[method],
-      );
-      expect(meta).toBeUndefined();
-    });
   });
 });

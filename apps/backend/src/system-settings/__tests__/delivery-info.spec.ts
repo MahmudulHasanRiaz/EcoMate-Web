@@ -19,7 +19,7 @@ describe('getStorefrontConfig deliveryInfo', () => {
       {} as any,
       {} as any,
       cache as any,
-      {} as any,
+      { canUse: jest.fn().mockReturnValue(true) } as any,
       {
         revalidateStorefront: jest.fn().mockResolvedValue({
           status: 'purged',

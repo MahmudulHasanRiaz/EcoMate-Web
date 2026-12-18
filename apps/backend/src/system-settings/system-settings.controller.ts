@@ -1069,7 +1069,7 @@ export class SystemSettingsController {
 
   @Get('storage')
   @Permissions('view_system_settings')
-  @RequiresFeature('admin_settings')
+  @RequiresFeature('s3_storage')
   async getStorageConfig() {
     return this.storage.getConfig();
   }

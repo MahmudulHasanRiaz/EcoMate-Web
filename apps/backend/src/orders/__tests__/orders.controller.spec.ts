@@ -23,7 +23,6 @@ describe('OrdersController', () => {
 
   const publicMethods = [
     'create',
-    'findByPhone',
     'findByViewToken',
     'findOne',
     'cancelByCustomer',
@@ -50,6 +49,14 @@ describe('OrdersController', () => {
       );
       expect(meta).toBeUndefined();
     });
+  });
+
+  it('adds RequiresFeature(storefront_order_tracking) on findByPhone', () => {
+    const meta = Reflect.getMetadata(
+      REQUIRES_FEATURE_KEY,
+      OrdersController.prototype.findByPhone,
+    );
+    expect(meta).toBe('storefront_order_tracking');
   });
 
   describe('trashedOnly contract (dashboard-counts round, Scope 3)', () => {

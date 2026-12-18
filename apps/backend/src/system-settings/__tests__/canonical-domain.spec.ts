@@ -29,7 +29,7 @@ describe('getStorefrontConfig canonicalDomain', () => {
       {} as any,
       {} as any,
       cache as any,
-      {} as any,
+      { canUse: jest.fn().mockReturnValue(true) } as any,
       mockCachePurge() as any,
     );
   }
@@ -104,7 +104,7 @@ describe('POST /system-settings/canonical_domain', () => {
       {} as any,
       {} as any,
       cache as any,
-      {} as any,
+      { canUse: jest.fn().mockReturnValue(true) } as any,
       cachePurge as any,
     );
     return { ctrl, prisma, cache, cachePurge };

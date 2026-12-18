@@ -66,6 +66,7 @@ describe('FeedService', () => {
     service = module.get(FeedService);
     prisma = module.get(PrismaService);
     featureFlags = module.get(FeatureFlagsService);
+    mockFeatureFlags.canUse.mockReturnValue(true);
   });
 
   describe('validateToken', () => {

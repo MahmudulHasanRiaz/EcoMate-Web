@@ -20,7 +20,7 @@ describe('POST /system-settings/default_variant_selected (store-wide, admin-only
       {} as any,
       {} as any,
       cache as any,
-      {} as any,
+      { canUse: jest.fn().mockReturnValue(true) } as any,
       cachePurge as any,
     );
     return { ctrl, prisma, cache };

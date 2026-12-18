@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useLicenseStore } from '@/stores/license-store'
 import { apiClient } from '@/lib/api-client'
 import { useInventoryManagement } from './hooks/use-inventory-management'
 import { Header } from '@/components/layout/header'
@@ -94,10 +95,12 @@ export function StockOverview() {
     refetchInterval: 60000,
   })
 
+  const canValuation = useLicenseStore((s) => !s.loaded || s.hasFeature('admin_inventory_valuation'))
   const { data: valuation, isLoading: valuationLoading, isError: valuationError, refetch: refetchValuation } = useQuery<ValuationResponse>({
     queryKey: ['inventory', 'valuation'],
     queryFn: () => apiClient.get('/inventory/valuation').then(r => r.data),
     refetchInterval: 60000,
+    enabled: canValuation,
   })
 
   const { data: imEnabled = true } = useInventoryManagement()

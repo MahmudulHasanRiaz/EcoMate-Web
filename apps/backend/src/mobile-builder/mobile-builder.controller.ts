@@ -5,6 +5,7 @@ import {
   Body,
   Param,
   BadRequestException,
+  ForbiddenException,
   InternalServerErrorException,
   ConflictException,
   UseInterceptors,
@@ -212,6 +213,19 @@ export class MobileBuilderController {
     const apps = appInput === 'all'
       ? ['storefront', 'admin', 'pos'].filter(a => this.featureFlags.canUse(a === 'storefront' ? 'mobile_distribution' : `mobile_distribution_${a}`))
       : [appInput];
+    // Per-app micros gate single-app publish too (admin/pos), not only
+    // the 'all' fan-out.
+    for (const a of apps) {
+      const feature = a === 'storefront' ? 'mobile_distribution' : `mobile_distribution_${a}`;
+      if (['admin', 'pos'].includes(a) && !this.featureFlags.canUse(feature)) {
+        throw new ForbiddenException({
+          statusCode: 403,
+          code: 'FEATURE_NOT_INCLUDED',
+          feature,
+          message: `Feature "${feature}" is not included in your plan`,
+        });
+      }
+    }
 
     if (apps.length === 0) throw new BadRequestException('No licensed apps to publish');
     for (const a of apps) {

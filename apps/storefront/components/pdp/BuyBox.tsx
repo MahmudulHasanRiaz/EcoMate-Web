@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart, Minus, Plus, ShoppingBag, Check, X, Truck, RefreshCw, ShieldCheck, Wallet, Copy } from 'lucide-react';
+import { hasLicenseFeature } from '@/lib/api/storefront-config';
 import Link from 'next/link';
 import type { Product, Variant } from '@/lib/types';
 import type { StorefrontConfig } from '@/lib/api/storefront-config';
@@ -112,6 +113,7 @@ export function BuyBox(props: BuyBoxProps) {
         <span className="text-[12px] text-gray-500">
           {product.sku ? `Code: ${product.sku}` : ''}
         </span>
+        {hasLicenseFeature(config, 'storefront_wishlist') && (
         <button
           onClick={onWishlist}
           aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
@@ -121,6 +123,7 @@ export function BuyBox(props: BuyBoxProps) {
         >
           <Heart size={20} className={`${wishlisted ? 'fill-red-500' : ''} ${heartPop ? 'animate-[heartPop_300ms_ease]' : ''}`} />
         </button>
+        )}
       </div>
 
       {/* 2. Title + tagline */}

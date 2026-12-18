@@ -65,7 +65,9 @@ export function Sidebar({
         <SidebarItem icon={<User size={18} />} label="Profile Overview" isActive={activeSection === 'profile'} onClick={() => onNavigate('profile')} />
         <SidebarItem icon={<Package size={18} />} label="My Orders" isActive={activeSection === 'orders'} onClick={() => onNavigate('orders')} />
         <SidebarItem icon={<MapPin size={18} />} label="Saved Addresses" isActive={activeSection === 'addresses'} onClick={() => onNavigate('addresses')} />
-        <SidebarItem icon={<Heart size={18} />} label="Wishlist" onClick={() => router.push('/wishlist')} />
+        {hasLicenseFeature(config, 'storefront_wishlist') && (
+          <SidebarItem icon={<Heart size={18} />} label="Wishlist" onClick={() => router.push('/wishlist')} />
+        )}
         {showReferral && (
           <SidebarItem icon={<Gift size={18} />} label="Refer a Friend" isActive={activeSection === 'referral'} onClick={() => onNavigate('referral')} />
         )}

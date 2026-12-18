@@ -19,7 +19,7 @@ describe('getStorefrontConfig searchIndexingEnabled (D7)', () => {
       {} as any,
       {} as any,
       cache as any,
-      {} as any,
+      { canUse: jest.fn().mockReturnValue(true) } as any,
       {
         revalidateStorefront: jest.fn().mockResolvedValue({
           status: 'purged',
@@ -89,7 +89,7 @@ describe('POST /system-settings/search_engine_indexing — indexing-ON guard', (
       {} as any,
       {} as any,
       cache as any,
-      {} as any,
+      { canUse: jest.fn().mockReturnValue(true) } as any,
       cachePurge as any,
     );
     return { ctrl, prisma, cache, cachePurge, store };

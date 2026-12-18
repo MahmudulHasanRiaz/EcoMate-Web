@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from 'react';
+import { hasLicenseFeature } from '@/lib/api/storefront-config';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getCombos } from '@/lib/api/combos';
@@ -15,11 +16,13 @@ export default function ComboDeals() {
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const aspect = useCatalogImageStyle('combo');
 
+  const combosLicensed = hasLicenseFeature(config, 'admin_combos');
   useEffect(() => {
+    if (!combosLicensed) return;
     getCombos({ isActive: true, perPage: 5 }).then(res => setCombos(res.data)).catch(() => {});
-  }, []);
+  }, [combosLicensed]);
 
-  if (combos.length === 0) return null;
+  if (!combosLicensed || combos.length === 0) return null;
 
   return (
     <section id="combo-deals" className="py-8 bg-[#fcfcfc]">

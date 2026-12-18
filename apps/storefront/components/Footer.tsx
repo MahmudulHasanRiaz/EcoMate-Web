@@ -13,7 +13,7 @@ import React from 'react';
 import { MapPin, Phone, Mail } from 'lucide-react';
 import EcoMateAttribution from "./EcoMateAttribution";
 import FooterAppLinks from "./FooterAppLinks";
-import type { StorefrontConfig } from "@/lib/api/storefront-config";
+import { hasLicenseFeature, type StorefrontConfig } from "@/lib/api/storefront-config";
 import { resolveDerivativeUrl } from "@/lib/image-derivative";
 import Link from 'next/link';
 
@@ -133,7 +133,9 @@ export default function Footer({ config }: { config: StorefrontConfig }) {
           )}
         </div>
 
-        <FooterAppLinks playStoreUrl={playStoreUrl} appStoreUrl={appStoreUrl} />
+        {hasLicenseFeature(config, 'mobile_distribution') && (
+          <FooterAppLinks playStoreUrl={playStoreUrl} appStoreUrl={appStoreUrl} />
+        )}
 
         <EcoMateAttribution storeName={store.name} />
       </div>

@@ -26,6 +26,7 @@ const FEATURE_ERROR_MESSAGES: Record<string, string> = {
   admin_print: 'Invoice printing is not included in your current plan.',
   admin_coupons: 'Coupons & discounts are not included in your current plan.',
   admin_size_charts: 'Size charts are not included in your current plan.',
+  admin_product_customization: 'Product customization is not included in your current plan.',
   admin_combos: 'Combo management is not included in your current plan.',
   admin_reviews: 'Review moderation is not included in your current plan.',
   admin_import_products: 'Product import is not included in your current plan.',

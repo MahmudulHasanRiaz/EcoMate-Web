@@ -26,6 +26,7 @@ export class SizeChartsController {
   }
 
   @Public()
+  @RequiresFeature('admin_size_charts')
   @Get('by-product/:slug')
   async findByProductSlug(@Param('slug') slug: string) {
     const result = await this.svc.findByProductSlug(slug);
