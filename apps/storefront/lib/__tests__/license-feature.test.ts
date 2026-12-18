@@ -31,7 +31,13 @@ describe('hasLicenseFeature (license wildcard)', () => {
 });
 
 describe('getLicenseFeaturesFresh (no-purge licence self-heal)', () => {
-  beforeEach(() => apiGet.mockReset());
+  // Braces matter: mockReset() returns the mock, and a hook returning a
+  // function makes vitest call it as teardown — that re-invoked apiGet
+  // with the rejecting implementation and failed CI #992 as an
+  // unhandled 'network' rejection even though the code catches it.
+  beforeEach(() => {
+    apiGet.mockReset();
+  });
 
   it('returns the fresh effective set from /license/status', async () => {
     apiGet.mockResolvedValue({

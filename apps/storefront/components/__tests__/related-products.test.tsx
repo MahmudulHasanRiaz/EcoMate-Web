@@ -74,25 +74,43 @@ function renderWithProviders(ui: React.ReactElement) {
 }
 
 describe('RelatedProducts initialItems (P0/P1-7)', () => {
-  it('renders SSR-provided items without a client fetch (zero browser /api calls)', () => {
+  // StorefrontConfigProvider re-checks /license/status once on mount
+  // (licence self-heal, no manual purge). That provider call is not a
+  // RelatedProducts fetch, so route it separately and count only the
+  // component's own calls.
+  const relatedCalls = () =>
+    mockedGet.mock.calls.filter(([url]) => url !== '/license/status');
+  const licenseCalls = () =>
+    mockedGet.mock.calls.filter(([url]) => url === '/license/status');
+
+  it('renders SSR-provided items without a client fetch (zero browser /api calls)', async () => {
     mockedGet.mockClear();
+    mockedGet.mockImplementation(async (url: string) => {
+      if (url === '/license/status') return { data: { features: [] } } as any;
+      throw new Error(`unexpected fetch: ${url}`);
+    });
     renderWithProviders(<RelatedProducts product={baseProduct} initialItems={initialItems} />);
 
     // P2 DOM dedupe: one responsive container renders each item ONCE
     // (pre-P2 a mobile carousel AND a desktop grid both rendered them).
     expect(screen.getAllByText('SSR Related One')).toHaveLength(1);
     expect(screen.getAllByText('SSR Related Two')).toHaveLength(1);
-    expect(mockedGet).not.toHaveBeenCalled();
+    await waitFor(() => expect(licenseCalls()).toHaveLength(1));
+    expect(relatedCalls()).toHaveLength(0);
   });
 
   it('falls back to client fetch when no initialItems are provided', async () => {
     mockedGet.mockClear();
-    mockedGet.mockResolvedValueOnce({
-      data: { data: [{ ...baseProduct, id: 'c1', slug: 'c1', name: 'Client Related' }] },
-    } as any);
+    mockedGet.mockImplementation(async (url: string) => {
+      if (url === '/license/status') return { data: { features: [] } } as any;
+      return {
+        data: { data: [{ ...baseProduct, id: 'c1', slug: 'c1', name: 'Client Related' }] },
+      } as any;
+    });
     renderWithProviders(<RelatedProducts product={baseProduct} />);
 
     await waitFor(() => expect(screen.getAllByText('Client Related')).toHaveLength(1));
-    expect(mockedGet).toHaveBeenCalledTimes(1);
+    expect(relatedCalls()).toHaveLength(1);
+    expect(licenseCalls()).toHaveLength(1);
   });
 });

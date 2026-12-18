@@ -150,7 +150,11 @@ describe('P2 card projection', () => {
 });
 
 describe('getProductCards', () => {
-  beforeEach(() => vi.mocked(apiClient.get).mockReset());
+  // Braces: a hook returning the mock makes vitest call it as teardown
+  // (see license-feature.test.ts / CI #992).
+  beforeEach(() => {
+    vi.mocked(apiClient.get).mockReset();
+  });
 
   it('requests the backend opt-in fields=card and projects the rows', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({
