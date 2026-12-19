@@ -219,22 +219,14 @@ async function bootstrap() {
             const durableOwner = restoreActive
               ? { status: 'restoring' }
               : await prismaService.backupJob.findFirst({
-                  where: {
-                    OR: [
-                      { status: 'restoring' },
-                      { status: 'running', scope: 'db_files' },
-                    ],
-                  },
+                  where: { status: 'restoring' },
                   select: { status: true },
                 });
             durableMaintenanceMemo = {
               expiresAt: Date.now() + 1000,
               value: durableOwner
                 ? {
-                    mode:
-                      durableOwner.status === 'restoring'
-                        ? 'restore'
-                        : 'full_backup',
+                    mode: 'restore',
                   }
                 : undefined,
             };
@@ -259,16 +251,14 @@ async function bootstrap() {
           apiOrMediaRequest &&
           !isBackupRead &&
           !isHealthRead &&
-          (maintenance.mode === 'restore' || !isRead);
+          maintenance.mode === 'restore';
 
         if (shouldBlock) {
           reply.header('Retry-After', '30');
           return reply.code(503).send({
             statusCode: 503,
             message:
-              maintenance.mode === 'restore'
-                ? 'Restore in progress; retry shortly'
-                : 'Full backup snapshot in progress; writes are temporarily paused',
+              'Restore in progress; retry shortly',
           });
         }
       }

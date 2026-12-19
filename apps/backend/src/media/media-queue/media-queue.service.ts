@@ -59,12 +59,7 @@ export class MediaQueueService implements OnModuleInit {
         sessionRows[0]?.active === true || durableRestoring ||
         Boolean(
           await this.prisma.backupJob.findFirst({
-            where: {
-              OR: [
-                { status: 'restoring' },
-                { status: 'running', scope: 'db_files' },
-              ],
-            },
+            where: { status: 'restoring' },
             select: { id: true },
           }),
         );

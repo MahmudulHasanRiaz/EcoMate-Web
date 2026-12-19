@@ -974,23 +974,14 @@ export class BackupService implements OnModuleInit {
       await this.backupWorkRoot(),
       `ecomate-backup-${backupId}`,
     );
-    const ownsMaintenance =
-      record.scope === 'db_files' && !options.allowDuringRestore;
-    let mediaPaused = false;
-    let backgroundQueuesPaused = false;
+    // Non-blocking snapshot: pg_dump is transactionally consistent and tar
+    // tolerates live file changes, so a backup must never pause writes,
+    // logins, media or background queues. Only restore enters maintenance.
     let publishedStorageKey: string | null = null;
-    let maintenanceLease: MaintenanceLease | null = null;
     let pipelineFailure: unknown = null;
     const stopHeartbeat = this.startLifecycleHeartbeat(backupId, ['running']);
 
     try {
-      if (ownsMaintenance) {
-        maintenanceLease = await this.enterMaintenance('full_backup');
-        mediaPaused = true;
-        await this.mediaQueue.pauseAndDrain();
-        backgroundQueuesPaused = true;
-        await this.pauseMaintenanceQueuesAndDrain();
-      }
       await rm(workDir, { recursive: true, force: true });
       await mkdir(workDir, { recursive: true });
       const { dumpPath, dumpSize } = await this.createDbDump(workDir);
@@ -1106,27 +1097,6 @@ export class BackupService implements OnModuleInit {
       pipelineFailure = error;
     } finally {
       await rm(workDir, { recursive: true, force: true }).catch(() => {});
-      if (mediaPaused) {
-        await this.mediaQueue.resume().catch((error) => {
-          this.logger.error(
-            `Could not resume media processing: ${safeErrorMessage(error)}`,
-          );
-        });
-      }
-      if (backgroundQueuesPaused) {
-        await this.resumeMaintenanceQueues().catch((error) => {
-          this.logger.error(
-            `Could not resume background queues: ${safeErrorMessage(error)}`,
-          );
-        });
-      }
-      if (ownsMaintenance && maintenanceLease) {
-        await this.leaveMaintenance(maintenanceLease).catch((error) => {
-          this.logger.error(
-            `Could not clear backup maintenance flag: ${safeErrorMessage(error)}`,
-          );
-        });
-      }
       await stopHeartbeat();
     }
 
@@ -3647,10 +3617,7 @@ export class BackupService implements OnModuleInit {
                   ...(freshMigrationIds.size > 0
                     ? { id: { notIn: [...freshMigrationIds] } }
                     : {}),
-                  OR: [
-                    { status: 'restoring' },
-                    { status: 'running', scope: 'db_files' },
-                  ],
+                  status: 'restoring',
                 },
                 select: { id: true },
               });
