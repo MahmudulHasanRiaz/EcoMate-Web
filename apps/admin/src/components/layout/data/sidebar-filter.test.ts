@@ -434,3 +434,16 @@ describe('lockedWhenUnlicensed (Q-L7)', () => {
     expect(result[0].items).toBeUndefined()
   })
 })
+
+describe('Sales Channels scope', () => {
+  it('external exclusion keeps internal hub + showrooms, locks sync only', () => {
+    const items = sidebarData.navGroups.flatMap((g) => g.items)
+    const result = filterNavItems(items, ['storefront', 'pos_system'], [])
+    const channels = result.find((i) => i.title === 'Sales Channels')
+    expect(channels).toBeDefined()
+    const children = 'items' in (channels ?? {}) ? channels?.items ?? [] : []
+    expect(children.map((c) => c.title)).toContain('Overview')
+    expect(children.map((c) => c.title)).toContain('Showrooms')
+    expect(children.find((c) => c.title === 'Sync Center')?.locked).toBe(true)
+  })
+})

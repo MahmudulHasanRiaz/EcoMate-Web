@@ -49,15 +49,15 @@ export const sidebarData: SidebarData = {
         inSection({ title: 'Support Enquiries', url: '/op/support-enquiries', icon: MailOpen }, 'Sales', 'info'),
         // Unified Inbox (Phase 6 BYO): licence add-on, locked+upgrade when unlicensed (Q-L7).
         inSection({ title: 'Unified Inbox', url: '/op/inbox', icon: MessageSquareText, feature: 'admin_unified_inbox', lockedWhenUnlicensed: true }, 'Sales', 'info'),
-        // Sales Channels (Phase 7 BYO stores): licence add-on admin_stores
-        // (+ per-provider micros in-page), locked+upgrade when unlicensed
-        // (Q-L7); permissions view/manage/sync_stores (catalogue module stores).
+        // Sales Channels hub: internal storefront/POS/showrooms are core
+        // channels and must stay visible when only external website
+        // integration (admin_stores) is excluded from the licence.
         inSection({
-          title: 'Sales Channels', icon: Globe, feature: 'admin_stores', lockedWhenUnlicensed: true,
-          permissions: ['view_stores', 'manage_stores', 'sync_stores'],
+          title: 'Sales Channels', icon: Globe,
           items: [
-            { title: 'Stores', url: '/op/sales-channels', icon: Globe },
-            { title: 'Sync Center', url: '/op/sales-channels/sync-center', icon: RefreshCw },
+            { title: 'Overview', url: '/op/sales-channels', icon: Globe },
+            { title: 'Showrooms', url: '/mon/settings/store-locations', icon: MapPin },
+            { title: 'Sync Center', url: '/op/sales-channels/sync-center', icon: RefreshCw, feature: 'admin_stores', lockedWhenUnlicensed: true, permissions: ['view_stores', 'manage_stores', 'sync_stores'] },
           ],
         }, 'Sales', 'info'),
         inSection({

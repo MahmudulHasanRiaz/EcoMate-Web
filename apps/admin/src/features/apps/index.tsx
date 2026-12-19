@@ -14,7 +14,7 @@ import { useLicenseStore } from '@/stores/license-store'
  * shown only on the destination page, from real configuration.
  */
 const INTEGRATIONS = [
-  { name: 'Sales Channels', desc: 'Connect your own Shopify or WooCommerce store and sync products, stock and orders.', to: '/op/sales-channels', feature: 'admin_stores', icon: Globe },
+  { name: 'Sales Channels', desc: 'Internal storefront, POS and showrooms, plus external Shopify or WooCommerce stores when licensed.', to: '/op/sales-channels', feature: null, icon: Globe },
   { name: 'Sync Center', desc: 'Watch store sync runs, issues and health for connected channels.', to: '/op/sales-channels/sync-center', feature: 'admin_stores', icon: RefreshCw },
   { name: 'Unified Inbox', desc: 'Messenger, Instagram, WhatsApp and website chat with your own Meta app.', to: '/op/inbox', feature: 'admin_unified_inbox', icon: MessageSquareText },
   { name: 'Marketing Connections', desc: 'Connect your own Meta, Google and TikTok ad accounts.', to: '/op/marketing/connections', feature: null, icon: Plug },

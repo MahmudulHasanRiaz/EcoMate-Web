@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Lock, Plus, RefreshCw, Search } from 'lucide-react'
+import { Globe, Lock, MapPin, Plus, RefreshCw, Search, Store, Users } from 'lucide-react'
 
 import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { Header } from '@/components/layout/header'
@@ -18,6 +18,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { LockedUpgradeCard, SalesChannelsGate, useSalesChannelsAccess } from './access'
+import { getPosUrl } from '@/lib/utils'
 import { ConnectStoreDialog } from './connect-dialog'
 import {
   PROVIDERS, apiErrorMessage, fmtDateTime, isProblemStore, providerFeature,
@@ -42,7 +43,8 @@ export function SalesChannelsPage() {
 
 function SalesChannelsList() {
   const queryClient = useQueryClient()
-  const { canManage, locked } = useSalesChannelsAccess()
+  const { canManage, canView, locked } = useSalesChannelsAccess()
+  const externalLocked = locked('admin_stores')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [disconnectStore, setDisconnectStore] = useState<StoreResponse | null>(null)
   const [q, setQ] = useState('')
@@ -51,6 +53,9 @@ function SalesChannelsList() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['sales-channel-stores'],
     queryFn: salesChannelsApi.list,
+    // External-store API is licence-gated in the backend; never call it
+    // when only internal channels are licensed.
+    enabled: canView && !externalLocked,
   })
   const stores = useMemo(
     () => (data ?? []).filter((s) => s.kind !== 'NATIVE'),
@@ -103,7 +108,7 @@ function SalesChannelsList() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm text-muted-foreground">
-              {isLoading ? 'Loading stores…' : (
+              {externalLocked ? 'Internal channels' : isLoading ? 'Loading stores…' : (
                 <>
                   {stores.filter((s) => s.status === 'CONNECTED').length} connected
                   {' · '}{stores.filter(isProblemStore).length} need attention
@@ -112,10 +117,12 @@ function SalesChannelsList() {
               )}
             </p>
             <div className="ml-auto flex flex-wrap gap-2">
+              {!externalLocked && (
               <Button asChild variant="outline">
                 <Link to="/op/sales-channels/sync-center">Sync Center</Link>
               </Button>
-              {canManage && (
+              )}
+              {canManage && !externalLocked && (
                 <>
                   <Button variant="outline" disabled={syncAll.isPending || !stores.length}
                     onClick={() => syncAll.mutate('PRODUCT')}>
@@ -133,10 +140,36 @@ function SalesChannelsList() {
             </div>
           </div>
 
-          {PROVIDERS.filter((p) => locked(p.feature)).map((p) => (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              { title: 'Internal Storefront', desc: 'Your own EcoMate website channel.', to: '/mon/settings/storefront', icon: Globe },
+              { title: 'Showrooms', desc: 'Showroom list, branches and locations.', to: '/mon/settings/store-locations', icon: MapPin },
+              { title: 'Staff', desc: 'Showroom and channel staff access.', to: '/hr/employees', icon: Users },
+            ].map((c) => (
+              <Card key={c.title}><CardContent className="space-y-2 p-4">
+                <c.icon className="h-5 w-5 text-muted-foreground" />
+                <p className="font-medium">{c.title}</p>
+                <p className="text-sm text-muted-foreground">{c.desc}</p>
+                <Button asChild size="sm" variant="outline"><Link to={c.to}>Open</Link></Button>
+              </CardContent></Card>
+            ))}
+            <Card><CardContent className="space-y-2 p-4">
+              <Store className="h-5 w-5 text-muted-foreground" />
+              <p className="font-medium">POS</p>
+              <p className="text-sm text-muted-foreground">Point of sale terminal for showrooms.</p>
+              <Button asChild size="sm" variant="outline">
+                <a href={getPosUrl()} target="_blank" rel="noreferrer">Open POS</a>
+              </Button>
+            </CardContent></Card>
+          </div>
+
+          {externalLocked && <LockedUpgradeCard feature="admin_stores" />}
+
+          {!externalLocked && PROVIDERS.filter((p) => locked(p.feature)).map((p) => (
             <LockedUpgradeCard key={p.kind} feature={p.feature} kind={p.kind} />
           ))}
 
+          {!externalLocked && (<>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-52 flex-1">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -222,6 +255,7 @@ function SalesChannelsList() {
               })}
             </CardContent>
           </Card>
+          </>)}
         </div>
       </Main>
 

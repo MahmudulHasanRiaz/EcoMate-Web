@@ -53,7 +53,10 @@ export const LICENSE_ROUTE_FEATURES: ReadonlyArray<readonly [string, string]> = 
   ['/op/exchanges', 'admin_orders'],
   ['/op/analytics', 'admin_analytics'],
   ['/op/inbox', 'admin_unified_inbox'],
-  ['/op/sales-channels', 'admin_stores'],
+  // Sales Channels overview is the internal-channel hub (storefront,
+  // POS, showrooms); only external-store surfaces need admin_stores.
+  ['/op/sales-channels/sync-center', 'admin_stores'],
+  ['/op/sales-channels/stores', 'admin_stores'],
   ['/op/shipments', 'admin_shipments'],
   ['/op/dispatch', 'admin_dispatch'],
   ['/op/packing', 'admin_packing'],

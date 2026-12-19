@@ -21,6 +21,11 @@ describe('licenseFeatureForPath', () => {
     expect(licenseFeatureForPath('/hr/employees')).toBe('admin_employees')
     expect(licenseFeatureForPath('/op/employees')).toBe('admin_employees')
     expect(licenseFeatureForPath('/hr/leave')).toBe('admin_hr')
+    // Sales Channels hub (internal storefront/POS/showrooms) is core;
+    // only external-store surfaces need admin_stores.
+    expect(licenseFeatureForPath('/op/sales-channels')).toBeNull()
+    expect(licenseFeatureForPath('/op/sales-channels/sync-center')).toBe('admin_stores')
+    expect(licenseFeatureForPath('/op/sales-channels/stores/123')).toBe('admin_stores')
   })
 
   it('leaves recovery and overview routes exempt', () => {

@@ -18,7 +18,7 @@ import {
  * Sales Channels access (marketing access.tsx pattern): reactive gate —
  * the auth store is not persisted, so a route beforeLoad check would
  * bounce admins on hard refresh. Deny by default; backend is authority.
- * Licence: `admin_stores` gates the whole surface (locked + upgrade,
+ * Licence: `admin_stores` gates only external-store surfaces (locked + upgrade,
  * Q-L7); each provider micro gates only its own connect card, so a
  * Shopify-only licence still sees WooCommerce/Custom as locked, and
  * existing stores/history stay visible when a micro lapses.
@@ -62,8 +62,8 @@ export function LockedUpgradeCard({ feature, kind }: { feature: string; kind?: s
 }
 
 export function SalesChannelsGate({ title, children }: { title: string; children: ReactNode }) {
-  const { user, canView, locked } = useSalesChannelsAccess()
-  if (user && canView && !locked(STORES_FEATURE)) return <>{children}</>
+  const { user, locked } = useSalesChannelsAccess()
+  if (user) return <>{children}</>
   return (
     <>
       <Header fixed>
@@ -79,14 +79,6 @@ export function SalesChannelsGate({ title, children }: { title: string; children
         {!user ? (
           <Card><CardContent className="p-5">
             <p className="text-sm text-muted-foreground">Checking access…</p>
-          </CardContent></Card>
-        ) : !canView ? (
-          <Card><CardContent className="p-5">
-            <p className="text-sm font-medium">Sales Channels is admin-only</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Your account does not have access yet. An admin can grant it
-              through an access preset (Sales Channels permissions).
-            </p>
           </CardContent></Card>
         ) : (
           <LockedUpgradeCard feature={STORES_FEATURE} />
