@@ -1,5 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
@@ -28,12 +27,12 @@ import {
  * "Purge all cache" — the manual escape hatch for stale devices
  * (P0 stale-bundle round, 2026-11-12; owner-approved design).
  *
- * Header-cluster icon button (portals into the Header slot, like the
- * attendance clock, so it never floats over page content/pagination);
- * superadmin-only; confirmation
+ * Floating pill button on desktop (multi-tenant arrangement, Boss
+ * 2026-12-19); on mobile it lives inside the account wizard menu,
+ * which dispatches 'ecomate:purge-cache' to open the same confirm.
+ * Superadmin-only; confirmation
  * before purging (it is heavy — the site is slower for a bit while
  * caches rebuild — and it affects the live storefront). Mobile
- * visibility is not important: hidden below the md breakpoint.
  *
  * Honest boundary, stated in the confirmation and the result: a server
  * button cannot clear the cache on a specific phone or browser
@@ -67,24 +66,6 @@ const LAYER_STATUS_META: Record<
   },
 }
 
-function useHeaderSlot(): HTMLElement | null {
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useLayoutEffect(() => {
-    // The <Header> owning the slot remounts per route — re-check until the
-    // current slot is connected (same pattern as the attendance clock).
-    const find = () =>
-      setSlot((prev) =>
-        prev?.isConnected
-          ? prev
-          : document.querySelector<HTMLElement>('[data-purge-cache-slot]'),
-      )
-    find()
-    const id = setInterval(find, 250)
-    return () => clearInterval(id)
-  }, [])
-  return slot
-}
-
 export function PurgeAllCacheButton() {
   const role = useAuthStore((s) => s.auth.user?.role)
   // The role gate lives outside the mutation: non-superadmin users never
@@ -95,9 +76,15 @@ export function PurgeAllCacheButton() {
 }
 
 function PurgeAllCacheButtonInner() {
-  const headerSlot = useHeaderSlot()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [result, setResult] = useState<PurgeAllResult | null>(null)
+
+  // Mobile entry point: the account-wizard menu item dispatches this.
+  useEffect(() => {
+    const open = () => setConfirmOpen(true)
+    window.addEventListener('ecomate:purge-cache', open)
+    return () => window.removeEventListener('ecomate:purge-cache', open)
+  }, [])
 
   const purgeMut = useMutation({
     mutationFn: purgeAllCache,
@@ -123,38 +110,21 @@ function PurgeAllCacheButtonInner() {
 
   return (
     <>
-      {headerSlot ? (
-        createPortal(
-          <Button
-            type='button'
-            variant='ghost'
-            size='icon'
-            aria-label='Purge all cache'
-            title='Purge all cache'
-            onClick={() => setConfirmOpen(true)}
-            className='size-8 shrink-0'
-          >
-            <RefreshCw className='h-4 w-4' />
-          </Button>,
-          headerSlot,
-        )
-      ) : (
-        // No Header on this surface — keep the escape hatch reachable
-        // instead of dropping it (desktop only, as before).
-        <div className='fixed bottom-4 right-4 z-50'>
-          <Button
-            type='button'
-            variant='outline'
-            size='icon'
-            aria-label='Purge all cache'
-            title='Purge all cache'
-            onClick={() => setConfirmOpen(true)}
-            className='size-9 bg-background shadow-md'
-          >
-            <RefreshCw className='h-4 w-4' />
-          </Button>
-        </div>
-      )}
+      {/* Desktop: floating pill, bottom-right (multi-tenant style).
+          Mobile: hidden here — the account wizard menu carries it. */}
+      <div className='fixed bottom-4 right-4 z-50 hidden md:block'>
+        <Button
+          type='button'
+          variant='outline'
+          aria-label='Purge all cache'
+          title='Purge all cache'
+          onClick={() => setConfirmOpen(true)}
+          className='h-9 gap-1.5 rounded-full bg-background/90 px-3 shadow-md backdrop-blur'
+        >
+          <RefreshCw className='h-4 w-4' />
+          <span className='text-xs font-medium'>Purge cache</span>
+        </Button>
+      </div>
 
       <ConfirmDialog
         open={confirmOpen}

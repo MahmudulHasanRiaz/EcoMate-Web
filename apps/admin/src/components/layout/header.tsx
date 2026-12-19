@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
-import { ThemeSwitch } from '@/components/theme-switch'
+import { NavUser } from './nav-user'
 import { HeaderChromeContext } from '@/context/header-chrome-provider'
 
 type HeaderProps = React.HTMLAttributes<HTMLElement> & {
@@ -49,18 +49,15 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
         <HeaderChromeContext value={true}>
           {children}
         </HeaderChromeContext>
-        {/* Right-hand cluster: theme toggle first, then the attendance clock
-            immediately beside it, sharing one container so the pair reads as
-            a single control. The avatar/profile menu intentionally lives only
-            in the sidebar footer — duplicating it here left the bar crowded
-            and gave two competing account entry points. The clock portals into
-            this slot so it can never float over anything. */}
+        {/* Right-hand cluster (multi-tenant arrangement, Boss 2026-12-19):
+            attendance wizard immediately beside the account wizard at the
+            top, sharing one container so the pair reads as a single
+            control. Theme switching lives inside the account menu;
+            purge-cache floats on desktop and lives inside the account
+            menu on mobile. The attendance clock portals into its slot. */}
         <div className='ms-auto flex shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-surface-raised/60 p-0.5'>
-          {/* Purge-cache portals here (superadmin only) so it sits in the
-              header cluster instead of floating over page content. */}
-          <div data-purge-cache-slot className='flex shrink-0 items-center' />
-          <ThemeSwitch />
           <div data-attendance-clock-slot className='flex shrink-0 items-center' />
+          <NavUser variant='header' />
         </div>
       </div>
     </header>

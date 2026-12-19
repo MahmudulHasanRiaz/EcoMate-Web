@@ -8,7 +8,11 @@ import {
   KeyRound,
   Languages,
   LogOut,
+  Monitor,
+  Moon,
   Palette,
+  RefreshCw,
+  Sun,
   ShieldCheck,
   UserCog,
 } from 'lucide-react'
@@ -35,10 +39,13 @@ import {
 import { SignOutDialog } from '@/components/sign-out-dialog'
 import { hrMyAttendanceApi } from '@/features/hr-attendance/api'
 import { useAdminLanguage } from '@/lib/language'
+import { useTheme } from '@/context/theme-provider'
 
 /** Kept for call-site compatibility; the values now come from the session. */
 type NavUserProps = {
   user?: { name?: string; email?: string; avatar?: string }
+  /** 'header' = account wizard at the top bar (multi-tenant arrangement). */
+  variant?: 'sidebar' | 'header'
 }
 
 /**
@@ -55,10 +62,13 @@ type NavUserProps = {
  * Non-employee-only links (system settings) are hidden when the viewer lacks
  * the license feature, so no entry ever leads to a dead screen.
  */
-export function NavUser(_props: NavUserProps) {
+export function NavUser({ variant = 'sidebar' }: NavUserProps) {
+  const isHeader = variant === 'header'
   const { isMobile } = useSidebar()
   const [open, setOpen] = useDialogState()
   const [languageOpen, setLanguageOpen] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
+  const { theme, setTheme } = useTheme()
   const { language, setLanguage } = useAdminLanguage()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -120,12 +130,17 @@ export function NavUser(_props: NavUserProps) {
   return (
     <>
       <SidebarMenu>
-        <SidebarMenuItem className="px-1.5 pb-1.5">
+        <SidebarMenuItem className={isHeader ? 'px-0 pb-0' : 'px-1.5 pb-1.5'}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <SidebarMenuButton
                 size='default'
-                className='w-full h-9 gap-2 px-2 py-1 transition-all duration-150 border border-border/60 hover:bg-surface-raised rounded-md shadow-2xs data-[state=open]:bg-surface-raised'
+                aria-label='Account menu'
+                className={
+                  isHeader
+                    ? 'w-auto h-8 gap-1.5 px-1.5 py-1 transition-all duration-150 border border-transparent hover:bg-surface-hover rounded-md data-[state=open]:bg-surface-hover'
+                    : 'w-full h-9 gap-2 px-2 py-1 transition-all duration-150 border border-border/60 hover:bg-surface-raised rounded-md shadow-2xs data-[state=open]:bg-surface-raised'
+                }
               >
                 <div
                   className={employee ? 'cursor-pointer hover:opacity-85 transition-opacity' : ''}
@@ -145,7 +160,7 @@ export function NavUser(_props: NavUserProps) {
                     </AvatarFallback>
                   </Avatar>
                 </div>
-                <div className='grid flex-1 text-start text-xs leading-tight'>
+                <div className={isHeader ? 'hidden min-[480px]:grid flex-1 text-start text-xs leading-tight' : 'grid flex-1 text-start text-xs leading-tight'}>
                   <span className='truncate font-semibold text-ink text-[11.5px]'>
                     {displayName}
                   </span>
@@ -153,12 +168,12 @@ export function NavUser(_props: NavUserProps) {
                     {subtitle}
                   </span>
                 </div>
-                <ChevronsUpDown className='ms-auto size-3 text-ink-muted/70 shrink-0' />
+                <ChevronsUpDown className={isHeader ? 'ms-auto size-3 text-ink-muted/70 shrink-0 max-[479px]:hidden' : 'ms-auto size-3 text-ink-muted/70 shrink-0'} />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className='w-(--radix-dropdown-menu-trigger-width) min-w-64 rounded-lg shadow-md border-border/80'
-              side={isMobile ? 'bottom' : 'right'}
+              side={isHeader || isMobile ? 'bottom' : 'right'}
               align='end'
               sideOffset={4}
             >
@@ -303,6 +318,67 @@ export function NavUser(_props: NavUserProps) {
                       {language === 'bn' && <Check className="ms-auto size-3.5" />}
                     </DropdownMenuItem>
                   </div>
+                )}
+                {/* Theme switching lives inside the account wizard
+                    (multi-tenant arrangement) — no separate header toggle. */}
+                <DropdownMenuItem
+                  aria-expanded={themeOpen}
+                  onSelect={(event) => {
+                    event.preventDefault()
+                    setThemeOpen((value) => !value)
+                  }}
+                  className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"
+                >
+                  {theme === 'dark' ? (
+                    <Moon className="size-3.5 text-muted-foreground" />
+                  ) : (
+                    <Sun className="size-3.5 text-muted-foreground" />
+                  )}
+                  Theme
+                  <ChevronDown
+                    className={`ms-auto size-3.5 text-muted-foreground transition-transform ${themeOpen ? 'rotate-180' : ''}`}
+                  />
+                </DropdownMenuItem>
+                {themeOpen && (
+                  <div data-testid="theme-options" className="space-y-0.5 ps-6">
+                    <DropdownMenuItem
+                      onSelect={() => setTheme('light')}
+                      className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"
+                    >
+                      <Sun className="size-3.5 text-muted-foreground" />
+                      Light
+                      {theme === 'light' && <Check className="ms-auto size-3.5" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setTheme('dark')}
+                      className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"
+                    >
+                      <Moon className="size-3.5 text-muted-foreground" />
+                      Dark
+                      {theme === 'dark' && <Check className="ms-auto size-3.5" />}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => setTheme('system')}
+                      className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"
+                    >
+                      <Monitor className="size-3.5 text-muted-foreground" />
+                      System
+                      {theme === 'system' && <Check className="ms-auto size-3.5" />}
+                    </DropdownMenuItem>
+                  </div>
+                )}
+                {/* Purge cache: floating button on desktop, inside the
+                    account wizard on mobile (superadmin only). */}
+                {role === 'superadmin' && (
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      window.dispatchEvent(new Event('ecomate:purge-cache'))
+                    }
+                    className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer md:hidden"
+                  >
+                    <RefreshCw className="size-3.5 text-muted-foreground" />
+                    Purge all cache
+                  </DropdownMenuItem>
                 )}
               </DropdownMenuGroup>
 

@@ -3,7 +3,6 @@ import { usePanel } from '@/context/panel-provider'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from '@/components/ui/sidebar'
 import { sidebarData } from './data/sidebar-data'
 import { NavGroup } from './nav-group'
-import { NavUser } from './nav-user'
 import { TeamSwitcher } from './team-switcher'
 import { useLicenseStore } from '@/stores/license-store'
 import { useAuthStore } from '@/stores/auth-store'
@@ -58,7 +57,6 @@ export function AppSidebar() {
         {filteredFooter.length > 0 && (
           <NavGroup title='' items={filteredFooter} />
         )}
-        <NavUser user={sidebarData.user} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
