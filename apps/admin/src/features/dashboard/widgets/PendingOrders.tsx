@@ -93,7 +93,7 @@ export function PendingOrders({ dateRange, preset }: WidgetProps) {
     >
       {orders.length === 0 ? (
         <div className="empty-state">
-          <div className="h-10 w-10 rounded-full bg-success-soft border border-success/25 flex items-center justify-center mb-3">
+          <div className="h-10 w-10 rounded-full bg-success-soft border border-success-border flex items-center justify-center mb-3">
             <CheckCircle2 className="h-6 w-6 text-success" />
           </div>
           {/* Honest empty state: this widget lists pre-confirmation orders
@@ -142,7 +142,7 @@ export function PendingOrders({ dateRange, preset }: WidgetProps) {
                           size="icon"
                           onClick={() => handleProcess(order.id)}
                           disabled={updateStatusMut.isPending}
-                          className="h-8 w-8 text-info hover:text-info hover:bg-info-soft"
+                          className="h-8 w-8 text-info-ink hover:text-info-ink hover:bg-info-soft"
                           title="Confirm & Process Order"
                         >
                           <Play className="h-4 w-4 fill-info" />
@@ -152,7 +152,7 @@ export function PendingOrders({ dateRange, preset }: WidgetProps) {
                           size="icon"
                           onClick={() => handleShip(order.id)}
                           disabled={updateStatusMut.isPending}
-                          className="h-8 w-8 text-success hover:text-success hover:bg-success-soft"
+                          className="h-8 w-8 text-success-ink hover:text-success-ink hover:bg-success-soft"
                           title="Ship Order"
                         >
                           <Truck className="h-4 w-4" />
@@ -203,7 +203,7 @@ export function PendingOrders({ dateRange, preset }: WidgetProps) {
                     variant="outline"
                     onClick={() => handleProcess(order.id)}
                     disabled={updateStatusMut.isPending}
-                    className="flex-1 h-11 text-xs gap-1.5 font-bold text-info hover:text-info hover:bg-info-soft"
+                    className="flex-1 h-11 text-xs gap-1.5 font-bold text-info-ink hover:text-info-ink hover:bg-info-soft"
                   >
                     <Play className="h-4 w-4 fill-info" />
                     Process
@@ -212,7 +212,7 @@ export function PendingOrders({ dateRange, preset }: WidgetProps) {
                     variant="outline"
                     onClick={() => handleShip(order.id)}
                     disabled={updateStatusMut.isPending}
-                    className="flex-1 h-11 text-xs gap-1.5 font-bold text-success hover:text-success hover:bg-success-soft"
+                    className="flex-1 h-11 text-xs gap-1.5 font-bold text-success-ink hover:text-success-ink hover:bg-success-soft"
                   >
                     <Truck className="h-4 w-4" />
                     Ship

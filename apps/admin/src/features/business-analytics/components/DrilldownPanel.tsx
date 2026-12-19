@@ -81,7 +81,7 @@ export function DrilldownPanel({
       <SectionHeader
         icon={ListTree}
         title="Drill Down"
-        tileClassName="bg-info-soft text-info border-info/25"
+        tileClassName="bg-info-soft text-info-ink border-info-border"
       />
       {rows.length === 0 ? (
         <EmptyState message="No drill-down paths for this view" />

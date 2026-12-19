@@ -102,7 +102,7 @@ export function CustomerPager({
 export function UnattributedBanner({ unattributed }: { unattributed: CustomerUnattributed }) {
   if (unattributed.orders === 0) return null
   return (
-    <Card className="chart-card rounded-2xl border-warning/30 bg-warning-soft" data-testid="unattributed-banner">
+    <Card className="chart-card rounded-2xl border-warning-border bg-warning-soft" data-testid="unattributed-banner">
       <CardContent className="pt-4 flex items-start gap-3">
         <TriangleAlert className="h-4 w-4 text-warning shrink-0 mt-0.5" />
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -148,7 +148,7 @@ export function CohortTable({ cohorts, months }: { cohorts: CustomerCohort[]; mo
                 return (
                   <td key={m} className="py-2 pr-3 text-right">
                     <span
-                      className="inline-block rounded px-2 py-0.5 tabular-nums bg-success-soft text-success border border-success/25"
+                      className="inline-block rounded px-2 py-0.5 tabular-nums bg-success-soft text-success-ink border border-success-border"
                       style={{ opacity: (0.55 + intensity * 0.45).toFixed(2) }}
                       title={`${cell.active}/${c.size} active in ${m}`}
                     >
@@ -211,7 +211,7 @@ export default function CustomerAnalytics() {
         icon={Users}
         title="Customer Analytics"
         subtitle="Delivered buyers only. Total sales so far, not a forecast."
-        tileClassName="bg-accent-cyan-soft text-accent-cyan border-accent-cyan/25"
+        tileClassName="bg-accent-cyan-soft text-accent-cyan-ink border-accent-cyan-border"
       />
 
       <AnalyticsFilterBar value={filters} onChange={onFilters} />
@@ -244,7 +244,7 @@ export default function CustomerAnalytics() {
             <Card className="chart-card rounded-2xl">
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="chart-card-header-icon bg-accent-cyan-soft text-accent-cyan border border-accent-cyan/25">
+                  <span className="chart-card-header-icon bg-accent-cyan-soft text-accent-cyan-ink border border-accent-cyan-border">
                     <Users className="h-4 w-4" />
                   </span>
                   <CardTitle className="text-sm font-medium">Repeat buyers — by first-buy month × return rate × total sales</CardTitle>
@@ -274,7 +274,7 @@ export default function CustomerAnalytics() {
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="chart-card-header-icon bg-accent-cyan-soft text-accent-cyan border border-accent-cyan/25">
+                    <span className="chart-card-header-icon bg-accent-cyan-soft text-accent-cyan-ink border border-accent-cyan-border">
                       <Users className="h-4 w-4" />
                     </span>
                     <CardTitle className="text-sm font-medium">Customers — segment → customer → order history</CardTitle>

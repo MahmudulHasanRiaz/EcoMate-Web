@@ -165,7 +165,7 @@ export function SizeCharts() {
                       return <Badge variant='outline'>{cols.length} cols / {td.length} rows</Badge>
                     })()}
                   </TableCell>
-                  <TableCell><Badge className={c['isActive'] ? 'bg-green-500' : ''}>{c['isActive'] ? 'Active' : 'Inactive'}</Badge></TableCell>
+                  <TableCell><Badge className={c['isActive'] ? 'bg-success-soft text-success-ink border-success-border' : ''}>{c['isActive'] ? 'Active' : 'Inactive'}</Badge></TableCell>
                   <TableCell className='flex gap-1'>
                     <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => openEdit(c as Record<string, unknown>)}><Pencil className='h-3.5 w-3.5' /></Button>
                     <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => deleteMut.mutate(c['id'] as string)}><Trash2 className='h-3.5 w-3.5 text-destructive' /></Button>

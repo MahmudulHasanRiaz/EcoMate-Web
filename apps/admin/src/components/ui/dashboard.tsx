@@ -29,13 +29,13 @@ export type StatusTone = 'success' | 'danger' | 'warning' | 'info' | 'violet' | 
 
 /** Tone → soft color utilities (bg + text + border). */
 const TONE_CLASSES: Record<StatusTone, string> = {
-  success: 'bg-success-soft text-success border-success/25',
-  danger: 'bg-danger-soft text-danger border-danger/25',
-  warning: 'bg-warning-soft text-warning border-warning/25',
-  info: 'bg-info-soft text-info border-info/25',
-  violet: 'bg-accent-violet-soft text-accent-violet border-accent-violet/25',
-  cyan: 'bg-accent-cyan-soft text-accent-cyan border-accent-cyan/25',
-  pink: 'bg-accent-pink-soft text-accent-pink border-accent-pink/25',
+  success: 'bg-success-soft text-success-ink border-success-border',
+  danger: 'bg-danger-soft text-danger-ink border-danger-border',
+  warning: 'bg-warning-soft text-warning-ink border-warning-border',
+  info: 'bg-info-soft text-info-ink border-info-border',
+  violet: 'bg-accent-violet-soft text-accent-violet-ink border-accent-violet-border',
+  cyan: 'bg-accent-cyan-soft text-accent-cyan-ink border-accent-cyan-border',
+  pink: 'bg-accent-pink-soft text-accent-pink-ink border-accent-pink-border',
   neutral: 'bg-muted text-muted-foreground border-border',
 }
 
@@ -52,13 +52,13 @@ const TONE_ICONS: Record<StatusTone, LucideIcon> = {
 
 /** Soft badge swatch (bg + text + border) for icon tiles — no pill shape. */
 export const TONE_SOFT_BADGE: Record<StatusTone, string> = {
-  success: 'bg-success-soft text-success border-success/25',
-  danger: 'bg-danger-soft text-danger border-danger/25',
-  warning: 'bg-warning-soft text-warning border-warning/25',
-  info: 'bg-info-soft text-info border-info/25',
-  violet: 'bg-accent-violet-soft text-accent-violet border-accent-violet/25',
-  cyan: 'bg-accent-cyan-soft text-accent-cyan border-accent-cyan/25',
-  pink: 'bg-accent-pink-soft text-accent-pink border-accent-pink/25',
+  success: 'bg-success-soft text-success-ink border-success-border',
+  danger: 'bg-danger-soft text-danger-ink border-danger-border',
+  warning: 'bg-warning-soft text-warning-ink border-warning-border',
+  info: 'bg-info-soft text-info-ink border-info-border',
+  violet: 'bg-accent-violet-soft text-accent-violet-ink border-accent-violet-border',
+  cyan: 'bg-accent-cyan-soft text-accent-cyan-ink border-accent-cyan-border',
+  pink: 'bg-accent-pink-soft text-accent-pink-ink border-accent-pink-border',
   neutral: 'bg-muted text-muted-foreground border-border',
 }
 
@@ -88,20 +88,26 @@ export function StatusBadge({
 
 /** Order/payment status name → StatusTone (same buckets everywhere). */
 export function orderStatusTone(statusName: string): StatusTone {
-  const normalized = statusName.toLowerCase()
-  if (normalized.includes('pending') || normalized.includes('awaiting')) return 'warning'
+  const normalized = statusName.toLowerCase().replace(/[_-]+/g, ' ')
+  // Return/exchange first: 'Return Pending' must not fall into pending-amber.
+  if (normalized.includes('return pending') || normalized.includes('exchange')) return 'pink'
   if (normalized.includes('delivered') || normalized === 'paid') return 'success'
   if (
-    normalized.includes('refund') ||
     normalized.includes('cancelled') ||
+    normalized.includes('canceled') ||
     normalized.includes('fail') ||
     normalized.includes('damage') ||
     normalized.includes('due') ||
+    normalized.includes('unpaid') ||
     normalized === 'returned'
   )
     return 'danger'
-  if (normalized.includes('process')) return 'info'
-  if (normalized.includes('confirm')) return 'violet'
+  if (normalized.includes('refund')) return 'pink'
+  if (normalized.includes('credit')) return 'violet'
+  if (normalized.includes('hold')) return 'violet'
+  if (normalized.includes('packed') || normalized.includes('packing') || normalized.includes('shipping') || normalized.includes('shipped') || normalized.includes('courier') || normalized.includes('dispatch') || normalized.includes('out for delivery')) return 'cyan'
+  if (normalized.includes('confirm') || normalized.includes('process') || normalized.includes('verifying') || normalized.includes('ready')) return 'info'
+  if (normalized.includes('pending') || normalized.includes('awaiting') || normalized.includes('partial') || normalized.includes('recall')) return 'warning'
   return 'neutral'
 }
 

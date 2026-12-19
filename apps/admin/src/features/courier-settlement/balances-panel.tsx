@@ -94,7 +94,7 @@ export function BalancesPanel() {
       <Card className="chart-card rounded-lg animate-rise" style={riseStyle(2)}>
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2.5">
-            <span className="chart-card-header-icon bg-success-soft text-success border border-success/25">
+            <span className="chart-card-header-icon bg-success-soft text-success-ink border border-success-border">
               <Wallet className="h-4 w-4" />
             </span>
             <CardTitle className="text-sm">Per-order position</CardTitle>

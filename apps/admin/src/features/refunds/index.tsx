@@ -85,7 +85,7 @@ export function Refunds() {
                   <TableCell className='font-mono text-sm'>{r.order?.displayId || r.orderId?.slice(0, 8) || '—'}</TableCell>
                   <TableCell className='text-sm max-w-48 truncate'>{r.reason || '—'}</TableCell>
                   <TableCell>
-                    <Badge className={r.status === 'approved' ? 'bg-green-500' : r.status === 'rejected' ? 'bg-destructive' : r.status === 'completed' ? 'bg-blue-500' : ''}>{r.status}</Badge>
+                    <Badge className={r.status === 'approved' ? 'bg-success-soft text-success-ink border-success-border' : r.status === 'rejected' ? 'bg-destructive' : r.status === 'completed' ? 'bg-info-soft text-info-ink border-info-border' : ''}>{r.status}</Badge>
                   </TableCell>
                   <TableCell className='text-xs text-muted-foreground'>{r.createdAt ? new Date(r.createdAt).toLocaleDateString() : ''}</TableCell>
                   <TableCell className='flex gap-1'>

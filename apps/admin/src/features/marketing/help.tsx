@@ -71,7 +71,7 @@ function TokenGuide({ open, onToggle }: { open: boolean; onToggle: () => void })
           <Step n={6} title="Token copy করে Connections পেজে দিন">
             <p>তৈরি হওয়া token copy করুন (লম্বা string, যেমন <code className="font-mono text-xs bg-muted px-1 rounded">EAAGm0P...</code>)।</p>
             <p>এখন EcoMate-এ <strong className="text-foreground">Connections</strong> পেজে গিয়ে "Add connection" এ এই token paste করুন।</p>
-            <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft p-2 text-xs text-warning">
+            <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-soft p-2 text-xs text-warning-ink">
               <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
               <div>
                 <p><strong>গুরুত্বপূর্ণ:</strong> Token default ১-২ দিনে expire হয়। দীর্ঘমেয়াদী token পেতে:</p>

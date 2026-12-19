@@ -29,7 +29,7 @@ export function SecurityDashboardPage() {
 
       <Main>
         <div className="mb-6 flex items-center gap-3">
-          <span className="chart-card-header-icon bg-danger-soft text-danger border border-danger/25">
+          <span className="chart-card-header-icon bg-danger-soft text-danger-ink border border-danger-border">
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>

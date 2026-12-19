@@ -136,7 +136,7 @@ export function Suppliers() {
                         </TableCell>
                         <TableCell>
                           {supplier.isActive ? (
-                            <Badge variant='default' className='bg-green-500 text-xs'>Active</Badge>
+                            <Badge variant='default' className='bg-success-soft text-success-ink border-success-border text-xs'>Active</Badge>
                           ) : (
                             <Badge variant='secondary' className='text-xs'>Inactive</Badge>
                           )}

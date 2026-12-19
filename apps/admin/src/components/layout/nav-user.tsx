@@ -155,7 +155,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                   title={employee ? 'View Employee Profile' : undefined}
                 >
                   <Avatar className='h-6 w-6 rounded-md border border-border/70 shrink-0'>
-                    <AvatarFallback className='rounded-md bg-primary-soft text-primary-ink font-bold text-[10px]'>
+                    <AvatarFallback className='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-[10px]'>
                       {initials}
                     </AvatarFallback>
                   </Avatar>
@@ -185,7 +185,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                   >
                     <div className="flex items-center gap-2.5 text-start">
                       <Avatar className="h-9 w-9 rounded-md border border-border/70 group-hover:border-primary/50 transition-colors">
-                        <AvatarFallback className="rounded-md bg-primary-soft text-primary-ink font-bold text-xs">
+                        <AvatarFallback className="rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs">
                           {initials}
                         </AvatarFallback>
                       </Avatar>
@@ -207,7 +207,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                 ) : (
                   <div className='flex items-center gap-2.5 px-2.5 py-2 text-start'>
                     <Avatar className='h-9 w-9 rounded-md border border-border/70'>
-                      <AvatarFallback className='rounded-md bg-primary-soft text-primary-ink font-bold text-xs'>
+                      <AvatarFallback className='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs'>
                         {initials}
                       </AvatarFallback>
                     </Avatar>
@@ -228,7 +228,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                 {employee && (
                   <DropdownMenuItem
                     asChild
-                    className="rounded-md bg-primary-soft text-primary-ink focus:bg-primary-soft/80 py-1.5 px-2.5 text-xs gap-2 font-semibold cursor-pointer mb-1 border border-primary/20"
+                    className="rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 focus:bg-primary-soft/80 py-1.5 px-2.5 text-xs gap-2 font-semibold cursor-pointer mb-1 border border-primary/20"
                   >
                     <Link to="/op/my-profile">
                       <CircleUser className="size-3.5 text-primary" />

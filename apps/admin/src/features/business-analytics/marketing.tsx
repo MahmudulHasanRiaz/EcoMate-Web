@@ -74,7 +74,7 @@ export function SpendDateBasisBanner({ cost, formulaVersion }: { cost: Marketing
 /** §8.13 — attribution/P&L period mismatch is expected, never a defect. Compact notice, not a card. */
 export function AttributionMismatchNotice({ disclosure }: { disclosure: string }) {
   return (
-    <div data-testid="attribution-mismatch" className="flex items-start gap-3 rounded-xl border border-info/30 bg-info-soft p-3">
+    <div data-testid="attribution-mismatch" className="flex items-start gap-3 rounded-xl border border-info-border bg-info-soft p-3">
       <Info className="h-4 w-4 text-info shrink-0 mt-0.5" aria-hidden />
       <p className="text-xs text-muted-foreground">{plainLine(disclosure) || ATTRIBUTION_MISMATCH_STATEMENT}</p>
     </div>
@@ -275,7 +275,7 @@ export default function MarketingAnalytics() {
         icon={Megaphone}
         title="Marketing Analytics"
         subtitle="Marketing cost by spend date. Ad reports group by their own dates, so a gap vs profit in one period is normal."
-        tileClassName="bg-accent-pink-soft text-accent-pink border-accent-pink/25"
+        tileClassName="bg-accent-pink-soft text-accent-pink-ink border-accent-pink-border"
       />
 
       <AnalyticsFilterBar value={filters} onChange={onFilters} />

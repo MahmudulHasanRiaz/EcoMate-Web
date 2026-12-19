@@ -183,7 +183,7 @@ export function Categories() {
           )}
 
           {cat.isActive ? (
-            <Badge variant='default' className='text-[10px] bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/25 shrink-0 px-2 border-0'>Active</Badge>
+            <Badge variant='default' className='text-[10px] bg-success-soft text-success-ink hover:bg-success-soft shrink-0 px-2 border-0'>Active</Badge>
           ) : (
             <Badge variant='secondary' className='text-[10px] shrink-0 px-2'>Inactive</Badge>
           )}
@@ -242,7 +242,7 @@ export function Categories() {
         )}
 
         {cat.isActive ? (
-          <Badge variant='default' className='text-[10px] bg-emerald-500/10 text-emerald-500 hover:bg-emerald-500/25 shrink-0 px-2 border-0'>Active</Badge>
+          <Badge variant='default' className='text-[10px] bg-success-soft text-success-ink hover:bg-success-soft shrink-0 px-2 border-0'>Active</Badge>
         ) : (
           <Badge variant='secondary' className='text-[10px] shrink-0 px-2'>Inactive</Badge>
         )}

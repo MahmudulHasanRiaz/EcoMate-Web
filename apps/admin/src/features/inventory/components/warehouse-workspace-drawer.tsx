@@ -382,7 +382,7 @@ export function WarehouseWorkspaceDrawer({ open, onOpenChange, warehouse }: Ware
               <p className="text-sm text-muted-foreground mt-1 flex items-center gap-2">
                 <Badge variant="outline" className="capitalize">{warehouse.type}</Badge>
                 {warehouse.isActive ? (
-                  <Badge variant='default' className='bg-green-500 text-[10px]'>Active</Badge>
+                  <Badge variant='default' className='bg-success-soft text-success-ink border-success-border text-[10px]'>Active</Badge>
                 ) : (
                   <Badge variant='secondary' className='text-[10px]'>Inactive</Badge>
                 )}

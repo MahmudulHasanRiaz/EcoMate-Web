@@ -76,7 +76,7 @@ export function combosColumns(
     {
       accessorKey: 'isActive',
       header: 'Status',
-      cell: ({ getValue }) => getValue() ? <Badge className='bg-green-500 text-xs'>Active</Badge> : <Badge variant='secondary' className='text-xs'>Draft</Badge>,
+      cell: ({ getValue }) => getValue() ? <Badge className='bg-success-soft text-success-ink border-success-border text-xs'>Active</Badge> : <Badge variant='secondary' className='text-xs'>Draft</Badge>,
     },
     {
       id: 'actions',

@@ -20,7 +20,7 @@ export function ContributionBridge({ bridge }: { bridge: BridgeData }) {
         <SectionHeader
           icon={GitBranch}
           title="Contribution Bridge"
-          tileClassName="bg-accent-violet-soft text-accent-violet border-accent-violet/25"
+          tileClassName="bg-accent-violet-soft text-accent-violet-ink border-accent-violet-border"
         />
       </CardHeader>
       <CardContent>

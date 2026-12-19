@@ -47,7 +47,7 @@ export default function BusinessOverview() {
         icon={Scale}
         title="Business Overview"
         subtitle="Only Delivered orders count as sales."
-        tileClassName="bg-success-soft text-success border-success/25"
+        tileClassName="bg-success-soft text-success-ink border-success-border"
       />
 
       <AnalyticsFilterBar value={filters} onChange={setFilters} />

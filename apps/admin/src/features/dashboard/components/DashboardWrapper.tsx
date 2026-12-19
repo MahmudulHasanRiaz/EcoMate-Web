@@ -58,7 +58,7 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
         <Main>
           <div className="mb-4 flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <div className="page-header">
-              <span className="page-header-icon bg-info-soft text-info">
+              <span className="page-header-icon bg-info-soft text-info-ink">
                 <LayoutGrid className="size-4" />
               </span>
               <div>
@@ -82,7 +82,7 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
           <div>
             <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <div className="page-header">
-                <span className="page-header-icon bg-info-soft text-info">
+                <span className="page-header-icon bg-info-soft text-info-ink">
                   <LayoutGrid className="size-4" />
                 </span>
                 <div>

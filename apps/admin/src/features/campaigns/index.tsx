@@ -140,7 +140,7 @@ function TemplatesTab() {
               <TableRow key={t.id}>
                 <TableCell className='font-medium'>{t.name}</TableCell>
                 <TableCell className='text-muted-foreground'>{t.subject}</TableCell>
-                <TableCell><Badge className={t.isActive ? 'bg-green-500' : ''}>{t.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
+                <TableCell><Badge className={t.isActive ? 'bg-success-soft text-success-ink border-success-border' : ''}>{t.isActive ? 'Active' : 'Inactive'}</Badge></TableCell>
                 <TableCell>
                   <div className='flex gap-1'>
                     <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => openEdit(t)}>

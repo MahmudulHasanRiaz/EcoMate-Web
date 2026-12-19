@@ -437,7 +437,7 @@ export default function ExpensesAnalytics({ initialSearch }: { initialSearch?: E
         icon={Receipt}
         title="Expenses Analytics"
         subtitle={`${EXPENSE_DRILL_LABEL}. ${EXPENSE_DATE_BASIS_STATEMENT}.`}
-        tileClassName="bg-danger-soft text-danger border-danger/25"
+        tileClassName="bg-danger-soft text-danger-ink border-danger-border"
       />
 
       <AnalyticsFilterBar value={filters} onChange={onFilters} />

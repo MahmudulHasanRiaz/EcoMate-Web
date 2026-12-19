@@ -65,7 +65,7 @@ export function Brands() {
         <span className='flex-1 font-medium'>{brand.name}</span>
         <Badge variant='outline' className='text-xs'>{brand.slug}</Badge>
         {brand._count && <span className='text-xs text-muted-foreground'>{brand._count.products} products</span>}
-        {brand.isActive ? <Badge variant='default' className='text-xs bg-green-500'>Active</Badge> : <Badge variant='secondary' className='text-xs'>Inactive</Badge>}
+        {brand.isActive ? <Badge variant='default' className='text-xs bg-success-soft text-success-ink border-success-border'>Active</Badge> : <Badge variant='secondary' className='text-xs'>Inactive</Badge>}
         <div className='flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity'>
           <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => openEdit(brand)}><Pencil className='h-3.5 w-3.5' /></Button>
           <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => deleteMut.mutate(brand.id)}><Trash2 className='h-3.5 w-3.5 text-destructive' /></Button>

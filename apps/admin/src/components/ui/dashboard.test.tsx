@@ -27,6 +27,27 @@ describe('orderStatusTone', () => {
   it('maps processing → info', () => {
     expect(orderStatusTone('Processing')).toBe('info')
   })
+  it('maps every lifecycle stage to a distinct tone (no grey stages)', () => {
+    expect(orderStatusTone('Payment Pending')).toBe('warning')
+    expect(orderStatusTone('Payment Verifying')).toBe('info')
+    expect(orderStatusTone('Hold')).toBe('violet')
+    expect(orderStatusTone('Packing Hold')).toBe('violet')
+    expect(orderStatusTone('Recall')).toBe('warning')
+    expect(orderStatusTone('Confirmed')).toBe('info')
+    expect(orderStatusTone('Packed')).toBe('cyan')
+    expect(orderStatusTone('Shipping')).toBe('cyan')
+    expect(orderStatusTone('Partial')).toBe('warning')
+    expect(orderStatusTone('Return Pending')).toBe('pink')
+    expect(orderStatusTone('Damaged')).toBe('danger')
+    expect(orderStatusTone('No Response')).toBe('neutral')
+  })
+  it('maps payment states: Paid/Unpaid/Partial/Credit/Refunded', () => {
+    expect(orderStatusTone('Paid')).toBe('success')
+    expect(orderStatusTone('Unpaid')).toBe('danger')
+    expect(orderStatusTone('Partial')).toBe('warning')
+    expect(orderStatusTone('Credit')).toBe('violet')
+    expect(orderStatusTone('Refunded')).toBe('pink')
+  })
   it('falls back to neutral', () => {
     expect(orderStatusTone('Archived')).toBe('neutral')
   })
@@ -79,6 +100,8 @@ describe('StatusBadge', () => {
     const pill = label.closest('.status-pill')
     expect(label.className).toContain('truncate')
     expect(pill?.className).toContain('bg-success-soft')
+    // Ink token, not the solid hue: solid-on-soft fails AA in light mode.
+    expect(pill?.className).toContain('text-success-ink')
     expect(pill?.querySelector('svg')).toBeTruthy()
   })
 })

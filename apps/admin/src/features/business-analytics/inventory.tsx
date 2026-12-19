@@ -193,7 +193,7 @@ export function ValueBasisBanner({ value, formulaVersion }: { value: InventoryVa
       </div>
       <p className="text-xs text-muted-foreground">{value.basisStatement ? plainLine(value.basisStatement) : INVENTORY_VALUE_BASIS_STATEMENT}</p>
       {closingOnly ? (
-        <div role="alert" className="flex gap-2 rounded-xl border border-warning/30 bg-warning-soft p-3 text-xs text-warning" data-testid="closing-only-note">
+        <div role="alert" className="flex gap-2 rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-ink" data-testid="closing-only-note">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
           <span>{value.basisNote ? plainLine(value.basisNote) : INVENTORY_CLOSING_ONLY_NOTE}</span>
         </div>
@@ -512,7 +512,7 @@ export default function InventoryAnalytics({ initialSearch }: { initialSearch?: 
         icon={Package}
         title="Inventory Analytics"
         subtitle={`${INVENTORY_DRILL_LABEL}. Movement ${MOVEMENT_POLICY_LABEL}.`}
-        tileClassName="bg-accent-violet-soft text-accent-violet border-accent-violet/25"
+        tileClassName="bg-accent-violet-soft text-accent-violet-ink border-accent-violet-border"
       />
 
       <AnalyticsFilterBar value={filters} onChange={onFilters} />

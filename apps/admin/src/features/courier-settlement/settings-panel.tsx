@@ -162,7 +162,7 @@ export function SettingsPanel() {
       <Card className="chart-card rounded-lg animate-rise">
         <CardHeader>
           <div className="flex items-center gap-2.5">
-            <span className="chart-card-header-icon bg-info-soft text-info border border-info/25">
+            <span className="chart-card-header-icon bg-info-soft text-info-ink border border-info-border">
               <SlidersHorizontal className="h-4 w-4" />
             </span>
             <div>

@@ -26,7 +26,7 @@ export function RecognitionStrip({ strip }: { strip: RecognitionStripData }) {
         <SectionHeader
           icon={CheckCircle2}
           title="Revenue Recognition"
-          tileClassName="bg-success-soft text-success border-success/25"
+          tileClassName="bg-success-soft text-success-ink border-success-border"
         />
       </CardHeader>
       <CardContent>

@@ -724,7 +724,7 @@ export function SourceSheet({
       </div>
 
       {highlightRowNumbers && highlightRowNumbers.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning/30 bg-warning-soft px-2.5 py-1.5 text-xs text-warning">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warning-border bg-warning-soft px-2.5 py-1.5 text-xs text-warning-ink">
           <span>
             {highlightRowNumbers.length} affected row(s) from the selected finding — outlined below.
           </span>

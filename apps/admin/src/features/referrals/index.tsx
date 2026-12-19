@@ -113,7 +113,7 @@ function ExpandedRow({ referral, expanded, onToggle }: { referral: Record<string
         <TableCell>৳{ref.totalReward}</TableCell>
         <TableCell onClick={(e) => e.stopPropagation()}>
           <div className='flex items-center gap-2'>
-            <Badge className={ref.isActive ? 'bg-green-500' : ''}>{ref.isActive ? 'Active' : 'Inactive'}</Badge>
+            <Badge className={ref.isActive ? 'bg-success-soft text-success-ink border-success-border' : ''}>{ref.isActive ? 'Active' : 'Inactive'}</Badge>
             <Switch checked={ref.isActive} onCheckedChange={(v) => toggleActive.mutate(v)} aria-label='Referral code active' />
           </div>
         </TableCell>
@@ -131,7 +131,7 @@ function ExpandedRow({ referral, expanded, onToggle }: { referral: Record<string
                     <div key={l['id'] as string} className='flex items-center gap-3 text-sm'>
                       <span className='w-28 truncate font-medium'>{l['name'] as string || '—'}</span>
                       <span className='w-28 font-mono text-xs'>{l['phone'] as string}</span>
-                      <Badge variant='outline' className={l['status'] === 'converted' ? 'bg-green-500/10 text-green-600' : l['status'] === 'expired' ? 'bg-red-500/10 text-red-600' : ''}>
+                      <Badge variant='outline' className={l['status'] === 'converted' ? 'bg-success-soft text-success-ink border-success-border/10 text-green-600' : l['status'] === 'expired' ? 'bg-red-500/10 text-red-600' : ''}>
                         {l['status'] as string}
                       </Badge>
                       {!!l['rewardGiven'] && <Gift className='h-3.5 w-3.5 text-green-500' />}

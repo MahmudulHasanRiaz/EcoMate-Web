@@ -58,7 +58,7 @@ export function HoldModal({ orderId, onClose, onSubmit, isSubmitting }: Props) {
                     onClick={() => setReason(r)}
                     className={`flex items-center justify-between text-start p-4 rounded-lg border-2 transition-all cursor-pointer font-medium text-sm
                       ${isSelected 
-                        ? 'border-warning bg-warning-soft text-warning' 
+                        ? 'border-warning bg-warning-soft text-warning-ink' 
                         : 'border-zinc-200 hover:border-zinc-300 bg-zinc-50/50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/30 dark:text-zinc-300 dark:hover:border-zinc-700'
                       }`}
                   >

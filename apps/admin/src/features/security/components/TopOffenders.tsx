@@ -22,7 +22,7 @@ export function TopOffenders({ data, isLoading, window }: TopOffendersProps) {
     <Card className="chart-card rounded-lg">
       <CardHeader>
         <div className="flex items-center gap-2.5">
-          <span className="chart-card-header-icon bg-danger-soft text-danger border border-danger/25">
+          <span className="chart-card-header-icon bg-danger-soft text-danger-ink border border-danger-border">
             <ShieldAlert className="h-4 w-4" />
           </span>
           <CardTitle className="text-lg">Top Offenders ({window})</CardTitle>

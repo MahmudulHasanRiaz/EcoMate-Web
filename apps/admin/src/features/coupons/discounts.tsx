@@ -405,7 +405,7 @@ export function Discounts() {
                 <TableCell className='text-xs'>{d.startsAt ? fmtDate(d.startsAt) : 'Immediately'}</TableCell>
                 <TableCell className='text-xs'>{d.endsAt ? fmtDate(d.endsAt) : 'Open-ended'}</TableCell>
                 <TableCell>
-                  <Badge className={scheduleState(d) === 'Active' ? 'bg-green-500' : scheduleState(d) === 'Scheduled' ? 'bg-blue-500' : ''}>
+                  <Badge className={scheduleState(d) === 'Active' ? 'bg-success-soft text-success-ink border-success-border' : scheduleState(d) === 'Scheduled' ? 'bg-info-soft text-info-ink border-info-border' : ''}>
                     {scheduleState(d)}
                   </Badge>
                 </TableCell>

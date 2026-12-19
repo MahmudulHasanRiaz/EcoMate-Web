@@ -58,7 +58,7 @@ export function DuplicationReviewPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Alert variant="default" className="bg-warning-soft border-warning/30">
+            <Alert variant="default" className="bg-warning-soft border-warning-border">
               <AlertTriangle className="h-4 w-4 text-warning" />
               <AlertDescription className="text-sm text-warning">
                 Order already has an active dispatch. Review and resolve this duplicate.

@@ -843,7 +843,7 @@ export function PackingWorkspace() {
                 backlog. Say so explicitly — otherwise the packer cannot tell
                 "no more orders" from "more orders exist beyond this page". */}
             {!selectedOrderId && isQueueTruncated && (
-              <div className="p-2.5 bg-info-soft border border-info/30 rounded-lg text-xs text-info font-semibold text-center select-none">
+              <div className="p-2.5 bg-info-soft border border-info-border rounded-lg text-xs text-info-ink font-semibold text-center select-none">
                 Showing the {queue.length} oldest of {queueTotal} orders in the queue.
                 Scan or type any order ID to open it directly.
               </div>
@@ -928,7 +928,7 @@ export function PackingWorkspace() {
               <>
                 {/* Error logs */}
                 {(scannerError ?? cameraSession.error) && (
-                  <div className="p-3 bg-danger-soft border border-danger/30 rounded-lg text-xs text-danger font-semibold text-center select-text space-y-2">
+                  <div className="p-3 bg-danger-soft border border-danger-border rounded-lg text-xs text-danger-ink font-semibold text-center select-text space-y-2">
                     <p>{scannerError ?? cameraSession.error}</p>
                     <button
                       onClick={() => {
@@ -1023,15 +1023,15 @@ export function PackingWorkspace() {
                     Desk Packing stats today
                   </span>
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="flex flex-col p-2.5 rounded-lg bg-success-soft border border-success/25 text-center">
+                    <div className="flex flex-col p-2.5 rounded-lg bg-success-soft border border-success-border text-center">
                       <span className="text-success text-lg font-black">{stats?.packed ?? 0}</span>
                       <span className="text-[9px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Packed</span>
                     </div>
-                    <div className="flex flex-col p-2.5 rounded-lg bg-warning-soft border border-warning/25 text-center">
+                    <div className="flex flex-col p-2.5 rounded-lg bg-warning-soft border border-warning-border text-center">
                       <span className="text-warning text-lg font-black">{stats?.held ?? 0}</span>
                       <span className="text-[9px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Held</span>
                     </div>
-                    <div className="flex flex-col p-2.5 rounded-lg bg-info-soft border border-info/25 text-center">
+                    <div className="flex flex-col p-2.5 rounded-lg bg-info-soft border border-info-border text-center">
                       <span className="text-info text-lg font-black">{stats?.pending ?? 0}</span>
                       <span className="text-[9px] text-[var(--ink-muted)] font-bold uppercase tracking-wider">Queue</span>
                     </div>
@@ -1069,7 +1069,7 @@ export function PackingWorkspace() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-success-soft border border-success/25 text-success uppercase tracking-wider">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-success-soft border border-success-border text-success-ink uppercase tracking-wider">
                         Packed
                       </span>
                       <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
@@ -1109,7 +1109,7 @@ export function PackingWorkspace() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-warning-soft border border-warning/25 text-warning uppercase tracking-wider">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-warning-soft border border-warning-border text-warning-ink uppercase tracking-wider">
                         Held
                       </span>
                       <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
@@ -1156,7 +1156,7 @@ export function PackingWorkspace() {
               
               {/* Locked Warning */}
               {activeOrder.packingLock && activeOrder.packingLock.packerId !== currentPackerId && (
-                <div className="p-3.5 rounded-lg bg-warning-soft border border-warning/25 text-warning text-xs font-semibold flex items-center gap-2 select-none">
+                <div className="p-3.5 rounded-lg bg-warning-soft border border-warning-border text-warning-ink text-xs font-semibold flex items-center gap-2 select-none">
                   <Lock className="h-3.5 w-3.5 shrink-0 text-warning" />
                   Locked by {activeOrder.packingLock.packerName}. Actions disabled.
                 </div>
@@ -1243,7 +1243,7 @@ export function PackingWorkspace() {
 
                         {/* Multiple Quantity warning blinks */}
                         {isMultiple && !isVerified && (
-                          <div className="py-2.5 px-4 rounded-lg bg-danger-soft border border-danger/30 text-danger font-extrabold text-xs flex items-center justify-center gap-1.5 animate-pulse select-none">
+                          <div className="py-2.5 px-4 rounded-lg bg-danger-soft border border-danger-border text-danger-ink font-extrabold text-xs flex items-center justify-center gap-1.5 animate-pulse select-none">
                             <AlertTriangle className="h-4 w-4 shrink-0 text-danger" />
                             PACK {item.quantity} ITEMS! MULTIPLE QUANTITY DETECTED.
                           </div>
@@ -1251,7 +1251,7 @@ export function PackingWorkspace() {
 
                         {/* Strict Scan Guide banner */}
                         {!isVerified && (
-                          <div className="py-2.5 px-4 rounded-lg bg-success-soft border border-success/30 text-success font-extrabold text-xs flex items-center justify-center gap-1.5 animate-pulse select-none">
+                          <div className="py-2.5 px-4 rounded-lg bg-success-soft border border-success-border text-success-ink font-extrabold text-xs flex items-center justify-center gap-1.5 animate-pulse select-none">
                             <Scan className="h-4.5 w-4.5 shrink-0 text-success" />
                             {verificationMode === 'strict_scan' 
                               ? "SCAN PRODUCT SKU BARCODE TO PACK" 

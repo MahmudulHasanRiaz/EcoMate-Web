@@ -182,7 +182,7 @@ export function ExpenseCategories() {
                       </TableCell>
                       <TableCell className='text-center'>{cat._count?.expenses || 0}</TableCell>
                       <TableCell>
-                        {cat.isActive ? <Badge className='bg-green-500 text-xs'>Active</Badge> : <Badge variant='secondary' className='text-xs'>Inactive</Badge>}
+                        {cat.isActive ? <Badge className='bg-success-soft text-success-ink border-success-border text-xs'>Active</Badge> : <Badge variant='secondary' className='text-xs'>Inactive</Badge>}
                       </TableCell>
                       <TableCell>
                         <div className='flex gap-1'>

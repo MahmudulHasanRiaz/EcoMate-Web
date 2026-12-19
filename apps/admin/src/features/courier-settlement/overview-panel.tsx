@@ -84,7 +84,7 @@ export function OverviewPanel() {
   }
   if (isError || !data) {
     return (
-      <div className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+      <div className="rounded-lg border border-danger-border bg-danger-soft p-4 text-sm text-danger-ink">
         Failed to load the courier settlement overview. The figures below would be incomplete, so
         nothing is shown.
       </div>
@@ -153,7 +153,7 @@ export function OverviewPanel() {
         <Card className="chart-card rounded-lg">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2.5">
-              <span className="chart-card-header-icon bg-success-soft text-success border border-success/25">
+              <span className="chart-card-header-icon bg-success-soft text-success-ink border border-success-border">
                 <TrendingUp className="h-4 w-4" />
               </span>
               <CardTitle className="text-sm">Settlement waterfall</CardTitle>
@@ -221,7 +221,7 @@ export function OverviewPanel() {
           <Card className="chart-card rounded-lg">
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2.5">
-                <span className="chart-card-header-icon bg-info-soft text-info border border-info/25">
+                <span className="chart-card-header-icon bg-info-soft text-info-ink border border-info-border">
                   <Package className="h-4 w-4" />
                 </span>
                 <CardTitle className="text-sm">Invoices by state</CardTitle>
@@ -264,8 +264,8 @@ export function OverviewPanel() {
         <div
           className={`rounded-lg border p-3 text-sm ${
             invariant.equal
-              ? 'border-success/30 bg-success-soft text-success'
-              : 'border-danger/30 bg-danger-soft text-danger'
+              ? 'border-success-border bg-success-soft text-success-ink'
+              : 'border-danger-border bg-danger-soft text-danger-ink'
           }`}
           role="status"
         >

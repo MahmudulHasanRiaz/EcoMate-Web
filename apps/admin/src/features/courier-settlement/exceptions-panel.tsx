@@ -36,7 +36,7 @@ export function ExceptionsPanel() {
     <Card className="chart-card rounded-lg animate-rise">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2.5">
-          <span className="chart-card-header-icon bg-warning-soft text-warning border border-warning/25">
+          <span className="chart-card-header-icon bg-warning-soft text-warning-ink border border-warning-border">
             <TriangleAlert className="h-4 w-4" />
           </span>
           <CardTitle className="text-sm">Exceptions across all invoices</CardTitle>
@@ -70,7 +70,7 @@ export function ExceptionsPanel() {
         {isLoading ? (
           <div className="py-10 text-center text-muted-foreground">Loading exceptions…</div>
         ) : isError ? (
-          <div className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+          <div className="rounded-lg border border-danger-border bg-danger-soft p-4 text-sm text-danger-ink">
             Failed to load the exception queue. Nothing is shown rather than a partial list that
             could hide a blocking issue.
           </div>

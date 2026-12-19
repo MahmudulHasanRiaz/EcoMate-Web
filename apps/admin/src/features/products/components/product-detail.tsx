@@ -233,7 +233,7 @@ export function ProductDetail() {
                      product.managedStockQuantity}
                   </Badge>
                 </div>
-                <div className='flex justify-between'><span className='text-muted-foreground'>Active</span><Badge variant={product.isActive ? 'default' : 'secondary'} className={product.isActive ? 'bg-green-500' : ''}>{product.isActive ? 'Yes' : 'No'}</Badge></div>
+                <div className='flex justify-between'><span className='text-muted-foreground'>Active</span><Badge variant={product.isActive ? 'default' : 'secondary'} className={product.isActive ? 'bg-success-soft text-success-ink border-success-border' : ''}>{product.isActive ? 'Yes' : 'No'}</Badge></div>
                 <div className='flex justify-between'><span className='text-muted-foreground'>Featured</span><span>{product.isFeatured ? 'Yes' : 'No'}</span></div>
                 {product.brandId && <div className='flex justify-between'><span className='text-muted-foreground'>Brand</span><span>{p.brand?.name || product.brandId}</span></div>}
                 {product.category && <div className='flex justify-between'><span className='text-muted-foreground'>Category</span><span>{(product.category as any)?.name}</span></div>}

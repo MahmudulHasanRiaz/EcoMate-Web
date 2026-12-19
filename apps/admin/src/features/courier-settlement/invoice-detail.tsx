@@ -675,7 +675,7 @@ export function InvoiceDetailPage({ id }: { id: string }) {
   if (isError || !data)
     return (
       <Main className="flex flex-col gap-4 sm:gap-4">
-        <div className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        <div className="rounded-lg border border-danger-border bg-danger-soft p-4 text-sm text-danger-ink">
           Invoice not found or you lack permission.
         </div>
       </Main>
@@ -721,7 +721,7 @@ export function InvoiceDetailPage({ id }: { id: string }) {
             <ArrowLeft className="size-4" /> All invoices
           </Link>
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
-            <span className="chart-card-header-icon bg-success-soft text-success border border-success/25">
+            <span className="chart-card-header-icon bg-success-soft text-success-ink border border-success-border">
               <BadgeDollarSign className="size-5" aria-hidden />
             </span>
             {invoice.displayId}
@@ -780,7 +780,7 @@ export function InvoiceDetailPage({ id }: { id: string }) {
       </div>
 
       {state === 'IMPORTING' ? (
-        <div className="rounded-lg border border-info/30 bg-info-soft p-3 text-sm text-info">
+        <div className="rounded-lg border border-info-border bg-info-soft p-3 text-sm text-info-ink">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">
               Importing in background
@@ -803,11 +803,11 @@ export function InvoiceDetailPage({ id }: { id: string }) {
       ) : null}
 
       {openRed > 0 ? (
-        <p className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
+        <p className="rounded-lg border border-danger-border bg-danger-soft p-3 text-sm text-danger-ink">
           {openRed} RED finding(s) must be resolved — finalization is refused until they are.
         </p>
       ) : openYellow > 0 ? (
-        <p className="rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
+        <p className="rounded-lg border border-warning-border bg-warning-soft p-3 text-sm text-warning-ink">
           {openYellow} warning(s) — acknowledgement required before finalization.
         </p>
       ) : null}
@@ -815,7 +815,7 @@ export function InvoiceDetailPage({ id }: { id: string }) {
       <Card className="chart-card rounded-lg">
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2.5">
-            <span className="chart-card-header-icon bg-success-soft text-success border border-success/25">
+            <span className="chart-card-header-icon bg-success-soft text-success-ink border border-success-border">
               <BadgeDollarSign className="h-4 w-4" />
             </span>
             <CardTitle className="text-sm">Current effective totals</CardTitle>
@@ -824,7 +824,7 @@ export function InvoiceDetailPage({ id }: { id: string }) {
         <CardContent className="space-y-3">
           <TotalsGrid totals={effective.effectiveTotals as unknown as Record<string, number>} />
           {divergent ? (
-            <div className="rounded-lg border border-accent-violet/30 bg-accent-violet-soft p-3 text-sm text-accent-violet">
+            <div className="rounded-lg border border-accent-violet-border bg-accent-violet-soft p-3 text-sm text-accent-violet-ink">
               <p className="font-medium">
                 Revised — historical at finalization differs from current effective
                 {divergent.version ? ` (snapshot v${divergent.version})` : ''}.

@@ -105,7 +105,7 @@ export function SystemAlerts(_props: WidgetProps) {
     >
       {alerts.length === 0 ? (
         <div className="empty-state">
-          <div className="h-9 w-9 rounded-full bg-success-soft border border-success/25 flex items-center justify-center mb-2">
+          <div className="h-9 w-9 rounded-full bg-success-soft border border-success-border flex items-center justify-center mb-2">
             <ShieldCheck className="h-5 w-5 text-success" />
           </div>
           <p className="text-xs font-semibold text-foreground">System Healthy</p>
@@ -123,7 +123,7 @@ export function SystemAlerts(_props: WidgetProps) {
               }`}
             >
               <div className={`p-1.5 rounded-md mt-0.5 border ${
-                alert.severity === 'critical' ? 'bg-danger-soft border-danger/25' : 'bg-warning-soft border-warning/25'
+                alert.severity === 'critical' ? 'bg-danger-soft border-danger-border' : 'bg-warning-soft border-warning-border'
               }`}>
                 {iconMap[alert.type]}
               </div>

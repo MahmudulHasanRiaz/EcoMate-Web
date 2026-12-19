@@ -9,7 +9,7 @@ import { plainLine } from './info-copy'
 export function SettlementGapBanner({ gapBanner }: { gapBanner: FulfillmentCompact['gapBanner'] }) {
   if (gapBanner.codOrders <= 0) return null
   return (
-    <div role="alert" className="flex gap-2 rounded-xl border border-warning/30 bg-warning-soft p-3 text-xs text-warning">
+    <div role="alert" className="flex gap-2 rounded-xl border border-warning-border bg-warning-soft p-3 text-xs text-warning-ink">
       <AlertTriangle className="h-4 w-4 shrink-0" />
       <span>{plainLine(gapBanner.message)}</span>
     </div>
@@ -38,7 +38,7 @@ export function FulfillmentEconomicsPanel({ fulfillment }: { fulfillment: Fulfil
     <Card className="chart-card rounded-2xl">
       <CardHeader className="pb-2">
         <div className="flex items-center gap-2.5">
-          <span className="chart-card-header-icon bg-info-soft text-info border border-info/25">
+          <span className="chart-card-header-icon bg-info-soft text-info-ink border border-info-border">
             <Truck className="h-4 w-4" />
           </span>
           <div>

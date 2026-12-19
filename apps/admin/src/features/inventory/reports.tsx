@@ -695,7 +695,7 @@ export function Reports() {
                             <TableCell className="text-right font-bold">৳{item.fifoValue?.toLocaleString(undefined, { minimumFractionDigits: 2 })}</TableCell>
                             <TableCell>
                               {item.reconciliationStatus === 'OK' ? (
-                                <Badge variant='default' className='bg-green-500 text-xs'>OK</Badge>
+                                <Badge variant='default' className='bg-success-soft text-success-ink border-success-border text-xs'>OK</Badge>
                               ) : (
                                 <Badge variant='outline' className='border-amber-500 text-amber-600 text-xs'>Reconcile</Badge>
                               )}

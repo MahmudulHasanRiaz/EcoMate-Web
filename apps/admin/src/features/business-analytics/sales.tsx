@@ -165,7 +165,7 @@ export default function SalesAnalytics() {
         icon={ShoppingCart}
         title="Sales & Orders"
         subtitle="Booked (when placed). Recognised (when delivered, counts as sales). Cash (when paid). Three lines, never mixed."
-        tileClassName="bg-success-soft text-success border-success/25"
+        tileClassName="bg-success-soft text-success-ink border-success-border"
       />
 
       <AnalyticsFilterBar value={filters} onChange={onFilters} />

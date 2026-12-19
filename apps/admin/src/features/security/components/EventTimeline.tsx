@@ -29,7 +29,7 @@ export function EventTimeline({ data, isLoading }: EventTimelineProps) {
     <Card className="chart-card rounded-lg">
       <CardHeader>
         <div className="flex items-center gap-2.5">
-          <span className="chart-card-header-icon bg-info-soft text-info border border-info/25">
+          <span className="chart-card-header-icon bg-info-soft text-info-ink border border-info-border">
             <Activity className="h-4 w-4" />
           </span>
           <CardTitle className="text-lg">Recent Events</CardTitle>

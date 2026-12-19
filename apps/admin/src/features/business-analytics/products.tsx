@@ -87,7 +87,7 @@ export default function ProductAnalytics() {
           icon={Package}
           title="Product Analytics"
           subtitle="Only Delivered orders. Orders still in delivery are not sales yet."
-          tileClassName="bg-success-soft text-success border-success/25"
+          tileClassName="bg-success-soft text-success-ink border-success-border"
         />
         {data && data.data.uncosted.lines > 0 ? (
           <button onClick={() => setShowUncosted((v) => !v)} title="Lines with no saved cost. The current product cost is not used instead." className="tap-h cursor-pointer rounded-lg">

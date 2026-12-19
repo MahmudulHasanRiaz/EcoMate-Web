@@ -248,7 +248,7 @@ export function HrDashboard() {
               <Card className="chart-card rounded-lg">
                 <CardHeader className="px-5 py-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="chart-card-header-icon bg-info-soft text-info border border-info/25">
+                    <span className="chart-card-header-icon bg-info-soft text-info-ink border border-info-border">
                       <Clock className="h-4 w-4" />
                     </span>
                     <CardTitle className="text-base">Time Tracked Today</CardTitle>
@@ -317,7 +317,7 @@ export function HrDashboard() {
               <Card className="chart-card rounded-lg">
                 <CardHeader className="px-5 py-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="chart-card-header-icon bg-success-soft text-success border border-success/25">
+                    <span className="chart-card-header-icon bg-success-soft text-success-ink border border-success-border">
                       <ShoppingBag className="h-4 w-4" />
                     </span>
                     <CardTitle className="text-base">Order Operations ({orderOps?.periodLabel || 'Month'})</CardTitle>
@@ -451,7 +451,7 @@ export function HrDashboard() {
               <Card className="chart-card rounded-lg lg:col-span-2">
                 <CardHeader className="px-5 py-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="chart-card-header-icon bg-success-soft text-success border border-success/25">
+                    <span className="chart-card-header-icon bg-success-soft text-success-ink border border-success-border">
                       <Banknote className="h-4 w-4" />
                     </span>
                     <CardTitle className="text-base">Recent Payments</CardTitle>
@@ -497,7 +497,7 @@ export function HrDashboard() {
               <Card className="chart-card rounded-lg">
                 <CardHeader className="px-5 py-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="chart-card-header-icon bg-info-soft text-info border border-info/25">
+                    <span className="chart-card-header-icon bg-info-soft text-info-ink border border-info-border">
                       <Users className="h-4 w-4" />
                     </span>
                     <CardTitle className="text-base">Workforce Status</CardTitle>

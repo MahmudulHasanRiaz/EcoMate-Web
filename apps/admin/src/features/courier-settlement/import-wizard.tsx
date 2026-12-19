@@ -396,13 +396,13 @@ export function ImportWizard({
                 </section>
 
                 {!preview.identity.proven ? (
-                  <p className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
+                  <p className="rounded-lg border border-danger-border bg-danger-soft p-3 text-sm text-danger-ink">
                     No approved financial rule for this format — you can import and review it, but
                     finalization stays disabled until a rule is approved in Rules.
                   </p>
                 ) : null}
                 {preview.duplicateFile ? (
-                  <p className="rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
+                  <p className="rounded-lg border border-warning-border bg-warning-soft p-3 text-sm text-warning-ink">
                     This exact file already exists. Confirming creates a flagged duplicate
                     (<span className="font-mono">DUPLICATE_FILE</span>) so it can never silently
                     double-count.
@@ -436,7 +436,7 @@ export function ImportWizard({
                 className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4"
               >
                 {unmatched > 0 ? (
-                  <p className="rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning">
+                  <p className="rounded-lg border border-warning-border bg-warning-soft p-3 text-sm text-warning-ink">
                     Previous-settlement check unavailable — {unmatched} unmatched row(s). The check
                     can only cover rows matched to an order.
                   </p>
@@ -519,8 +519,8 @@ export function ImportWizard({
                           key={`${f.severity}-${f.ruleId}-${f.message}`}
                           className={`flex items-start gap-2.5 rounded-lg border px-2.5 py-2 text-sm transition-colors ${
                             f.severity === 'red'
-                              ? 'border-danger/30 bg-danger-soft'
-                              : 'border-warning/30 bg-warning-soft'
+                              ? 'border-danger-border bg-danger-soft'
+                              : 'border-warning-border bg-warning-soft'
                           }`}
                         >
                           <span

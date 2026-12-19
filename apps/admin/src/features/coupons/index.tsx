@@ -110,7 +110,7 @@ export function Coupons() {
                   <TableCell>{c['minOrderValue'] ? `৳${c['minOrderValue']}` : '—'}</TableCell>
                   <TableCell>{(c as any)._count?.usages ?? c['usedCount']}{c['maxUses'] ? ` / ${c['maxUses']}` : ''}</TableCell>
                   <TableCell>{(c['maxUsesPerCustomer'] as number | null) ?? '—'}</TableCell>
-                  <TableCell><Badge className={c['isActive'] ? 'bg-green-500' : ''}>{c['isActive'] ? 'Active' : 'Inactive'}</Badge></TableCell>
+                  <TableCell><Badge className={c['isActive'] ? 'bg-success-soft text-success-ink border-success-border' : ''}>{c['isActive'] ? 'Active' : 'Inactive'}</Badge></TableCell>
                   <TableCell className='flex gap-1'>
                     <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => openUsage(c as Record<string, unknown>)} title='View usage'><Eye className='h-3.5 w-3.5' /></Button>
                     <Button variant='ghost' size='icon' className='h-7 w-7' onClick={() => openEdit(c as Record<string, unknown>)}><Pencil className='h-3.5 w-3.5' /></Button>

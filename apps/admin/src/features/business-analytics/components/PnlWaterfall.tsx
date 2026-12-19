@@ -135,7 +135,7 @@ export function PnlWaterfall({ pnl }: { pnl: OverviewData['pnl'] }) {
         <SectionHeader
           icon={ListOrdered}
           title="Profit & Loss Waterfall"
-          tileClassName="bg-success-soft text-success border-success/25"
+          tileClassName="bg-success-soft text-success-ink border-success-border"
           action={
             <>
               <DataCoverageBadge

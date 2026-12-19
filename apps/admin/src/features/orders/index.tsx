@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef, type CSSProperties } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -43,13 +43,27 @@ import { BulkSteadfastDefaultWarning } from '@/features/orders/bulk-steadfast-wa
 import { resolvePhysicalStockConfirmError, type PhysicalStockConfirmError } from '@/features/orders/physical-stock-confirm-error'
 import { PhysicalStockConfirmHelp } from '@/features/orders/components/physical-stock-confirm-help'
 
-const fallbackStatusColors: Record<string, string> = { Pending: 'var(--warning)', Confirmed: 'var(--info)', Cancelled: 'var(--danger)', 'On Hold': 'var(--accent-violet)', 'Hold': 'var(--accent-violet)', 'Recall': 'var(--warning)', 'No Response': 'var(--muted-foreground)', Packed: 'var(--accent-cyan)', Shipped: 'var(--success)', 'Shipping': 'var(--accent-cyan)', 'In Courier': 'var(--accent-violet)', Delivered: 'var(--success)', 'Partial Return': 'var(--warning)', 'Return Pending': 'var(--accent-pink)', Returned: 'var(--danger)', Damaged: 'var(--danger)' }
+const fallbackStatusColors: Record<string, string> = { Pending: 'var(--warning)', 'Payment Pending': 'var(--warning)', 'Payment Verifying': 'var(--info)', Confirmed: 'var(--info)', Cancelled: 'var(--danger)', 'On Hold': 'var(--accent-violet)', 'Hold': 'var(--accent-violet)', 'Packing Hold': 'var(--accent-violet)', 'Recall': 'var(--warning)', 'No Response': 'var(--muted-foreground)', Packed: 'var(--accent-cyan)', Shipped: 'var(--accent-cyan)', 'Shipping': 'var(--accent-cyan)', 'In Courier': 'var(--accent-cyan)', Delivered: 'var(--success)', Partial: 'var(--warning)', 'Partial Return': 'var(--warning)', 'Return Pending': 'var(--accent-pink)', Returned: 'var(--danger)', Damaged: 'var(--danger)' }
 const nn = (v: number | string) => Number(v)
 const fmt = (v: number | string) => nn(v).toFixed(2)
 
 function getStatusColor(statusName: string, statusColor?: string): string {
   if (statusColor && statusColor !== '#6B7280') return statusColor
   return fallbackStatusColors[statusName] || '#6B7280'
+}
+
+/**
+ * Stage badge colours from an arbitrary DB hex, readable in BOTH themes:
+ * text mixes the hue toward --foreground (darkens in light mode, lightens
+ * in dark mode) — raw hue text (e.g. amber #F59E0B) fails contrast on a
+ * soft tint in light mode. Dot/border keep the pure hue.
+ */
+function stageBadgeStyle(color: string): CSSProperties {
+  return {
+    backgroundColor: `color-mix(in srgb, ${color} 16%, var(--card))`,
+    color: `color-mix(in srgb, ${color} 55%, var(--foreground))`,
+    borderColor: `color-mix(in srgb, ${color} 45%, transparent)`,
+  }
 }
 
 function relativeTime(date: string): string {
@@ -114,12 +128,13 @@ function paymentMethodLabel(method: string): { label: string; colorClass: string
 
 function paymentStatusBadgeClass(status: string): { variant: 'default' | 'secondary' | 'destructive' | 'outline'; className: string } {
   const s = status?.toLowerCase() || ''
-  if (['paid', 'verified', 'completed'].includes(s)) return { variant: 'default', className: 'bg-success-soft text-success border-success/25' }
-  if (['pending', 'payment_pending'].includes(s)) return { variant: 'secondary', className: 'bg-warning-soft text-warning border-warning/25' }
-  if (['failed', 'cancelled', 'unpaid'].includes(s)) return { variant: 'destructive', className: 'bg-danger-soft text-danger border-danger/25' }
-  if (['partial', 'partial_paid'].includes(s)) return { variant: 'default', className: 'bg-info-soft text-info border-info/25' }
-  if (s === 'credit') return { variant: 'outline', className: 'bg-accent-violet-soft text-accent-violet border-accent-violet/25' }
-  if (s === 'refunded') return { variant: 'outline', className: 'bg-accent-pink-soft text-accent-pink border-accent-pink/25' }
+  if (['paid', 'verified', 'completed'].includes(s)) return { variant: 'default', className: 'bg-success-soft text-success-ink border-success-border' }
+  if (['pending', 'payment_pending'].includes(s)) return { variant: 'secondary', className: 'bg-warning-soft text-warning-ink border-warning-border' }
+  if (s === 'payment_verifying') return { variant: 'secondary', className: 'bg-info-soft text-info-ink border-info-border' }
+  if (['failed', 'cancelled', 'unpaid'].includes(s)) return { variant: 'destructive', className: 'bg-danger-soft text-danger-ink border-danger-border' }
+  if (['partial', 'partial_paid'].includes(s)) return { variant: 'default', className: 'bg-warning-soft text-warning-ink border-warning-border' }
+  if (s === 'credit') return { variant: 'outline', className: 'bg-accent-violet-soft text-accent-violet-ink border-accent-violet-border' }
+  if (s === 'refunded') return { variant: 'outline', className: 'bg-accent-pink-soft text-accent-pink-ink border-accent-pink-border' }
   return { variant: 'outline', className: '' }
 }
 
@@ -127,14 +142,14 @@ function OrderRowSkeleton() {
   return (
     <TableRow className='hover:bg-transparent'>
       <TableCell className='pl-3'><Skeleton className='h-4 w-4 rounded' /></TableCell>
-      <TableCell className='px-1'><Skeleton className='h-3.5 w-3.5 rounded' /></TableCell>
+      <TableCell className='hidden px-1 sm:table-cell'><Skeleton className='h-3.5 w-3.5 rounded' /></TableCell>
       <TableCell><div className='space-y-1.5'><Skeleton className='h-3.5 w-24 rounded' /><Skeleton className='h-3 w-16 rounded' /></div></TableCell>
-      <TableCell><div className='space-y-1.5'><Skeleton className='h-3.5 w-28 rounded' /><Skeleton className='h-3 w-20 rounded' /></div></TableCell>
+      <TableCell className='hidden sm:table-cell'><div className='space-y-1.5'><Skeleton className='h-3.5 w-28 rounded' /><Skeleton className='h-3 w-20 rounded' /></div></TableCell>
       <TableCell><Skeleton className='h-6 w-24 rounded-full' /></TableCell>
-      <TableCell><Skeleton className='h-5 w-20 rounded-full' /></TableCell>
-      <TableCell><Skeleton className='h-6 w-24 rounded-md' /></TableCell>
+      <TableCell className='hidden lg:table-cell'><Skeleton className='h-5 w-20 rounded-full' /></TableCell>
+      <TableCell className='hidden xl:table-cell'><Skeleton className='h-6 w-24 rounded-md' /></TableCell>
       <TableCell><Skeleton className='h-3.5 w-16 ml-auto rounded' /></TableCell>
-      <TableCell className='pr-4'><Skeleton className='h-3.5 w-6 ml-auto rounded' /></TableCell>
+      <TableCell className='hidden pr-4 md:table-cell'><Skeleton className='h-3.5 w-6 ml-auto rounded' /></TableCell>
       <TableCell className='pr-3'><Skeleton className='h-7 w-7 rounded-md ml-auto' /></TableCell>
     </TableRow>
   )
@@ -463,9 +478,7 @@ function OrdersStatusFilterBar({
       style={
         active
           ? {
-              borderColor: `color-mix(in srgb, ${color} 55%, transparent)`,
-              backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
-              color: color,
+              ...stageBadgeStyle(color),
             }
           : undefined
       }
@@ -486,7 +499,7 @@ function OrdersStatusFilterBar({
             ? 'bg-background/80 shadow-2xs border border-border/40'
             : 'bg-muted/80 text-muted-foreground/90 group-hover:bg-surface-hover group-hover:text-foreground'
         }`}
-        style={active ? { color } : undefined}
+        style={active ? { color: `color-mix(in srgb, ${color} 55%, var(--foreground))` } : undefined}
       >
         {count}
       </span>
@@ -563,9 +576,7 @@ function OrdersStatusFilterBar({
               style={
                 active
                   ? {
-                      borderColor: `color-mix(in srgb, ${color} 55%, transparent)`,
-                      backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
-                      color: color,
+                      ...stageBadgeStyle(color),
                     }
                   : undefined
               }
@@ -604,9 +615,7 @@ function OrdersStatusFilterBar({
           style={
             showTrashed
               ? {
-                  borderColor: 'color-mix(in srgb, var(--danger) 55%, transparent)',
-                  backgroundColor: 'color-mix(in srgb, var(--danger) 12%, transparent)',
-                  color: 'var(--danger)',
+                  ...stageBadgeStyle('var(--danger)'),
                 }
               : undefined
           }
@@ -1091,18 +1100,18 @@ export function Orders() {
                     <TableHead className='w-10 pl-3'>
                       {!showTrashed && <Checkbox checked={(data?.data?.length ?? 0) > 0 && selected.length === (data?.data?.length ?? 0)} onCheckedChange={toggleAll} />}
                     </TableHead>
-                    <TableHead className='w-7 px-1'></TableHead>
+                    <TableHead className='hidden w-7 px-1 sm:table-cell'></TableHead>
                     <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>Order</TableHead>
-                    <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>Customer</TableHead>
+                    <TableHead className='hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:table-cell'>Customer</TableHead>
                     <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>Status</TableHead>
-                    <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>Courier</TableHead>
-                    <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>Assigned To</TableHead>
+                    <TableHead className='hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground lg:table-cell'>Courier</TableHead>
+                    <TableHead className='hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground xl:table-cell'>Assigned To</TableHead>
                     <TableHead className='text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer select-none' onClick={() => { setSort('total'); setOrder(order === 'asc' ? 'desc' : 'asc') }}>
                       <span className='inline-flex items-center gap-1 justify-end'>
                         Total {sort === 'total' ? (order === 'asc' ? '↑' : '↓') : <ArrowUpDown className='h-3 w-3 inline ml-1' />}
                       </span>
                     </TableHead>
-                    <TableHead className='text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground pr-4'>Items</TableHead>
+                    <TableHead className='hidden text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground pr-4 md:table-cell'>Items</TableHead>
                     <TableHead className='w-10 pr-3'></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -1131,7 +1140,7 @@ export function Orders() {
                         <TableCell onClick={e => e.stopPropagation()} className='pl-3'>
                           {!showTrashed && <Checkbox checked={isSelected} onCheckedChange={() => toggleOne(o.id)} />}
                         </TableCell>
-                        <TableCell className='px-1'>
+                        <TableCell className='hidden px-1 sm:table-cell'>
                           <div className={`transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}>
                             <ChevronRightIcon className={`h-3.5 w-3.5 transition-colors ${isExpanded ? 'text-primary' : 'text-muted-foreground/70 group-hover:text-foreground'}`} />
                           </div>
@@ -1147,12 +1156,12 @@ export function Orders() {
                               {o.displayId}
                             </Link>
                             {o.kind === 'RETURN' && (
-                              <span className='inline-flex items-center gap-1 rounded-full border border-pink-500/40 bg-pink-500/10 px-1.5 py-0.5 text-[9px] font-bold text-pink-600 dark:text-pink-400'>
+                              <span className='inline-flex items-center gap-1 rounded-full border border-accent-pink-border bg-accent-pink-soft px-1.5 py-0.5 text-[9px] font-bold text-accent-pink-ink'>
                                 <RotateCcw className='h-2.5 w-2.5' /> RTN
                               </span>
                             )}
                             {o.kind === 'EXCHANGE' && (
-                              <span className='inline-flex items-center gap-1 rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-bold text-violet-600 dark:text-violet-400'>
+                              <span className='inline-flex items-center gap-1 rounded-full border border-accent-violet-border bg-accent-violet-soft px-1.5 py-0.5 text-[9px] font-bold text-accent-violet-ink'>
                                 <ArrowRightLeft className='h-2.5 w-2.5' /> Exchange
                               </span>
                             )}
@@ -1162,7 +1171,7 @@ export function Orders() {
                                 params={{ id: o.id }}
                                 onClick={e => e.stopPropagation()}
                                 title={`${o.activeReturnCount} active return(s) — view linked returns`}
-                                className='inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400 hover:underline'
+                                className='inline-flex items-center gap-1 rounded-full border border-warning-border bg-warning-soft px-1.5 py-0.5 text-[9px] font-bold text-warning-ink hover:underline'
                               >
                                 ↩ Return ×{o.activeReturnCount}
                               </Link>
@@ -1173,7 +1182,7 @@ export function Orders() {
                                 params={{ id: o.id }}
                                 onClick={e => e.stopPropagation()}
                                 title='Has a linked exchange order — view linked exchanges'
-                                className='inline-flex items-center gap-1 rounded-full border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-bold text-violet-600 dark:text-violet-400 hover:underline'
+                                className='inline-flex items-center gap-1 rounded-full border border-accent-violet-border bg-accent-violet-soft px-1.5 py-0.5 text-[9px] font-bold text-accent-violet-ink hover:underline'
                               >
                                 ⇄ Exchange
                               </Link>
@@ -1225,7 +1234,7 @@ export function Orders() {
                             ) : null}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className='hidden sm:table-cell'>
                           <div className='text-xs font-semibold leading-tight text-foreground'>{getCustomerDisplayName(o)}</div>
                           <div className='flex items-center gap-1.5 mt-0.5'>
                             <a
@@ -1242,11 +1251,7 @@ export function Orders() {
                           {showTrashed ? (
                             <span
                               className='inline-flex h-6.5 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium shadow-2xs'
-                              style={{
-                                backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)`,
-                                color: accentColor,
-                                borderColor: `color-mix(in srgb, ${accentColor} 30%, transparent)`,
-                              }}
+                              style={stageBadgeStyle(accentColor)}
                             >
                               <span className='size-1.5 rounded-full shrink-0' style={{ backgroundColor: accentColor }} />
                               {o.status.name}
@@ -1260,12 +1265,8 @@ export function Orders() {
                               }}
                             >
                               <SelectTrigger
-                                className='h-6.5 w-[125px] text-xs font-medium rounded-full border shadow-2xs transition-all hover:opacity-90'
-                                style={{
-                                  backgroundColor: `color-mix(in srgb, ${accentColor} 14%, transparent)`,
-                                  color: accentColor,
-                                  borderColor: `color-mix(in srgb, ${accentColor} 30%, transparent)`,
-                                }}
+                                className='h-6.5 w-[104px] sm:w-[125px] text-xs font-medium rounded-full border shadow-2xs transition-all hover:opacity-90'
+                                style={stageBadgeStyle(accentColor)}
                               >
                                 <SelectValue>
                                   <div className='flex items-center gap-1.5 truncate'>
@@ -1290,7 +1291,7 @@ export function Orders() {
                             </Select>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className='hidden lg:table-cell'>
                           {o.courierService ? (
                             <div className='flex items-center gap-1.5'>
                               <Badge variant='outline' className='text-[11px] font-medium capitalize gap-1 py-0 px-2 rounded-md border-border/70 shadow-2xs'>
@@ -1311,7 +1312,7 @@ export function Orders() {
                             <span className='text-xs text-muted-foreground/50 italic'>Not assigned</span>
                           )}
                         </TableCell>
-                        <TableCell onClick={e => e.stopPropagation()}>
+                        <TableCell onClick={e => e.stopPropagation()} className='hidden xl:table-cell'>
                           <AssigneeCell assignee={o.assignee} />
                         </TableCell>
                         <TableCell className='text-right font-mono font-semibold text-xs text-foreground'>
@@ -1323,13 +1324,13 @@ export function Orders() {
                               <span className="inline-flex flex-col items-end gap-0.5">
                                 <Badge variant={mc.variant} className={`text-[10px] py-0 px-1.5 mt-0.5 ${mc.className}`}>{mode}</Badge>
                                 {hasOpenCodAlert(o) && (
-                                  <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-amber-500/50 text-amber-600 dark:text-amber-500">COD mismatch</Badge>
+                                  <Badge variant="outline" className="text-[10px] py-0 px-1.5 border-warning-border bg-warning-soft text-warning-ink">COD mismatch</Badge>
                                 )}
                               </span>
                             )
                           })()}
                         </TableCell>
-                        <TableCell className='text-right text-xs text-muted-foreground pr-4 font-mono'>{o.items.length}</TableCell>
+                        <TableCell className='hidden text-right text-xs text-muted-foreground pr-4 font-mono md:table-cell'>{o.items.length}</TableCell>
                         <TableCell onClick={e => e.stopPropagation()} className='pr-3'>
                           {showTrashed ? (
                             <Button

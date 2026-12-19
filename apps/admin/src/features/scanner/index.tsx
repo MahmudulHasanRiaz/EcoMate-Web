@@ -989,7 +989,7 @@ export default function ScannerPage() {
     <>
       <Header fixed>
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="chart-card-header-icon bg-info-soft text-info border border-info/25 shrink-0">
+          <span className="chart-card-header-icon bg-info-soft text-info-ink border border-info-border shrink-0">
             <ScanLine className="h-4 w-4" />
           </span>
           <div className="min-w-0">
@@ -1401,7 +1401,7 @@ export default function ScannerPage() {
               <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="chart-card-header-icon bg-accent-violet-soft text-accent-violet border border-accent-violet/25 shrink-0">
+                    <span className="chart-card-header-icon bg-accent-violet-soft text-accent-violet-ink border border-accent-violet-border shrink-0">
                       <Activity className="h-4 w-4" />
                     </span>
                     <CardTitle className="text-sm truncate">Recent scans <span className="text-muted-foreground font-normal">({feed.length})</span></CardTitle>
