@@ -28,6 +28,8 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 // primitives are mocked exactly like the sibling orders-page tests.
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => vi.fn(),
+  // Header → NavUser imports useLocation at module level.
+  useLocation: () => ({ pathname: '/' }),
   Link: ({ children, to, ...rest }: { children?: React.ReactNode; to: string }) => (
     <a href={to} {...rest}>
       {children}
@@ -39,7 +41,17 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/components/ui/sidebar', () => ({
   SidebarTrigger: () => null,
   Separator: () => null,
+  // Header now renders NavUser (account wizard at the top), which imports
+  // these at module level — the mock must provide them or the suite fails
+  // to import at all.
+  SidebarMenu: ({ children }: { children?: React.ReactNode }) => <ul>{children}</ul>,
+  SidebarMenuItem: ({ children }: { children?: React.ReactNode }) => <li>{children}</li>,
+  SidebarMenuButton: ({ children }: { children?: React.ReactNode }) => (
+    <button type='button'>{children}</button>
+  ),
+  useSidebar: () => ({ isMobile: false }),
 }))
+vi.mock('@/components/layout/nav-user', () => ({ NavUser: () => null }))
 vi.mock('@/components/theme-switch', () => ({ ThemeSwitch: () => null }))
 vi.mock('@/components/profile-dropdown', () => ({ ProfileDropdown: () => null }))
 
