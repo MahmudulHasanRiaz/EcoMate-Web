@@ -438,12 +438,17 @@ describe('lockedWhenUnlicensed (Q-L7)', () => {
 describe('Sales Channels scope', () => {
   it('external exclusion keeps internal hub + showrooms, locks sync only', () => {
     const items = sidebarData.navGroups.flatMap((g) => g.items)
-    const result = filterNavItems(items, ['storefront', 'pos_system'], [])
+    // Sync Center is permission-gated (view/manage/sync_stores) as well as
+    // licence-gated; grant the permission so the licence lock is what shows.
+    const result = filterNavItems(items, ['storefront', 'pos_system'], ['view_stores'])
     const channels = result.find((i) => i.title === 'Sales Channels')
     expect(channels).toBeDefined()
     const children = 'items' in (channels ?? {}) ? channels?.items ?? [] : []
     expect(children.map((c) => c.title)).toContain('Overview')
     expect(children.map((c) => c.title)).toContain('Showrooms')
-    expect(children.find((c) => c.title === 'Sync Center')?.locked).toBe(true)
+    const sync = children.find((c) => c.title === 'Sync Center')
+    expect(sync?.locked).toBe(true)
+    expect(sync?.url).toBe('/license-denied')
+    expect(sync?.search).toEqual({ feature: 'admin_stores' })
   })
 })

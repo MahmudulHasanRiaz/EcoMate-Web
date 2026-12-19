@@ -76,10 +76,17 @@ describe('palette page gating follows the sidebar rules', () => {
   it('hides permission-gated pages without the permission', () => {
     const pages = palettePages(ALL_FEATURES, [])
     const urls = pages.map((p) => p.url)
-    // Sales Channels needs view/manage/sync_stores, Activity Logs view_users.
-    expect(urls).not.toContain('/op/sales-channels')
+    // Sales Channels hub (internal storefront/POS/showrooms) is core and
+    // stays visible; only Sync Center needs view/manage/sync_stores.
+    // Activity Logs needs view_users.
+    expect(urls).toContain('/op/sales-channels')
+    expect(urls).not.toContain('/op/sales-channels/sync-center')
     expect(urls).not.toContain('/mon/activity-logs')
-    expect(filterPalettePages(pages, 'Sales Channels')).toEqual([])
+    expect(
+      filterPalettePages(pages, 'Sales Channels').some(
+        (p) => p.url === '/op/sales-channels',
+      ),
+    ).toBe(true)
     expect(filterPalettePages(pages, 'activity logs')).toEqual([])
   })
 
@@ -91,10 +98,15 @@ describe('palette page gating follows the sidebar rules', () => {
     expect(inbox[0].locked).toBe(true)
     expect(inbox[0].search).toEqual({ feature: 'admin_unified_inbox' })
 
+    // External exclusion locks Sync Center only: the internal hub and
+    // showrooms stay reachable, Sync Center is the locked upgrade entry.
     const channels = filterPalettePages(pages, 'Sales Channels')
-    expect(channels).toHaveLength(1)
-    expect(channels[0].url).toBe('/license-denied')
-    expect(channels[0].search).toEqual({ feature: 'admin_stores' })
+    expect(channels.some((p) => p.url === '/op/sales-channels' && !p.locked)).toBe(true)
+    const locked = channels.filter((p) => p.locked)
+    expect(locked).toHaveLength(1)
+    expect(locked[0].title).toBe('Sync Center')
+    expect(locked[0].url).toBe('/license-denied')
+    expect(locked[0].search).toEqual({ feature: 'admin_stores' })
   })
 
   it('hides unlicensed pages that do not opt into locked entries', () => {
