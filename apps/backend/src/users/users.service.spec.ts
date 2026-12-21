@@ -20,10 +20,12 @@ jest.mock('../better-auth/prisma', () => ({
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      findUnique: jest.fn(),
+      findFirst: jest.fn(),
     },
     betterAuthAccount: {
       create: jest.fn(),
-      updateMany: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       delete: jest.fn(),
     },
     betterAuthSession: {
@@ -410,6 +412,30 @@ describe('UsersService', () => {
       await service.update(adminActor, 'user-id-1', { password: 'newpassword123' });
 
       expect(bcrypt.hash).toHaveBeenCalledWith('newpassword123', 12);
+    });
+
+    it('admin reset creates BA credential row when none exists and clears lockout', async () => {
+      (prisma.userProfile.findUnique as jest.Mock)
+        .mockResolvedValueOnce({ ...mockUserResponse, betterAuthUserId: 'ba-1' })
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null);
+      (prisma.userProfile.update as jest.Mock).mockResolvedValue(mockUserResponse);
+      (baPrisma.betterAuthUser.findUnique as jest.Mock).mockResolvedValue({ id: 'ba-1' });
+      (baPrisma.betterAuthAccount.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+      (baPrisma.betterAuthAccount.create as jest.Mock).mockResolvedValue({});
+
+      await service.update(adminActor, 'user-id-1', { password: 'P@ss w0rd!#%&*' });
+
+      expect(baPrisma.betterAuthAccount.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ userId: 'ba-1', providerId: 'credential' }),
+        }),
+      );
+      expect(prisma.userProfile.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { failedLoginAttempts: 0, lockoutUntil: null },
+        }),
+      );
     });
 
     it('should omit status, role, password from the data if not provided', async () => {

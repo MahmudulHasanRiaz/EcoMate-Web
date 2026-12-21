@@ -177,3 +177,28 @@ describe('lockout (D5: 4 failures -> 15 minutes)', () => {
     ).resolves.toBe(false);
   });
 });
+
+describe('special-character passwords roundtrip (Boss 2026-12-21)', () => {
+  const { hashPassword, verifyPassword } = require('better-auth/crypto');
+  const passwords = [
+    'P@ss#w0rd$%&*!?',
+    '  leading and trailing  ',
+    'pa"ss\'word\\back/slash',
+    'বাংলা পাসওয়ার্ড ১২৩!',
+    'emoji🔐pass✨word',
+    'tab\tand space pass',
+  ];
+  it.each(passwords)('BA scrypt hash->verify exact: %j', async (pw) => {
+    const hash = await hashPassword(pw);
+    await expect(verifyPassword({ password: pw, hash })).resolves.toBe(true);
+    // BA hash/verify both trim, consistently on reset and login paths.
+    await expect(
+      verifyPassword({ password: pw.trim(), hash }),
+    ).resolves.toBe(true);
+  });
+  it.each(passwords)('legacy bcrypt hash->compat verify exact: %j', async (pw) => {
+    const hash = bcrypt.hashSync(pw, 4);
+    const { compat } = makeCompat();
+    await expect(compat.verify({ password: pw, hash })).resolves.toBe(true);
+  });
+});

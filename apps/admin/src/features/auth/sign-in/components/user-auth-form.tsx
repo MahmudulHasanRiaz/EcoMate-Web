@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/auth-store'
 import { apiClient } from '@/lib/api-client'
 import { authClient } from '@/lib/better-auth-client'
+import { baErrorMessage } from '@/lib/auth-error'
 import {
   fetchLoginMethods,
   availableSignInMethods,
@@ -137,11 +138,6 @@ export function UserAuthForm({ className, redirectTo, ...props }: UserAuthFormPr
     return true
   }
 
-  function baErrorMessage(error: unknown, fallback: string): string {
-    const e = error as { message?: string; status?: number } | null
-    if (e?.status === 429) return 'Too many attempts. Please wait and try again.'
-    return e?.message || fallback
-  }
 
   async function onPasswordSubmit(data: z.infer<typeof formSchema>) {
     setIsLoading(true)

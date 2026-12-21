@@ -75,20 +75,29 @@ function makeFakePrisma() {
       }),
       updateMany: jest.fn(async ({ where, data }: any) => {
         const profile = profiles.find((p) => p.id === where.id);
-        if (!profile || profile.betterAuthUserId !== null) return { count: 0 };
+        if (!profile || profile.betterAuthUserId !== where.betterAuthUserId)
+          return { count: 0 };
         Object.assign(profile, data);
         return { count: 1 };
       }),
     },
     betterAuthUser: {
-      findUnique: jest.fn(
-        async ({ where }: any) =>
-          baUsers.find((u) => u.email === where.email) ?? null,
+      findUnique: jest.fn(async ({ where }: any) =>
+        where.id
+          ? (baUsers.find((u) => u.id === where.id) ?? null)
+          : (baUsers.find((u) => u.email === where.email) ?? null),
       ),
-      findFirst: jest.fn(
-        async ({ where }: any) =>
-          baUsers.find((u) => u.phoneNumber === where.phoneNumber) ?? null,
-      ),
+      findFirst: jest.fn(async ({ where }: any) => {
+        if (where.email)
+          return (
+            baUsers.find(
+              (u) =>
+                u.email.toLowerCase() ===
+                String(where.email.equals).toLowerCase(),
+            ) ?? null
+          );
+        return baUsers.find((u) => u.phoneNumber === where.phoneNumber) ?? null;
+      }),
       create: jest.fn(async ({ data }: any) => {
         baUsers.push({ ...data });
         return { id: data.id };
@@ -197,4 +206,29 @@ describe('credential backfill', () => {
     expect(baUsers.length).toBe(userCount);
   });
 
+  it('repairs a stale betterAuthUserId (BA row missing) instead of FK-failing forever', async () => {
+    const { prisma, profiles, baUsers, accounts } = makeFakePrisma();
+    profiles.push({
+      id: 'p9',
+      firstName: 'Stale',
+      lastName: 'Link',
+      email: 'Stale@Example.com',
+      phoneNumber: '+8801799999999',
+      password: BCRYPT,
+      emailVerified: true,
+      role: 'admin',
+      betterAuthUserId: 'ba-missing',
+    });
+    const counts = await runCredentialBackfill(prisma, { logger });
+    expect(counts.errored).toBe(0);
+    const repaired = profiles.find((p) => p.id === 'p9');
+    expect(repaired.betterAuthUserId).not.toBe('ba-missing');
+    const baUser = baUsers.find((u) => u.id === repaired.betterAuthUserId);
+    expect(baUser.email).toBe('stale@example.com');
+    expect(
+      accounts.some(
+        (a) => a.userId === baUser.id && a.providerId === 'credential',
+      ),
+    ).toBe(true);
+  });
 });

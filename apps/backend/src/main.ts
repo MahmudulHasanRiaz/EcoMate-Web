@@ -379,6 +379,7 @@ async function bootstrap() {
     // traffic from other IPs. Email-keyed limiting is intentionally NOT
     // done here — it would require consuming the request body before
     // the hijacked handler reads it.
+    let baAttemptKey: string | null = null;
     if (
       request.method === 'POST' &&
       (request.url.startsWith('/api/better-auth/sign-in/email') ||
@@ -395,6 +396,7 @@ async function bootstrap() {
       // of the app's IP handling; the edge must overwrite XFF.)
       const ip = request.ip || 'unknown';
       const key = `${ip}:${request.url.split('?')[0]}`;
+      baAttemptKey = key;
       const now = Date.now();
       const attempts = (baAttemptLog.get(key) || []).filter(
         (t) => now - t < 60_000,
@@ -404,14 +406,18 @@ async function bootstrap() {
       const lockedUntil = baLockouts.get(key);
       if (lockedUntil && now < lockedUntil) {
         reply.code(429).send({
-          message: 'Too many sign-in attempts. Try again later.',
+          message: `Too many sign-in attempts from this network. Try again in about ${Math.max(1, Math.ceil((lockedUntil - now) / 60000))} minute(s).`,
+          code: 'TOO_MANY_ATTEMPTS',
+          retryAfterSeconds: Math.ceil((lockedUntil - now) / 1000),
         });
         return;
       }
       if (attempts.length > 10) {
         baLockouts.set(key, now + 15 * 60_000);
         reply.code(429).send({
-          message: 'Too many sign-in attempts. Try again later.',
+          message: 'Too many sign-in attempts from this network. Try again in about 15 minutes.',
+          code: 'TOO_MANY_ATTEMPTS',
+          retryAfterSeconds: 15 * 60,
         });
         return;
       }
@@ -508,6 +514,14 @@ async function bootstrap() {
                 message:
                   'Account is temporarily locked due to too many failed login attempts. Please try again later.',
                 code: 'ACCOUNT_LOCKED',
+                retryAfterSeconds: profile?.lockoutUntil
+                  ? Math.max(
+                      1,
+                      Math.ceil(
+                        (profile.lockoutUntil.getTime() - Date.now()) / 1000,
+                      ),
+                    )
+                  : undefined,
               }),
             );
             return;
@@ -544,6 +558,17 @@ async function bootstrap() {
 
       // D2 admin customer gate: admin-surface sign-ins that minted a
       // session for a customer are revoked and replaced with 403.
+      // Successful sign-in does not consume the per-IP brute-force
+      // budget: on a shared office IP, counting successes locked out
+      // every staff member after 10 logins/minute (avelto 2026-12-21).
+      if (baAttemptKey && response.status === 200) {
+        const log = baAttemptLog.get(baAttemptKey);
+        if (log?.length) {
+          log.pop();
+          baAttemptLog.set(baAttemptKey, log);
+        }
+      }
+
       const adminGate = await checkAdminSurfaceGate(defaultAdminGateDeps(), {
         surface: request.headers[ADMIN_SURFACE_HEADER] as string | undefined,
         pathname: url.pathname,

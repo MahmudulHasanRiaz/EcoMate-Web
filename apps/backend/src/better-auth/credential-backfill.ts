@@ -175,9 +175,30 @@ async function backfillProfile(
 ): Promise<void> {
   let baUserId: string | null = profile.betterAuthUserId ?? null;
 
+  // Stale link repair (avelto 2026-12-21): profile points at a BA user
+  // row that no longer exists. Previously backfill trusted the link,
+  // then credential create died on account_userId_fkey (P2003) every
+  // boot forever and those users could never sign in. Verify the row
+  // exists; if not, drop the link and fall through to link/create.
+  if (baUserId) {
+    const linked = await prisma.betterAuthUser.findUnique({
+      where: { id: baUserId },
+      select: { id: true },
+    });
+    if (!linked) {
+      await prisma.userProfile.updateMany({
+        where: { id: profile.id, betterAuthUserId: baUserId },
+        data: { betterAuthUserId: null },
+      });
+      baUserId = null;
+    }
+  }
+
   if (!baUserId) {
-    const existing = await prisma.betterAuthUser.findUnique({
-      where: { email: profile.email },
+    // BA sign-in lowercases the email; a mixed-case BA row is never
+    // found. Link case-insensitively, create lowercase.
+    const existing = await prisma.betterAuthUser.findFirst({
+      where: { email: { equals: profile.email, mode: 'insensitive' } },
       select: { id: true },
     });
     if (existing) {
@@ -205,7 +226,7 @@ async function backfillProfile(
         data: {
           id: randomUUID(),
           name: `${profile.firstName} ${profile.lastName}`.trim(),
-          email: profile.email,
+          email: String(profile.email).trim().toLowerCase(),
           emailVerified: profile.emailVerified,
           role: profile.role,
           phoneNumber,

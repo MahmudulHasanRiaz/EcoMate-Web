@@ -388,32 +388,100 @@ export class UsersService {
       return result;
     });
 
-    // Sync to BA
-    if (existingUser.betterAuthUserId) {
+    // Sync to BA. A password reset MUST land on a BA credential row:
+    // previously updateMany silently updated 0 rows when the credential
+    // row (or the whole BA user / link) was missing, the admin saw
+    // success, and the user still got "invalid password" (avelto
+    // 2026-12-21). Ensure BA user + credential row exist, clear the
+    // failed-login lockout, and fail loudly if the reset cannot land.
+    if (dto.password || existingUser.betterAuthUserId) {
       try {
-        const baUserData: any = {};
-        if (dto.firstName !== undefined || dto.lastName !== undefined) {
-          baUserData.name = `${updated.firstName} ${updated.lastName}`;
-        }
-        if (dto.email !== undefined) baUserData.email = dto.email;
-        if (dto.role !== undefined) baUserData.role = dto.role;
-        if (Object.keys(baUserData).length > 0) {
-          await baPrisma.betterAuthUser.update({
-            where: { id: existingUser.betterAuthUserId },
-            data: baUserData,
+        let baUserId: string | null = existingUser.betterAuthUserId ?? null;
+        if (baUserId) {
+          const linked = await baPrisma.betterAuthUser.findUnique({
+            where: { id: baUserId },
+            select: { id: true },
           });
+          if (!linked) baUserId = null; // stale link, repair below
         }
-        if (dto.password) {
-          const baHashedPassword = await hashPassword(dto.password);
-          await baPrisma.betterAuthAccount.updateMany({
+        if (!baUserId && dto.password) {
+          const byEmail = await baPrisma.betterAuthUser.findFirst({
             where: {
-              userId: existingUser.betterAuthUserId,
-              providerId: { in: ['credential', 'email'] },
+              email: {
+                equals: updated.email,
+                mode: 'insensitive' as const,
+              },
             },
-            data: { password: baHashedPassword },
+            select: { id: true },
           });
+          if (byEmail) {
+            baUserId = byEmail.id;
+          } else {
+            const created = await baPrisma.betterAuthUser.create({
+              data: {
+                id: randomUUID(),
+                name: `${updated.firstName} ${updated.lastName}`,
+                email: String(updated.email).trim().toLowerCase(),
+                emailVerified: false,
+                role: updated.role,
+              },
+            });
+            baUserId = created.id;
+          }
+          await this.prisma.userProfile.update({
+            where: { id },
+            data: { betterAuthUserId: baUserId },
+          });
+        }
+        if (baUserId) {
+          const baUserData: any = {};
+          if (dto.firstName !== undefined || dto.lastName !== undefined) {
+            baUserData.name = `${updated.firstName} ${updated.lastName}`;
+          }
+          if (dto.email !== undefined)
+            baUserData.email = dto.email.trim().toLowerCase();
+          if (dto.role !== undefined) baUserData.role = dto.role;
+          if (Object.keys(baUserData).length > 0) {
+            await baPrisma.betterAuthUser.update({
+              where: { id: baUserId },
+              data: baUserData,
+            });
+          }
+          if (dto.password) {
+            const baHashedPassword = await hashPassword(dto.password);
+            const res = await baPrisma.betterAuthAccount.updateMany({
+              where: {
+                userId: baUserId,
+                providerId: { in: ['credential', 'email'] },
+              },
+              data: { password: baHashedPassword },
+            });
+            if (res.count === 0) {
+              await baPrisma.betterAuthAccount.create({
+                data: {
+                  id: randomUUID(),
+                  userId: baUserId,
+                  accountId: baUserId,
+                  providerId: 'credential',
+                  password: baHashedPassword,
+                },
+              });
+            }
+            // Admin reset also unlocks: a user locked by failed
+            // attempts must be able to sign in with the new password
+            // immediately, not after the lockout window.
+            await this.prisma.userProfile.update({
+              where: { id },
+              data: { failedLoginAttempts: 0, lockoutUntil: null },
+            });
+          }
         }
       } catch (err) {
+        if (dto.password) {
+          throw new BadRequestException(
+            'Password could not be synced to the sign-in system. Please retry; if it persists, contact support.',
+          );
+        }
         console.warn(`Failed to sync BA user for ${id}`, err);
       }
     }
