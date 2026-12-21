@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ordersApi, mediaUrl, type OrderResponse } from './api'
+import { AssignToSubmenu, assignSingleOrder } from './assign-to-submenu'
 import { returnsApi } from '@/features/returns/api'
 import { usersApi } from '@/features/users/api'
 import { SafeImage } from '@/components/safe-image'
@@ -147,7 +148,7 @@ function OrderRowSkeleton() {
       <TableCell className='hidden sm:table-cell'><div className='space-y-1.5'><Skeleton className='h-3.5 w-28 rounded' /><Skeleton className='h-3 w-20 rounded' /></div></TableCell>
       <TableCell><Skeleton className='h-6 w-24 rounded-full' /></TableCell>
       <TableCell className='hidden lg:table-cell'><Skeleton className='h-5 w-20 rounded-full' /></TableCell>
-      <TableCell className='hidden xl:table-cell'><Skeleton className='h-6 w-24 rounded-md' /></TableCell>
+      <TableCell><Skeleton className='h-6 w-24 rounded-md' /></TableCell>
       <TableCell><Skeleton className='h-3.5 w-16 ml-auto rounded' /></TableCell>
       <TableCell className='hidden pr-4 md:table-cell'><Skeleton className='h-3.5 w-6 ml-auto rounded' /></TableCell>
       <TableCell className='pr-3'><Skeleton className='h-7 w-7 rounded-md ml-auto' /></TableCell>
@@ -787,6 +788,19 @@ export function Orders() {
     onError: (e: any) => toast.error(e?.response?.data?.message || 'Assignment failed'),
   })
 
+  // Row-menu single assign: same bulk endpoint with [orderId], but a
+  // separate mutation so it never clears the bulk selection.
+  const singleAssignMut = useMutation({
+    mutationFn: (d: { orderId: string; assignedToId: string | null }) => assignSingleOrder(d.orderId, d.assignedToId),
+    onSuccess: (res, d) => {
+      const r = (res as any)?.data as { updated?: number } | undefined
+      if ((r?.updated ?? 0) > 0) toast.success(d.assignedToId ? 'Order assigned' : 'Order unassigned')
+      else toast.error('Order could not be assigned')
+      queryClient.invalidateQueries({ queryKey: ['orders'] })
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Assignment failed'),
+  })
+
   const { data: courierCreds } = useQuery({ queryKey: ['courier-creds'], queryFn: () => apiClient.get('/couriers/credentials').then(r => r.data as any[]) })
   const activeCouriers = ((Array.isArray(courierCreds) ? courierCreds : []) as any[]).filter(
     (c: any) => useLicenseStore.getState().hasFeature(`courier_${c.courier}`)
@@ -1105,7 +1119,10 @@ export function Orders() {
                     <TableHead className='hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground sm:table-cell'>Customer</TableHead>
                     <TableHead className='text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>Status</TableHead>
                     <TableHead className='hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground lg:table-cell'>Courier</TableHead>
-                    <TableHead className='hidden text-[11px] font-semibold uppercase tracking-wider text-muted-foreground xl:table-cell'>Assigned To</TableHead>
+                    {/* Assigned To is always visible (table scrolls horizontally on
+                        narrow screens) — hiding it below xl in the Dec 18-19 responsive
+                        pass made assignees invisible on most laptop widths. */}
+                    <TableHead className='whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>Assigned To</TableHead>
                     <TableHead className='text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground cursor-pointer select-none' onClick={() => { setSort('total'); setOrder(order === 'asc' ? 'desc' : 'asc') }}>
                       <span className='inline-flex items-center gap-1 justify-end'>
                         Total {sort === 'total' ? (order === 'asc' ? '↑' : '↓') : <ArrowUpDown className='h-3 w-3 inline ml-1' />}
@@ -1312,7 +1329,7 @@ export function Orders() {
                             <span className='text-xs text-muted-foreground/50 italic'>Not assigned</span>
                           )}
                         </TableCell>
-                        <TableCell onClick={e => e.stopPropagation()} className='hidden xl:table-cell'>
+                        <TableCell onClick={e => e.stopPropagation()} className='whitespace-nowrap'>
                           <AssigneeCell assignee={o.assignee} />
                         </TableCell>
                         <TableCell className='text-right font-mono font-semibold text-xs text-foreground'>
@@ -1354,6 +1371,13 @@ export function Orders() {
                               <DropdownMenuItem onClick={() => copyToClipboard(o.displayId, 'Order ID')} className='text-xs cursor-pointer'><ClipboardCopy className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Copy Order ID</DropdownMenuItem>
                               <DropdownMenuItem onClick={() => copyToClipboard(getCustomerPhone(o) || '', 'Phone')} className='text-xs cursor-pointer'><Phone className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Copy Phone</DropdownMenuItem>
                               {formatAddressFull(addr) && <DropdownMenuItem onClick={() => copyToClipboard(formatAddressFull(addr), 'Address')} className='text-xs cursor-pointer'><MapPin className='h-3.5 w-3.5 mr-2 text-muted-foreground' />Copy Address</DropdownMenuItem>}
+                              <DropdownMenuSeparator />
+                              <AssignToSubmenu
+                                staff={staff}
+                                currentAssigneeId={o.assignee?.id ?? null}
+                                disabled={singleAssignMut.isPending}
+                                onAssign={(assignedToId) => singleAssignMut.mutate({ orderId: o.id, assignedToId })}
+                              />
                               <DropdownMenuSeparator />
                               <DropdownMenuItem className='text-destructive focus:text-destructive text-xs cursor-pointer' onClick={() => setBlockPhones({ phones: [getCustomerPhone(o) || ''], contextLabel: o.displayId })}><Ban className='h-3.5 w-3.5 mr-2' />Block Phone</DropdownMenuItem>
                               <DropdownMenuSeparator />
