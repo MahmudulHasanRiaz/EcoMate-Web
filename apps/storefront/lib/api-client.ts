@@ -16,19 +16,12 @@ const apiClient = axios.create({
 });
 
 /**
- * Phase 3: Better Auth session cookie is the credential. A legacy
- * localStorage token is still sent while one exists (dual-acceptance
- * window — existing customers are never force-logged-out on deploy),
- * but nothing new is ever written to localStorage. Guest checkout is
- * untouched: public endpoints simply go out without credentials.
+ * Better Auth only: the httpOnly session cookie (withCredentials)
+ * authenticates every request — no legacy token is sent or stored.
+ * Guest checkout is untouched: public endpoints simply go out without
+ * credentials.
  */
 apiClient.interceptors.request.use((config) => {
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("token");
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
   if (config.data instanceof FormData) {
     if (config.headers) {
       delete config.headers["Content-Type"];
@@ -43,8 +36,8 @@ let recoveryPromise: Promise<boolean> | null = null;
 async function recoverSession(): Promise<boolean> {
   if (!recoveryPromise) {
     recoveryPromise = (async () => {
-      // 1. BA session still valid? (cookie cache lapse / restart).
-      // Bounded: a hung get-session must not stall the legacy fallback.
+      // BA session still valid? (cookie cache lapse / restart).
+      // Bounded: a hung get-session must not stall the request.
       try {
         const { data } = await Promise.race([
           authClient.getSession(),
@@ -54,23 +47,6 @@ async function recoverSession(): Promise<boolean> {
         ]);
         if (data?.session) return true;
       } catch { /* fall through */ }
-      // 2. Dual-acceptance: legacy refresh cookie, only for token holders.
-      if (typeof window !== "undefined" && localStorage.getItem("token")) {
-        try {
-          const { data } = await axios.post(
-            `${apiClient.defaults.baseURL}/auth/refresh`,
-            {},
-            { withCredentials: true },
-          );
-          if (data.accessToken) {
-            localStorage.setItem("token", data.accessToken);
-            window.dispatchEvent(
-              new CustomEvent("auth:token-refreshed", { detail: data.user }),
-            );
-            return true;
-          }
-        } catch { /* fall through */ }
-      }
       return false;
     })().finally(() => {
       recoveryPromise = null;
@@ -85,22 +61,16 @@ apiClient.interceptors.response.use(
     const req = error.config;
     const url: string = req?.url ?? "";
     const isAuthPath =
-      url.includes("/auth/refresh") ||
-      url.includes("/auth/login") ||
       url.includes("/auth/login-methods") ||
       url.includes("/auth/providers");
     if (error.response?.status === 401 && req && !req._retry && !isAuthPath) {
       req._retry = true;
       if (await recoverSession()) {
-        const token =
-          typeof window !== "undefined" ? localStorage.getItem("token") : null;
-        req.headers = {
-          ...req.headers,
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        };
+        // Replay once; the BA session cookie rides along automatically.
         return apiClient(req);
       }
       if (typeof window !== "undefined") {
+        // Purge any pre-cutover legacy token still lying around.
         localStorage.removeItem("token");
         window.dispatchEvent(new Event("auth:logout"));
       }

@@ -13,21 +13,26 @@ const api = axios.create({
 });
 
 /**
- * Phase 3 session recovery. Primary: Better Auth session cookie
- * (sliding refresh) — revalidate with getSession() and replay once.
- * Dual-acceptance fallback: a pre-cutover legacy refresh cookie may
- * still mint a legacy token; only attempted while a legacy token
- * exists. Both fail -> clear legacy token and bounce to /pos/
- * (unchanged UX). `x-pos-session-id` handling is untouched.
+ * Session recovery — Better Auth only (legacy auth removed), mirroring
+ * the admin api-client:
+ *  1. BA session cookie is sliding; a 401 usually means the cookie
+ *     cache lapsed or the backend restarted. getSession() revalidates;
+ *     if a session exists the original request replays once.
+ *  2. A resolved get-session with no session is definitive — fail
+ *     immediately instead of burning the backoff before /pos/.
+ *  3. Transient failures only (errors/timeouts — deploy window) retry
+ *     with backoff, deduped across concurrent 401s.
+ * `x-pos-session-id` handling is untouched.
  */
 let recoveryPromise: Promise<boolean> | null = null;
 const RECOVERY_RETRY_DELAYS = [0, 2000, 4000, 8000, 16000];
 
-// A hung get-session must never stall recovery (see admin api-client):
-// bound it so the legacy-refresh fallback still runs.
+// A hung get-session must never stall recovery (see admin api-client).
 const BA_SESSION_TIMEOUT_MS = 4000;
 
-async function tryBetterAuthSession(): Promise<boolean> {
+type BetterAuthSessionResult = 'ok' | 'definitive' | 'transient';
+
+async function tryBetterAuthSession(): Promise<BetterAuthSessionResult> {
   try {
     const { data } = await Promise.race([
       authClient.getSession(),
@@ -35,27 +40,10 @@ async function tryBetterAuthSession(): Promise<boolean> {
         setTimeout(() => reject(new Error('get-session timeout')), BA_SESSION_TIMEOUT_MS),
       ),
     ]);
-    return !!data?.session;
+    // Resolved with no session = server answered, nothing to recover.
+    return data?.session ? 'ok' : 'definitive';
   } catch {
-    return false;
-  }
-}
-
-async function tryLegacyRefresh(): Promise<boolean> {
-  if (!localStorage.getItem('pos_access_token')) return false;
-  try {
-    const res = await axios.post<{ accessToken: string }>(
-      `${api.defaults.baseURL}/auth/refresh`,
-      {},
-      { withCredentials: true },
-    );
-    if (res.data?.accessToken) {
-      localStorage.setItem('pos_access_token', res.data.accessToken);
-      return true;
-    }
-    return false;
-  } catch {
-    return false;
+    return 'transient';
   }
 }
 
@@ -64,8 +52,9 @@ function recoverSession(): Promise<boolean> {
     recoveryPromise = (async () => {
       for (const delay of RECOVERY_RETRY_DELAYS) {
         if (delay > 0) await new Promise((r) => setTimeout(r, delay));
-        if (await tryBetterAuthSession()) return true;
-        if (await tryLegacyRefresh()) return true;
+        const ba = await tryBetterAuthSession();
+        if (ba === 'ok') return true;
+        if (ba === 'definitive') return false;
       }
       return false;
     })().finally(() => {
@@ -76,12 +65,8 @@ function recoverSession(): Promise<boolean> {
 }
 
 api.interceptors.request.use((config) => {
-  // Dual-acceptance only: pre-cutover legacy JWT while one exists.
-  // BA sessions authenticate via the httpOnly cookie.
-  const token = localStorage.getItem('pos_access_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  // Better Auth only: the httpOnly session cookie (withCredentials)
+  // authenticates every request — no Authorization header is sent.
   const sessionId = useSessionStore.getState().sessionId;
   if (sessionId) {
     config.headers['x-pos-session-id'] = sessionId;
@@ -95,7 +80,6 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     if (!shouldRecoverOn401(error.response?.status, originalRequest?.url, !!originalRequest?._retry)) {
       if ((error.response?.status === 401 || error.response?.status === 403) && originalRequest?._retry) {
-        localStorage.removeItem('pos_access_token');
         window.location.href = '/pos/';
       }
       return Promise.reject(error);
@@ -103,23 +87,16 @@ api.interceptors.response.use(
     originalRequest._retry = true;
 
     if (await recoverSession()) {
-      const token = localStorage.getItem('pos_access_token');
-      if (token) originalRequest.headers.Authorization = `Bearer ${token}`;
+      // Replay once; the BA session cookie rides along automatically.
       return api(originalRequest);
     }
 
-    localStorage.removeItem('pos_access_token');
     window.location.href = '/pos/';
     return Promise.reject(error);
   },
 );
 
 export default api;
-
-/** @deprecated Phase 3: sign-in goes through Better Auth (pages/login.tsx).
- *  Kept only so any stray import keeps compiling during the window. */
-export const loginApi = (email: string, password: string) =>
-  api.post('/auth/login', { email, password });
 
 export const getMe = () => api.get('/auth/me');
 

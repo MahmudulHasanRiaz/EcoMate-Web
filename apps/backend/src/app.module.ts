@@ -3,7 +3,6 @@ import { ConfigModule } from '@nestjs/config';
 import { ObservabilityModule } from './observability/observability.module';
 import { APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
 import { FeatureGuard } from '@ecomate/feature-flags';
 import { NoStoreMiddleware } from './common/middleware/no-store.middleware';
 import { LicenseGuard } from './license/license.guard';
@@ -126,7 +125,6 @@ import { MigrationModule } from './migration/migration.module';
     RateLimitModule,
     SecurityDashboardModule,
     PrismaModule,
-    JwtModule.register({}),
     AuthModule,
     UsersModule,
     TasksModule,

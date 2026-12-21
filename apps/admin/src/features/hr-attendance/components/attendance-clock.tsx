@@ -119,13 +119,14 @@ function useHeaderSlot(): HTMLElement | null {
 }
 
 function ClockBody() {
-  const accessToken = useAuthStore((s) => s.auth.accessToken)
+  const sessionState = useAuthStore((s) => s.auth.sessionState)
+  const user = useAuthStore((s) => s.auth.user)
 
   // Gate on the employee link alone, NOT on `permissions`: a staff member with
   // no access preset legitimately has an empty permission list, yet is exactly
   // who this widget exists for. The /hr/my endpoints are role-guarded
   // server-side, and a 404 from the profile probe means "not an employee".
-  const signedIn = !!accessToken
+  const signedIn = sessionState === 'authenticated' && !!user
   const profile = useMyHrProfileQuery(signedIn)
   const isEmployee = profile.data !== null && profile.isSuccess
 

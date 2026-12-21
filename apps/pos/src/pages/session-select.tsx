@@ -3,6 +3,7 @@ import { getShowrooms } from '../api/client'
 import { useSessionStore } from '../stores/session-store'
 import { MapPin, Phone, Building2, Search, LogOut, ArrowRight } from 'lucide-react'
 import { EcoMateLoader } from '../components/ecomate-loader'
+import { authClient } from '../lib/better-auth-client'
 
 interface Props { onSelected: () => void }
 
@@ -33,8 +34,10 @@ export function SessionSelectPage({ onSelected }: Props) {
     onSelected()
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem('pos_access_token')
+  const handleLogout = async () => {
+    // Better Auth only: revoke the BA session, else the reload would
+    // land straight back here signed in.
+    await authClient.signOut().catch(() => {})
     localStorage.removeItem('pos_session_id')
     window.location.href = '/pos/'
   }

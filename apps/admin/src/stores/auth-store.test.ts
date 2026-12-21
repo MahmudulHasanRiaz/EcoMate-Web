@@ -12,7 +12,7 @@ const sampleUser = {
   role: 'admin',
 }
 
-/** POST /auth/login omits `permissions`; the store normalises it to []. */
+/** The sign-in response omits `permissions`; the store normalises it to []. */
 const normalisedUser = { ...sampleUser, permissions: [] as string[] }
 
 describe('useAuthStore', () => {
@@ -22,34 +22,15 @@ describe('useAuthStore', () => {
     vi.resetModules()
   })
 
-  it('starts with an empty access token when nothing is persisted', async () => {
+  it('starts unknown with no user and no legacy token state', async () => {
     const useAuthStore = await importAuthStore()
 
-    expect(useAuthStore.getState().auth.accessToken).toBe('')
     expect(useAuthStore.getState().auth.user).toBeNull()
-  })
-
-  it('persists access token so a new store instance reads it back', async () => {
-    const useAuthStore = await importAuthStore()
-    useAuthStore.getState().auth.setAccessToken('session-token')
-
-    vi.resetModules()
-    const useAuthStoreAfterReload = await importAuthStore()
-
-    expect(useAuthStoreAfterReload.getState().auth.accessToken).toBe(
-      'session-token'
-    )
-  })
-
-  it('clears persisted access token when resetAccessToken is used', async () => {
-    const useAuthStore = await importAuthStore()
-    useAuthStore.getState().auth.setAccessToken('to-clear')
-    useAuthStore.getState().auth.resetAccessToken()
-
-    vi.resetModules()
-    const useAuthStoreAfterReload = await importAuthStore()
-
-    expect(useAuthStoreAfterReload.getState().auth.accessToken).toBe('')
+    expect(useAuthStore.getState().auth.sessionState).toBe('unknown')
+    // Better Auth only: no access-token field or setters exist.
+    expect(useAuthStore.getState().auth).not.toHaveProperty('accessToken')
+    expect(useAuthStore.getState().auth).not.toHaveProperty('setAccessToken')
+    expect(useAuthStore.getState().auth).not.toHaveProperty('resetAccessToken')
   })
 
   it('updates the signed-in user via setUser', async () => {
@@ -57,7 +38,7 @@ describe('useAuthStore', () => {
 
     useAuthStore.getState().auth.setUser({ ...sampleUser })
 
-    // The login response carries no permissions; the store fills in an array so
+    // The sign-in response carries no permissions; the store fills in an array so
     // consumers never read `undefined`.
     expect(useAuthStore.getState().auth.user).toEqual(normalisedUser)
   })
@@ -89,21 +70,19 @@ describe('useAuthStore', () => {
     expect(useAuthStoreAfterReload.getState().auth.user).toEqual(normalisedUser)
   })
 
-  it('reset clears user and access token and drops persistence', async () => {
+  it('reset clears user, marks anonymous and drops persistence', async () => {
     const useAuthStore = await importAuthStore()
-    useAuthStore.getState().auth.setAccessToken('will-be-cleared')
     useAuthStore.getState().auth.setUser({ ...sampleUser })
 
     useAuthStore.getState().auth.reset()
 
     expect(useAuthStore.getState().auth.user).toBeNull()
-    expect(useAuthStore.getState().auth.accessToken).toBe('')
+    expect(useAuthStore.getState().auth.sessionState).toBe('anonymous')
     expect(localStorage.getItem('eco_mate_user')).toBeNull()
 
     vi.resetModules()
     const useAuthStoreAfterReload = await importAuthStore()
 
     expect(useAuthStoreAfterReload.getState().auth.user).toBeNull()
-    expect(useAuthStoreAfterReload.getState().auth.accessToken).toBe('')
   })
 })

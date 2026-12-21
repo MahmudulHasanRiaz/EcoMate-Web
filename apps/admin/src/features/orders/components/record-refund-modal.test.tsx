@@ -111,7 +111,6 @@ describe('RecordRefundModal (Part 4: config-sourced destination)', () => {
           role: 'employee',
           permissions: ['change_status_orders'],
         },
-        accessToken: 'token',
       },
     } as never)
   })
@@ -205,7 +204,6 @@ describe('RecordRefundModal (Part 4: config-sourced destination)', () => {
           role: 'admin',
           permissions: [],
         },
-        accessToken: 'token',
       },
     } as never)
     const ui = await renderModal()

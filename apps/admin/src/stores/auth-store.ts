@@ -1,7 +1,5 @@
 import { create } from 'zustand'
-import { getCookie, setCookie, removeCookie } from '@/lib/cookies'
 
-const ACCESS_TOKEN_KEY = 'eco_mate_access_token'
 const USER_KEY = 'eco_mate_user'
 
 function loadCachedUser(): AuthUser | null {
@@ -55,17 +53,12 @@ interface AuthUser {
 }
 
 /**
- * Session state is derived from the Better Auth session cookie (Phase 3),
- * not from a stored token:
+ * Session state is derived from the Better Auth session cookie only
+ * (legacy auth removed — no stored token anywhere):
  *  - 'unknown'       — session check has not finished; render the loader,
- *                      never bounce to sign-in yet (dual-acceptance: a
- *                      legacy-token user and a BA-cookie user both pass).
- *  - 'authenticated' — BA session and/or legacy token accepted by /auth/me.
+ *                      never bounce to sign-in yet.
+ *  - 'authenticated' — BA session accepted by /auth/me.
  *  - 'anonymous'     — definitively signed out.
- *
- * `accessToken` is kept ONLY for the dual-acceptance window: a legacy JWT
- * minted before the cutover is still sent as a Bearer header until it
- * expires or a BA session replaces it. New sign-ins never set it.
  */
 export type SessionState = 'unknown' | 'authenticated' | 'anonymous'
 
@@ -75,16 +68,11 @@ interface AuthState {
     setUser: (user: AuthUser | null) => void
     sessionState: SessionState
     setSessionState: (state: SessionState) => void
-    /** @deprecated dual-acceptance only — see SessionState note above. */
-    accessToken: string
-    setAccessToken: (accessToken: string) => void
-    resetAccessToken: () => void
     reset: () => void
   }
 }
 
 export const useAuthStore = create<AuthState>()((set) => {
-  const initToken = getCookie(ACCESS_TOKEN_KEY) || ''
   return {
     auth: {
       // Cached user renders instantly on reload; /auth/me refreshes it.
@@ -103,33 +91,19 @@ export const useAuthStore = create<AuthState>()((set) => {
           },
         }))
       },
-      // A legacy token or a cached user means "probably signed in" — stay
-      // in 'unknown' (loader) until /auth/me or the BA session check
+      // Stay in 'unknown' (loader) until /auth/me or the BA session check
       // confirms, instead of bouncing a valid session to sign-in.
       sessionState: 'unknown',
       setSessionState: (sessionState) =>
         set((state) => ({ ...state, auth: { ...state.auth, sessionState } })),
-      accessToken: initToken,
-      setAccessToken: (accessToken) =>
-        set((state) => {
-          setCookie(ACCESS_TOKEN_KEY, accessToken)
-          return { ...state, auth: { ...state.auth, accessToken } }
-        }),
-      resetAccessToken: () =>
-        set((state) => {
-          removeCookie(ACCESS_TOKEN_KEY)
-          return { ...state, auth: { ...state.auth, accessToken: '' } }
-        }),
       reset: () =>
         set((state) => {
-          removeCookie(ACCESS_TOKEN_KEY)
           saveCachedUser(null)
           return {
             ...state,
             auth: {
               ...state.auth,
               user: null,
-              accessToken: '',
               sessionState: 'anonymous' as SessionState,
             },
           }

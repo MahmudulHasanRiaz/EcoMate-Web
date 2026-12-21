@@ -11,8 +11,8 @@ export function isPosRole(role: string | null | undefined): boolean {
 
 /**
  * Whether a failed response should trigger one session-recovery attempt
- * (BA session revalidation, then legacy refresh during dual-acceptance)
- * before bouncing to /pos/. Never on auth endpoints, never twice.
+ * (Better Auth session revalidation) before bouncing to /pos/. Never on
+ * auth endpoints, never twice.
  */
 export function shouldRecoverOn401(
   status: number | undefined,
@@ -22,7 +22,7 @@ export function shouldRecoverOn401(
   if (alreadyRetried) return false
   if (status !== 401 && status !== 403) return false
   const u = url ?? ''
-  if (u.includes('/auth/login') || u.includes('/auth/refresh') || u.includes('/auth/login-methods')) {
+  if (u.includes('/auth/login-methods')) {
     return false
   }
   return true

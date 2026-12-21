@@ -6,7 +6,6 @@ import {
   Body,
   Res,
   Req,
-  UseGuards,
   HttpCode,
   HttpStatus,
   ForbiddenException,
@@ -21,7 +20,6 @@ import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { RefreshJwtGuard } from './refresh-jwt.guard';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RateLimitPolicy } from '../common/rate-limit/rate-limit-policy.decorator';
@@ -41,40 +39,20 @@ export class AuthController {
   @Public()
   @RateLimitPolicy('auth')
   @Post('register')
-  async register(
-    @Body() dto: RegisterDto,
-    @Res({ passthrough: true }) res: FastifyReply,
-  ) {
+  async register(@Body() dto: RegisterDto) {
+    // Better Auth only: no legacy tokens minted, returned or cookied.
     const result = await this.authService.register(dto);
-    res.cookie('refreshToken', result.refreshToken, {
-      httpOnly: true,
-      secure: process.env['NODE_ENV'] === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/api/auth/',
-    });
-    return { accessToken: result.accessToken, user: result.user };
+    return { user: result.user };
   }
 
   @Public()
   @RateLimitPolicy('auth')
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(
-    @Body() dto: LoginDto,
-    @Res({ passthrough: true }) res: FastifyReply,
-    @Req() req: any,
-  ) {
+  async login(@Body() dto: LoginDto, @Req() req: any) {
     try {
       const result = await this.authService.login(dto);
-      res.cookie('refreshToken', result.refreshToken, {
-        httpOnly: true,
-        secure: process.env['NODE_ENV'] === 'production',
-        sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-        path: '/api/auth/',
-      });
-      return { accessToken: result.accessToken, user: result.user };
+      return { user: result.user };
     } catch (error) {
       const ip = req?.ip || '';
       if (ip) this.security.recordFailedLogin(ip);
@@ -86,21 +64,10 @@ export class AuthController {
   @Public()
   @Post('admin-login')
   @HttpCode(HttpStatus.OK)
-  async adminLogin(
-    @Body() dto: LoginDto,
-    @Res({ passthrough: true }) res: FastifyReply,
-    @Req() req: any,
-  ) {
+  async adminLogin(@Body() dto: LoginDto, @Req() req: any) {
     try {
       const result = await this.authService.adminLogin(dto);
-      res.cookie('refreshToken', result.refreshToken, {
-        httpOnly: true,
-        secure: process.env['NODE_ENV'] === 'production',
-        sameSite: 'lax',
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-        path: '/api/auth/',
-      });
-      return { accessToken: result.accessToken, user: result.user };
+      return { user: result.user };
     } catch (error) {
       const ip = req?.ip || '';
       if (ip && !(error instanceof ForbiddenException)) {
@@ -108,29 +75,6 @@ export class AuthController {
       }
       throw error;
     }
-  }
-
-  @RateLimitPolicy('auth')
-  @Public()
-  @UseGuards(RefreshJwtGuard)
-  @Post('refresh')
-  @HttpCode(HttpStatus.OK)
-  async refresh(
-    @CurrentUser() user: { userId: string; refreshToken: string },
-    @Res({ passthrough: true }) res: FastifyReply,
-  ) {
-    const result = await this.authService.refresh(
-      user.userId,
-      user.refreshToken,
-    );
-    res.cookie('refreshToken', result.refreshToken, {
-      httpOnly: true,
-      secure: process.env['NODE_ENV'] === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/api/auth/',
-    });
-    return { accessToken: result.accessToken, user: result.user };
   }
 
   @RateLimitPolicy('auth')
@@ -142,6 +86,8 @@ export class AuthController {
     @Req() req: any,
     @Body() body?: { logoutAllDevices?: boolean },
   ) {
+    // Purge any pre-cutover legacy refresh cookie/rows; the BA session
+    // itself is revoked via Better Auth sign-out on the client.
     const refreshToken = req.cookies?.['refreshToken'];
     await this.authService.logout(user.userId, refreshToken, body?.logoutAllDevices);
     res.clearCookie('refreshToken', { path: '/api/auth/', sameSite: 'lax' });
@@ -173,8 +119,8 @@ export class AuthController {
   @Get('me')
   async me(@CurrentUser() user: any) {
     const profile = await this.authService.me(user.userId);
-    // Include permissions from BA customSession (available on BA path)
-    // or compute for the JWT path. Shared computation lives in AuthService.
+    // Include permissions from BA customSession, or compute them when
+    // the session did not attach any. Shared computation in AuthService.
     let permissions = user.permissions;
     if (!permissions || !Array.isArray(permissions)) {
       permissions = await this.authService.computePermissionsForUser(user);

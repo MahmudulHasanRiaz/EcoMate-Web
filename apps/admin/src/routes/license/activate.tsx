@@ -80,21 +80,18 @@ function describeActivationError(err: any): string {
  *      out of the (auth) group previously precisely because an anonymous
  *      visitor could replace a live deployment's license.
  *
- * Phase 3 note: new sign-ins are Better Auth cookie sessions and never set
- * the legacy accessToken, so checking the token alone bounced every
- * authenticated Super Admin to sign-in — which saw the live session and
- * sent them straight back here (redirect loop on Change License Key).
- * The session is therefore verified through /auth/me (license-guard exempt,
- * accepts BA cookie and legacy token alike, and the api-client interceptor
- * owns session recovery). Only a definitive 401/403 bounces to sign-in; a
+ * Sign-ins are Better Auth cookie sessions only (legacy auth removed).
+ * The session is verified through /auth/me (license-guard exempt,
+ * accepts the BA cookie, and the api-client interceptor owns session
+ * recovery). Only a definitive 401/403 bounces to sign-in; a
  * transient failure must not loop a signed-in admin — the page renders
  * without the form unless an admin role is known, and the POST stays
  * role-gated server-side either way.
  */
 export async function hasActivationSession(): Promise<boolean> {
-  const { accessToken, sessionState, user, setUser, setSessionState } =
+  const { sessionState, user, setUser, setSessionState } =
     useAuthStore.getState().auth
-  if (sessionState === 'anonymous' && !accessToken && !user) return false
+  if (sessionState === 'anonymous' && !user) return false
   try {
     const res = await apiClient.get('/auth/me')
     const u = res.data?.user || res.data

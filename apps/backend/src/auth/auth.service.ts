@@ -31,8 +31,6 @@ import {
   recordSuccessfulLogin,
   type LockoutProfileStore,
 } from '../better-auth/password-compat';
-import ms from 'ms';
-import type { StringValue } from 'ms';
 
 @Injectable()
 export class AuthService implements OnModuleInit, OnModuleDestroy {
@@ -63,6 +61,8 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  // Legacy purge only: no new refresh tokens are minted (Better Auth
+  // only), this sweep just drains pre-cutover rows as they expire.
   private async cleanupExpiredTokens() {
     if (await this.prisma.isRestoreWriteBlocked()) return;
 
@@ -185,7 +185,7 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
         ),
       );
 
-      return this.generateTokens(user);
+      return this.userPayload(user);
     } catch (err) {
       // Saga rollback: BA user was created but downstream creation failed.
       // Delete the BA user (account cascades) to keep the system consistent.
@@ -271,12 +271,10 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    const tokens = await this.generateTokens(user);
-
     // Reset failed login attempts on successful login (shared counter).
     await recordSuccessfulLogin(this.lockoutStore(), { email: dto.email });
 
-    return tokens;
+    return this.userPayload(user);
   }
 
   /**
@@ -292,11 +290,6 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     const result = await this.login(dto);
 
     if (result.user.role === 'customer') {
-      // login() already minted a refresh token for this session — revoke it so
-      // the rejected customer is left with no usable credentials.
-      await this.prisma.refreshToken
-        .delete({ where: { token: result.refreshToken } })
-        .catch(() => null);
       throw new ForbiddenException(
         'You are signed in with a customer account. Customer accounts cannot access the admin application.',
       );
@@ -313,10 +306,11 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Single source of truth for permission computation on the JWT path.
-   * Mirrors DualModeAuthGuard.loadPermissionsFor so the login response and
-   * every request agree. (The controller previously carried its own copy of
-   * this logic — consolidated here.)
+   * Single source of truth for permission computation when the Better
+   * Auth session did not attach permissions (customSession normally
+   * does), so the login response and every request agree. (The
+   * controller previously carried its own copy of this logic —
+   * consolidated here.)
    */
   async computePermissionsForUser(user: {
     role?: string | null;
@@ -355,40 +349,8 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async refresh(userId: string, refreshToken: string) {
-    // Atomically delete-and-check to prevent race conditions where two
-    // concurrent refresh calls both pass findUnique before either delete.
-    const deleted = await this.prisma.refreshToken
-      .delete({ where: { token: refreshToken } })
-      .catch(() => null);
-
-    if (!deleted || deleted.expiresAt < new Date()) {
-      throw new UnauthorizedException('Invalid or expired refresh token');
-    }
-
-    const user = await this.prisma.userProfile.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
-
-    if (user.status !== 'active') {
-      this.logger.warn('Failed token refresh: account not active');
-      throw new UnauthorizedException('Account is not active');
-    }
-
-    if (user.lockoutUntil && user.lockoutUntil > new Date()) {
-      this.logger.warn('Failed token refresh: account locked');
-      throw new UnauthorizedException(
-        'Account is temporarily locked due to too many failed login attempts. Please try again later.',
-      );
-    }
-
-    return this.generateTokens(user);
-  }
-
+  // Better Auth sign-out revokes the BA session; this only purges any
+  // pre-cutover legacy refresh-token rows (none are minted anymore).
   async logout(userId: string, refreshToken?: string, logoutAllDevices?: boolean) {
     if (refreshToken) {
       await this.prisma.refreshToken.deleteMany({
@@ -803,48 +765,21 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     return { message: 'Email verified successfully' };
   }
 
-  private async generateTokens(user: {
+  /**
+   * Response payload for register/login/adminLogin. Better Auth only:
+   * no legacy access/refresh tokens are minted or returned — the BA
+   * session cookie (sign-in via Better Auth) is the only credential.
+   * These endpoints remain for account creation, lockout accounting,
+   * BA migration-on-login and the admin customer-rejection; no app
+   * caller consumes tokens from them (admin sign-up ignores the body,
+   * every sign-in goes through authClient.signIn.email).
+   */
+  private async userPayload(user: {
     id: string;
     email: string;
     role: string;
     betterAuthUserId?: string | null;
   }) {
-    const accessExpiresIn = (process.env['JWT_EXPIRES_IN'] ||
-      '60m') as StringValue;
-    const refreshExpiresIn = (process.env['JWT_REFRESH_EXPIRES_IN'] ||
-      '7d') as StringValue;
-
-    const accessToken = this.jwtService.sign(
-      { sub: user.id, email: user.email, role: user.role },
-      {
-        secret: process.env['JWT_SECRET'],
-        expiresIn: ms(accessExpiresIn) / 1000,
-      },
-    );
-
-    // A per-session `jti` is required, not cosmetic. Without it, two logins
-    // for the same account inside the same clock second produce a
-    // byte-identical refresh token ({sub, email} + matching iat/exp), and the
-    // second insert violates RefreshToken.token's @unique — the user sees
-    // "A record with this value already exists" (409) instead of a session.
-    // Revoking a session also only worked by accident: the stored row was
-    // keyed to a token shared by every session started in that second.
-    const refreshToken = this.jwtService.sign(
-      { sub: user.id, email: user.email, jti: randomUUID() },
-      {
-        secret: process.env['JWT_REFRESH_SECRET'],
-        expiresIn: ms(refreshExpiresIn) / 1000,
-      },
-    );
-
-    await this.prisma.refreshToken.create({
-      data: {
-        token: refreshToken,
-        userId: user.id,
-        expiresAt: new Date(Date.now() + ms(refreshExpiresIn)),
-      },
-    });
-
     const isEmployee = user.betterAuthUserId
       ? !!(await this.prisma.employee.findFirst({
           where: { betterAuthUserId: user.betterAuthUserId },
@@ -853,8 +788,6 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
       : false;
 
     return {
-      accessToken,
-      refreshToken,
       user: {
         id: user.id,
         email: user.email,

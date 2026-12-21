@@ -180,18 +180,14 @@ describe('AuthController — me() permission fallback', () => {
     });
   });
 
-  it('admin-login delegates to authService.adminLogin and sets the refresh cookie', async () => {
+  it('admin-login delegates to authService.adminLogin and returns only the user (no legacy tokens/cookie)', async () => {
     mockAuthService.adminLogin.mockResolvedValue({
-      accessToken: 'at',
-      refreshToken: 'rt',
       user: { id: 'user-1', role: 'admin', permissions: [] },
     });
-    const mockRes = { cookie: jest.fn() } as any;
     const mockReq = { ip: '203.0.113.9' };
 
     const result = await controller.adminLogin(
       { email: 'admin@x.com', password: 'secret123' },
-      mockRes,
       mockReq,
     );
 
@@ -199,14 +195,9 @@ describe('AuthController — me() permission fallback', () => {
       email: 'admin@x.com',
       password: 'secret123',
     });
-    expect(mockRes.cookie).toHaveBeenCalledWith(
-      'refreshToken',
-      'rt',
-      expect.objectContaining({ httpOnly: true }),
-    );
     expect(result).toEqual({
-      accessToken: 'at',
       user: { id: 'user-1', role: 'admin', permissions: [] },
     });
+    expect(result).not.toHaveProperty('accessToken');
   });
 });

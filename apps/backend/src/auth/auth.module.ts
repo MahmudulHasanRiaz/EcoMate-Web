@@ -1,16 +1,16 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { PassportModule } from '@nestjs/passport';
 import { EmailModule } from '../email/email.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { JwtStrategy } from './jwt.strategy';
-import { RefreshJwtStrategy } from './refresh-jwt.strategy';
 
 @Module({
-  imports: [PassportModule, JwtModule.register({}), EmailModule],
+  // JwtModule remains only for AuthService's short-lived password-reset
+  // JWT (verifyOtp/resetPassword). Session auth is Better Auth only —
+  // no passport strategies, no legacy access/refresh tokens.
+  imports: [JwtModule.register({}), EmailModule],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, RefreshJwtStrategy],
+  providers: [AuthService],
   exports: [AuthService],
 })
 export class AuthModule {}

@@ -25,7 +25,6 @@ const superAdmin = {
 beforeEach(() => {
   getMock.mockReset()
   Object.assign(authState, {
-    accessToken: '',
     sessionState: 'unknown',
     user: null,
     setUser: vi.fn((u: unknown) => {
@@ -38,9 +37,9 @@ beforeEach(() => {
 })
 
 describe('hasActivationSession', () => {
-  it('allows a Better Auth cookie session with no legacy access token', async () => {
+  it('allows a Better Auth cookie session', async () => {
     // Regression: Change License Key bounced an authenticated Super Admin
-    // to sign-in (and back) because only accessToken was checked.
+    // to sign-in (and back) when the session check was token-based.
     getMock.mockResolvedValue({ data: { user: superAdmin } })
     await expect(hasActivationSession()).resolves.toBe(true)
     expect(getMock).toHaveBeenCalledWith('/auth/me')

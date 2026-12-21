@@ -13,12 +13,10 @@ type Page = 'login' | 'session-select' | 'session-open' | 'pos' | 'session-close
 export function App() {
   const [page, setPage] = useState<Page>('login')
   const { sessionId } = useSessionStore()
-  // Phase 3: signed-in means a BA session cookie and/or a legacy
-  // dual-acceptance token. Start 'unknown' so a BA-cookie cashier is
-  // not bounced to login before the session check finishes.
-  const [signedIn, setSignedIn] = useState<boolean | null>(
-    () => (localStorage.getItem('pos_access_token') ? true : null),
-  )
+  // Better Auth only: signed-in means a BA session cookie. Start
+  // 'unknown' so a signed-in cashier is not bounced to login before
+  // the session check finishes.
+  const [signedIn, setSignedIn] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (signedIn !== null) return
@@ -61,7 +59,7 @@ export function App() {
       {page === 'session-select' && <SessionSelectPage onSelected={() => setPage('session-open')} />}
       {page === 'session-open' && <SessionOpenPage onOpened={() => setPage('pos')} />}
       {page === 'pos' && <PosTerminalPage onCloseSession={() => setPage('session-close')} />}
-      {page === 'session-close' && <SessionClosePage onClosed={() => { localStorage.removeItem('pos_access_token'); authClient.signOut().catch(() => {}); setSignedIn(false); setPage('login') }} />}
+      {page === 'session-close' && <SessionClosePage onClosed={() => { authClient.signOut().catch(() => {}); setSignedIn(false); setPage('login') }} />}
     </>
   )
 }

@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
 
 const authState = vi.hoisted(() => ({
-  accessToken: 'tok' as string,
   user: null as null | { id: string; email: string; role: string; permissions?: string[] },
 }))
 
@@ -15,9 +14,9 @@ vi.mock('@/stores/auth-store', () => ({
   useAuthStore: Object.assign(
     (selector: (s: any) => unknown) =>
       selector({
-        auth: { accessToken: authState.accessToken, user: authState.user, setUser, reset, sessionState: 'authenticated', setSessionState: vi.fn() },
+        auth: { user: authState.user, setUser, reset, sessionState: 'authenticated', setSessionState: vi.fn() },
       }),
-    { getState: () => ({ auth: { accessToken: authState.accessToken, user: authState.user, setUser, reset, sessionState: 'authenticated', setSessionState: vi.fn() } }) }
+    { getState: () => ({ auth: { user: authState.user, setUser, reset, sessionState: 'authenticated', setSessionState: vi.fn() } }) }
   ),
 }))
 
@@ -82,7 +81,6 @@ import { AuthenticatedLayout } from './authenticated-layout'
 describe('AuthenticatedLayout permission bootstrap', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    authState.accessToken = 'tok'
     authState.user = null
     sessionStorage.clear()
     getLicenseStatus.mockResolvedValue({ data: { active: true, features: ['*'] } })
@@ -98,7 +96,7 @@ describe('AuthenticatedLayout permission bootstrap', () => {
   })
 
   it('re-fetches when the cached user has NO permissions (the login-response shape)', async () => {
-    // POST /auth/login returns { id, email, role } — no permissions key. That
+    // The sign-in response is { id, email, role } — no permissions key. That
     // object was cached verbatim, so every permission-gated surface read
     // `undefined` and the superadmin saw no HR Settings.
     authState.user = { id: 'u1', email: 'a@b.c', role: 'superadmin' }
@@ -124,7 +122,6 @@ describe('AuthenticatedLayout permission bootstrap', () => {
 describe("AuthenticatedLayout '*' wildcard handling", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    authState.accessToken = 'tok'
     authState.user = null
     sessionStorage.clear()
     getMe.mockResolvedValue({ data: { id: 'u1', email: 'a@b.c', role: 'superadmin', permissions: ['*'] } })

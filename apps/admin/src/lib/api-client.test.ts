@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import axios, { AxiosError } from 'axios'
+import { AxiosError } from 'axios'
 import {
   apiClient,
   buildSessionExpiredRedirect,
@@ -9,15 +9,20 @@ import {
 import { useAuthStore } from '@/stores/auth-store'
 import { authClient } from '@/lib/better-auth-client'
 
-// Phase 3 recovery checks the Better Auth session BEFORE the legacy
-// refresh. The real client would fire an unmocked get-session fetch in
-// jsdom (hangs / proxy errors), stalling recovery past the test timeout
-// — mock it: default = no BA session, so legacy refresh is exercised.
+// Session recovery is Better Auth only: a 401 revalidates the BA session
+// via getSession and replays once when a session exists. The real client
+// would fire an unmocked get-session fetch in the test browser (hangs /
+// proxy errors), stalling recovery past the test timeout — mock it:
+// default = no BA session (definitively absent).
 vi.mock('@/lib/better-auth-client', () => ({
   authClient: { getSession: vi.fn() },
 }))
 
 const getSessionMock = vi.mocked(authClient.getSession)
+
+const BA_SESSION = {
+  data: { session: { id: 'ba-session' }, user: { id: 'u1' } },
+} as any
 
 function unauthorized(config: any): never {
   throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, config, {
@@ -30,8 +35,9 @@ function unauthorized(config: any): never {
 }
 
 /** Adapter that 401s the first attempt (config._retry unset) and replays ok. */
-function retryAdapter() {
+function retryAdapter(seen?: any[]) {
   return (async (config: any) => {
+    seen?.push(config)
     if (config._retry) {
       return {
         data: { ok: true, url: config.url },
@@ -45,104 +51,79 @@ function retryAdapter() {
   }) as any
 }
 
-describe('apiClient refresh interceptor', () => {
+describe('apiClient Better Auth session recovery', () => {
   beforeEach(() => {
     useAuthStore.getState().auth.reset()
-    document.cookie =
-      'eco_mate_access_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
     vi.restoreAllMocks()
     getSessionMock.mockReset().mockResolvedValue({ data: null } as any)
     apiClient.defaults.adapter = retryAdapter()
   })
 
-  it('refreshes on a 401 and replays the original request with the rotated token', async () => {
-    const refreshSpy = vi.spyOn(axios, 'post').mockImplementation(async (url) => {
-      expect(String(url)).toContain('/auth/refresh')
-      return { data: { accessToken: 'fresh-access-token' } } as any
-    })
-
-    const res = await apiClient.get('/protected/resource')
-
-    expect(res.data.ok).toBe(true)
-    expect(refreshSpy).toHaveBeenCalledTimes(1)
-    expect(useAuthStore.getState().auth.accessToken).toBe('fresh-access-token')
-  })
-
-  it('issues a FRESH refresh for each new 401 instead of reusing a stale token', async () => {
-    let refreshCount = 0
-    vi.spyOn(axios, 'post').mockImplementation(async () => {
-      refreshCount += 1
-      return { data: { accessToken: `refreshed-${refreshCount}` } } as any
-    })
-
-    await apiClient.get('/a')
-    await apiClient.get('/b')
-
-    // Two DISTINCT 401s must trigger two separate /auth/refresh calls — before
-    // the fix the second one reused the first (now-expired) token and failed.
-    expect(refreshCount).toBe(2)
-  })
-
-  it('replays via a valid Better Auth session without legacy refresh', async () => {
-    getSessionMock.mockResolvedValue({
-      data: { session: { id: 'ba-session' }, user: { id: 'u1' } },
-    } as any)
-    const postSpy = vi.spyOn(axios, 'post')
+  it('replays via a valid Better Auth session, sending no Authorization header', async () => {
+    getSessionMock.mockResolvedValue(BA_SESSION)
+    const seen: any[] = []
+    apiClient.defaults.adapter = retryAdapter(seen)
 
     const res = await apiClient.get('/protected/ba')
 
     expect(res.data.ok).toBe(true)
-    expect(getSessionMock).toHaveBeenCalled()
-    expect(postSpy).not.toHaveBeenCalled()
+    expect(getSessionMock).toHaveBeenCalledTimes(1)
+    // Cookie auth only — neither attempt carries a Bearer header.
+    expect(seen).toHaveLength(2)
+    for (const config of seen) {
+      expect(config.headers?.Authorization).toBeUndefined()
+    }
   })
 
-  it('legacy refresh still recovers when get-session hangs (bounded wait)', async () => {
+  it('revalidates the BA session fresh for each new 401', async () => {
+    getSessionMock.mockResolvedValue(BA_SESSION)
+
+    await apiClient.get('/a')
+    await apiClient.get('/b')
+
+    // Two DISTINCT 401s must trigger two separate get-session checks —
+    // a settled recovery must never be reused for a later 401.
+    expect(getSessionMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('recovers after a hung get-session times out and the next backoff round succeeds', async () => {
     vi.useFakeTimers()
     try {
-      // Never settles — recovery must time it out, not stall forever.
-      getSessionMock.mockImplementation(() => new Promise(() => {}) as any)
-      vi.spyOn(axios, 'post').mockResolvedValue({
-        data: { accessToken: 'legacy-fresh' },
-      } as any)
+      // First get-session never settles (bounded wait → transient), the
+      // retry after the 2s backoff finds the session (deploy window).
+      getSessionMock
+        .mockImplementationOnce(() => new Promise(() => {}) as any)
+        .mockResolvedValue(BA_SESSION)
 
       const request = apiClient.get('/protected/hung-ba')
-      await vi.advanceTimersByTimeAsync(4001)
+      // 4s get-session timeout + 2s backoff before round two.
+      await vi.advanceTimersByTimeAsync(6001)
 
       const res = await request
       expect(res.data.ok).toBe(true)
-      expect(useAuthStore.getState().auth.accessToken).toBe('legacy-fresh')
+      expect(getSessionMock).toHaveBeenCalledTimes(2)
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('redirects immediately when BA session and legacy refresh are both definitively absent', async () => {
+  it('redirects immediately when the BA session is definitively absent', async () => {
     vi.useFakeTimers()
     try {
-      // No BA session, no refresh cookie: /auth/refresh itself 401s.
-      // Recovery must spend ONE legacy POST and then redirect at once —
-      // both credentials definitively absent means no session exists,
-      // so the 30s backoff only stranded users on the login spinner.
+      // get-session resolves with no session: recovery must fail at once
+      // — no session exists, so the 30s backoff only stranded users on
+      // the login spinner. Backoff is for transient failures only.
       const assignSpy = vi
         .spyOn(sessionRedirect, 'assign')
         .mockImplementation(() => {})
-      const refreshSpy = vi.spyOn(axios, 'post').mockRejectedValue(
-        new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', undefined, undefined, {
-          status: 401,
-          statusText: 'Unauthorized',
-          data: {},
-          headers: {},
-          config: {} as any,
-        } as any),
-      )
 
-      const request = apiClient.get('/protected/no-refresh-cookie')
+      const request = apiClient.get('/protected/no-session')
       const assertion = expect(request).rejects.toBeTruthy()
       // No timer advance: definitive-absent must not wait out backoff.
       await vi.advanceTimersByTimeAsync(0)
       await assertion
 
-      expect(refreshSpy).toHaveBeenCalledTimes(1)
+      expect(getSessionMock).toHaveBeenCalledTimes(1)
       expect(assignSpy).toHaveBeenCalledWith(
         expect.stringContaining('expired=1'),
       )
@@ -151,15 +132,11 @@ describe('apiClient refresh interceptor', () => {
     }
   })
 
-  it('never triggers a refresh for 401s on the auth/login endpoint itself', async () => {
-    const postSpy = vi.spyOn(axios, 'post').mockResolvedValue({
-      data: { accessToken: 'x' },
-    } as any)
-    await expect(apiClient.post('/auth/login')).rejects.toMatchObject({
+  it('never triggers recovery for 401s on the login-methods endpoint itself', async () => {
+    await expect(apiClient.get('/auth/login-methods')).rejects.toMatchObject({
       response: { status: 401 },
     })
-    // No refresh is attempted when the failing request is on an auth path.
-    expect(postSpy).not.toHaveBeenCalled()
+    expect(getSessionMock).not.toHaveBeenCalled()
   })
 
   it('builds a sign-in redirect URL that preserves the request path and marks expired', () => {
@@ -174,12 +151,10 @@ describe('apiClient session expiry (G-21)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     useAuthStore.getState().auth.reset()
-    document.cookie =
-      'eco_mate_access_token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
     vi.restoreAllMocks()
-    getSessionMock.mockReset().mockResolvedValue({ data: null } as any)
-    // Every refresh attempt fails → the backoff loop exhausts.
-    vi.spyOn(axios, 'post').mockRejectedValue(new Error('refresh unavailable'))
+    // Every get-session fails transiently (backend down) → the backoff
+    // loop [0, 2, 4, 8, 16]s exhausts.
+    getSessionMock.mockReset().mockRejectedValue(new Error('get-session unavailable'))
   })
 
   afterEach(() => {
@@ -189,11 +164,11 @@ describe('apiClient session expiry (G-21)', () => {
   it('redirects only when a session was authenticated or the user is not on the sign-in page', () => {
     expect(shouldRedirectOnSessionExpiry(true, '/admin/op/orders')).toBe(true)
     expect(shouldRedirectOnSessionExpiry(false, '/admin/op/orders')).toBe(true)
-    // No token + already on the sign-in page → a failed anonymous call, no bounce.
+    // No session + already on the sign-in page → a failed anonymous call, no bounce.
     expect(shouldRedirectOnSessionExpiry(false, '/admin/sign-in')).toBe(false)
   })
 
-  it('logs out and redirects with expired=1 when refresh retries exhaust on a 401', async () => {
+  it('logs out and redirects with expired=1 when recovery retries exhaust on a 401', async () => {
     const assignSpy = vi
       .spyOn(sessionRedirect, 'assign')
       .mockImplementation(() => {})
@@ -208,6 +183,8 @@ describe('apiClient session expiry (G-21)', () => {
     await vi.advanceTimersByTimeAsync(31000)
 
     await assertion
+    // One get-session per backoff round: [0, 2, 4, 8, 16]s.
+    expect(getSessionMock).toHaveBeenCalledTimes(5)
     expect(resetSpy).toHaveBeenCalled()
     expect(assignSpy).toHaveBeenCalledWith(
       expect.stringMatching(/^\/admin\/sign-in\?/),

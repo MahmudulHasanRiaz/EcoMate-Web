@@ -4,22 +4,21 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { JwtService } from '@nestjs/jwt';
 import { fromNodeHeaders } from 'better-auth/node';
 import { auth } from '../../better-auth/auth.config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import {
-  computeEffectivePermissions,
-  getRoleDefaultPermissions,
-} from '../permissions/effective-permissions';
-import { getAllPermissions } from '../permissions/registry';
 
+/**
+ * Better Auth session guard (legacy Bearer JWT acceptance removed —
+ * Better Auth only). The historical class/file name is kept to avoid
+ * churn across app.module and call-site comments; there is no second
+ * mode anymore.
+ */
 @Injectable()
 export class DualModeAuthGuard {
   constructor(
     private readonly reflector: Reflector,
-    private readonly jwtService: JwtService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -31,42 +30,7 @@ export class DualModeAuthGuard {
 
     const request = context.switchToHttp().getRequest();
 
-    // 1. Try legacy JWT first if Authorization header is present
-    const authHeader = request.headers?.authorization;
-    if (authHeader?.startsWith('Bearer ')) {
-      try {
-        const token = authHeader.slice(7);
-        const payload = await this.jwtService.verifyAsync(token, {
-          secret: process.env['JWT_SECRET'],
-        });
-        const user = await this.prisma.userProfile.findUnique({
-          where: { id: payload.sub },
-        });
-        if (user) {
-          if (user.status !== 'active') {
-            throw new UnauthorizedException('Account is not active');
-          }
-          if (user.lockoutUntil && user.lockoutUntil > new Date()) {
-            throw new UnauthorizedException('Account is temporarily locked');
-          }
-          request.user = {
-            ...user,
-            userId: user.id,
-            permissions: await this.loadPermissionsFor(user),
-          };
-          return true;
-        }
-      } catch (err) {
-        // An inactive/locked account is a hard rejection, not a bad token:
-        // rethrow instead of falling through to the BA/public paths.
-        if (err instanceof UnauthorizedException) {
-          throw err;
-        }
-        // Invalid token — continue
-      }
-    }
-
-    // 2. Try Better Auth session (role/permissions attached directly to user by customSession plugin)
+    // Better Auth session (role/permissions attached directly to user by customSession plugin)
     const headers = fromNodeHeaders(request.headers);
     const session = await auth.api.getSession({ headers }).catch(() => null);
 
@@ -161,44 +125,10 @@ export class DualModeAuthGuard {
       return true;
     }
 
-    // 3. Public routes: allow through
+    // Public routes: allow through
     if (isPublic) return true;
 
-    // 401 so admin panel auto-refresh can detect and re-try with new token
+    // 401 so clients can run Better Auth session recovery and replay once
     throw new UnauthorizedException('Authentication required');
-  }
-
-  private async loadPermissionsFor(user: any): Promise<string[]> {
-    const role = user.role || 'customer';
-    // Owner rule 2026-10-24: superadmin is always all-open (Q1). Every
-    // other role goes through the preset-supremacy computation — including
-    // admins, whose linked preset now wins over the old "admin = all".
-    if (role === 'superadmin') {
-      return getAllPermissions();
-    }
-    if (role === 'customer') {
-      return [];
-    }
-    // No BA link means no preset can exist for this account: fall back to
-    // the shared role defaults (admin → all, employee → its four restored
-    // keys, everyone else → nothing). Keep this branch on the helper —
-    // an inline copy here is how the three call sites drifted before.
-    if (!user.betterAuthUserId) {
-      return getRoleDefaultPermissions(role);
-    }
-    const baUser = await this.prisma.betterAuthUser.findUnique({
-      where: { id: user.betterAuthUserId },
-      select: {
-        override_permissions: true,
-        denied_permissions: true,
-        employee: { include: { accessPreset: true } },
-      },
-    });
-    return computeEffectivePermissions({
-      role,
-      employeeLink: baUser?.employee ?? null,
-      overridePermissions: baUser?.override_permissions,
-      deniedPermissions: baUser?.denied_permissions,
-    });
   }
 }

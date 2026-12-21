@@ -40,22 +40,6 @@ describe('AuthService', () => {
     updatedAt: new Date('2025-01-01'),
   };
 
-  const mockTokenRecord = {
-    id: 'token-id-1',
-    token: 'refresh-token-string',
-    userId: 'user-id-1',
-    expiresAt: new Date(Date.now() + 86400000),
-    createdAt: new Date(),
-  };
-
-  const mockExpiredToken = {
-    id: 'token-id-expired',
-    token: 'expired-token',
-    userId: 'user-id-1',
-    expiresAt: new Date(Date.now() - 86400000),
-    createdAt: new Date(),
-  };
-
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -143,12 +127,6 @@ describe('AuthService', () => {
         userId: mockUser.id,
       });
       (prisma.customerProfile.upsert as jest.Mock).mockResolvedValue({});
-      (jwtService.sign as jest.Mock)
-        .mockReturnValueOnce('access-token-mock')
-        .mockReturnValueOnce('refresh-token-mock');
-      (prisma.refreshToken.create as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
       (prisma.verificationToken.create as jest.Mock).mockResolvedValue({
         id: 'verification-id',
       });
@@ -186,9 +164,10 @@ describe('AuthService', () => {
         data: { userId: mockUser.id },
       });
       expect(prisma.customerProfile.upsert).toHaveBeenCalled();
+      // Better Auth only: no legacy tokens minted or returned.
+      expect(jwtService.sign).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
       expect(result).toEqual({
-        accessToken: 'access-token-mock',
-        refreshToken: 'refresh-token-mock',
         user: {
           id: mockUser.id,
           email: mockUser.email,
@@ -214,12 +193,6 @@ describe('AuthService', () => {
     it('should login successfully with valid credentials', async () => {
       (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValueOnce(true);
-      (jwtService.sign as jest.Mock)
-        .mockReturnValueOnce('access-token-mock')
-        .mockReturnValueOnce('refresh-token-mock');
-      (prisma.refreshToken.create as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
 
       const result = await service.login(loginDto);
 
@@ -230,8 +203,11 @@ describe('AuthService', () => {
         loginDto.password,
         mockUser.password,
       );
-      expect(result).toHaveProperty('accessToken');
-      expect(result).toHaveProperty('refreshToken');
+      // Better Auth only: no legacy tokens minted or returned.
+      expect(result).not.toHaveProperty('accessToken');
+      expect(result).not.toHaveProperty('refreshToken');
+      expect(jwtService.sign).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
       expect(result.user).toEqual({
         id: mockUser.id,
         email: mockUser.email,
@@ -244,12 +220,6 @@ describe('AuthService', () => {
       const manager = { ...mockUser, role: 'employee', betterAuthUserId: 'ba-mgr' };
       (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(manager);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-      (jwtService.sign as jest.Mock)
-        .mockReturnValueOnce('access-token-mock')
-        .mockReturnValueOnce('refresh-token-mock');
-      (prisma.refreshToken.create as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
       (prisma.employee.findFirst as jest.Mock).mockResolvedValue({ id: 'emp-mgr' });
 
       const result = await service.login(loginDto);
@@ -270,12 +240,6 @@ describe('AuthService', () => {
       const pureStaff = { ...mockUser, role: 'cashier' };
       (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(pureStaff);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-      (jwtService.sign as jest.Mock)
-        .mockReturnValueOnce('access-token-mock')
-        .mockReturnValueOnce('refresh-token-mock');
-      (prisma.refreshToken.create as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
       (prisma.employee.findFirst as jest.Mock).mockResolvedValue(null);
 
       const result = await service.login(loginDto);
@@ -329,59 +293,38 @@ describe('AuthService', () => {
   describe('adminLogin', () => {
     const loginDto = { email: 'test@example.com', password: 'password123' };
 
-    it('issues a distinct refresh token per login so a second login in the same second does not collide', async () => {
-      // Regression guard for the duplicate-refresh-token 409: the refresh JWT
-      // must carry a per-session jti. Without it two logins inside one clock
-      // second sign identical payloads and the second insert violates
-      // RefreshToken.token's @unique.
+    it('mints no legacy tokens: repeated logins sign nothing and store no refresh token', async () => {
+      // Better Auth only — the old per-session-jti refresh JWT is gone,
+      // so the duplicate-refresh-token 409 class cannot recur.
       (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue({
         ...mockUser,
         role: 'admin',
         betterAuthUserId: null,
       });
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-      (prisma.refreshToken.create as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
 
-      const jtis: unknown[] = [];
-      let n = 0;
-      (jwtService.sign as jest.Mock).mockImplementation((payload: any) => {
-        if (payload && payload.jti) jtis.push(payload.jti);
-        return `token-${++n}`;
-      });
+      const first = await service.login(loginDto);
+      const second = await service.login(loginDto);
 
-      await service.login(loginDto);
-      await service.login(loginDto);
-
-      expect(jtis).toHaveLength(2);
-      expect(jtis[0]).not.toEqual(jtis[1]);
+      expect(first).not.toHaveProperty('accessToken');
+      expect(second).not.toHaveProperty('refreshToken');
+      expect(jwtService.sign).not.toHaveBeenCalled();
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
     });
 
     function mockSuccessfulLogin(user: any) {
       (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(user);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
-      (jwtService.sign as jest.Mock)
-        .mockReturnValueOnce('access-token-mock')
-        .mockReturnValueOnce('refresh-token-mock');
-      (prisma.refreshToken.create as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
     }
 
     it('rejects a customer account with the exact message', async () => {
       mockSuccessfulLogin(mockUser); // mockUser.role === 'customer'
-      (prisma.refreshToken.delete as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
 
       await expect(service.adminLogin(loginDto)).rejects.toThrow(
         'You are signed in with a customer account. Customer accounts cannot access the admin application.',
       );
-      // The session minted by login() is revoked so no usable credentials leak.
-      expect(prisma.refreshToken.delete).toHaveBeenCalledWith({
-        where: { token: 'refresh-token-mock' },
-      });
+      // No legacy session is minted for the rejected customer.
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
     });
 
     it('accepts a staff account and returns computed permissions', async () => {
@@ -414,65 +357,6 @@ describe('AuthService', () => {
       expect(result.user.role).toBe('admin');
       expect(result.user.permissions).toEqual(
         expect.arrayContaining(['view_orders', 'manage_payroll']),
-      );
-    });
-  });
-
-  describe('refresh', () => {
-    const userId = 'user-id-1';
-    const refreshToken = 'valid-refresh-token';
-
-    it('should refresh tokens successfully', async () => {
-      (prisma.refreshToken.delete as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
-      (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(mockUser);
-      (jwtService.sign as jest.Mock)
-        .mockReturnValueOnce('new-access-token')
-        .mockReturnValueOnce('new-refresh-token');
-      (prisma.refreshToken.create as jest.Mock).mockResolvedValue({
-        ...mockTokenRecord,
-        token: 'new-refresh-token',
-      });
-
-      const result = await service.refresh(userId, refreshToken);
-
-      expect(prisma.refreshToken.delete).toHaveBeenCalledWith({
-        where: { token: refreshToken },
-      });
-      expect(result.accessToken).toBe('new-access-token');
-      expect(result.refreshToken).toBe('new-refresh-token');
-    });
-
-    it('should throw UnauthorizedException if refresh token not found', async () => {
-      (prisma.refreshToken.delete as jest.Mock).mockResolvedValue(null);
-
-      await expect(service.refresh(userId, 'invalid-token')).rejects.toThrow(
-        UnauthorizedException,
-      );
-      await expect(service.refresh(userId, 'invalid-token')).rejects.toThrow(
-        'Invalid or expired refresh token',
-      );
-    });
-
-    it('should throw UnauthorizedException if refresh token is expired', async () => {
-      (prisma.refreshToken.delete as jest.Mock).mockResolvedValue(
-        mockExpiredToken,
-      );
-
-      await expect(service.refresh(userId, 'expired-token')).rejects.toThrow(
-        UnauthorizedException,
-      );
-    });
-
-    it('should throw UnauthorizedException if user not found after token valid', async () => {
-      (prisma.refreshToken.delete as jest.Mock).mockResolvedValue(
-        mockTokenRecord,
-      );
-      (prisma.userProfile.findUnique as jest.Mock).mockResolvedValue(null);
-
-      await expect(service.refresh(userId, refreshToken)).rejects.toThrow(
-        UnauthorizedException,
       );
     });
   });

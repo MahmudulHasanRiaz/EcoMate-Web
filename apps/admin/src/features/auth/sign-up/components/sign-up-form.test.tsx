@@ -94,7 +94,7 @@ describe('SignUpForm', () => {
     await userEvent.click(submitButton)
     await expect.element(submitButton).toBeDisabled()
 
-    resolveDeferred({ data: { user: {}, accessToken: 'tok' } })
+    resolveDeferred({ data: { user: {} } })
     await vi.waitFor(async () => {
       await expect.element(submitButton).toBeEnabled()
     })

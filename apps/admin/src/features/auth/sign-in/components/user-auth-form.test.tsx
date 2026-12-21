@@ -21,7 +21,6 @@ vi.mock('@/stores/auth-store', () => ({
     auth: {
       setUser: setUserMock,
       setSessionState: setSessionStateMock,
-      setAccessToken: vi.fn(),
       reset: resetMock,
     },
   }),

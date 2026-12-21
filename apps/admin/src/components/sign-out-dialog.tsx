@@ -1,6 +1,5 @@
 import { useNavigate, useLocation } from '@tanstack/react-router'
 import { useAuthStore } from '@/stores/auth-store'
-import { apiClient } from '@/lib/api-client'
 import { authClient } from '@/lib/better-auth-client'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 
@@ -15,17 +14,12 @@ export function SignOutDialog({ open, onOpenChange }: SignOutDialogProps) {
   const { auth } = useAuthStore()
 
   const handleSignOut = async () => {
-    // Phase 3: revoke the Better Auth session server-side (not just local
-    // state), then best-effort legacy logout for dual-acceptance tokens.
+    // Better Auth only: revoke the BA session server-side (not just
+    // local state).
     try {
       await authClient.signOut()
     } catch {
       // ignore — local state is cleared below either way
-    }
-    try {
-      await apiClient.post('/auth/logout')
-    } catch {
-      // ignore errors on logout
     }
     auth.reset()
     const currentPath = location.href

@@ -78,20 +78,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        // Phase 3 session detection, dual-acceptance both ways:
-        //  1. Better Auth session cookie (password/OTP/social sign-ins).
-        //  2. Legacy localStorage token from before the cutover — the
-        //     backend still accepts it during the window, so an existing
-        //     customer is never force-logged-out by the deploy. Once a
-        //     BA session is confirmed the stale token is dropped.
+        // Better Auth only: the BA session cookie (password/OTP/social
+        // sign-ins) is the sole credential. Any pre-cutover legacy
+        // token is purged, never used.
+        localStorage.removeItem("token");
         const { data: session } = await authClient
           .getSession()
           .catch(() => ({ data: null }));
         if (session) {
-          const u = await authApi.getMe();
-          if (mountedRef.current) setUser(u);
-          localStorage.removeItem("token");
-        } else if (localStorage.getItem("token")) {
           const u = await authApi.getMe();
           if (mountedRef.current) setUser(u);
         }
@@ -109,15 +103,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener("auth:logout", handleLogout);
     return () => window.removeEventListener("auth:logout", handleLogout);
-  }, []);
-
-  useEffect(() => {
-    const handler = (e: CustomEvent) => {
-      if (e.detail) setUser(e.detail);
-    };
-    window.addEventListener("auth:token-refreshed", handler as EventListener);
-    return () =>
-      window.removeEventListener("auth:token-refreshed", handler as EventListener);
   }, []);
 
   const applyResult = (result: authApi.SignInResult): SignInOutcome => {

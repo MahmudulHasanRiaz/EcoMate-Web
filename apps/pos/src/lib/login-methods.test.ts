@@ -41,7 +41,7 @@ describe('POS auth session decisions', () => {
     expect(shouldRecoverOn401(401, '/pos/orders', false)).toBe(true)
     expect(shouldRecoverOn401(403, '/pos/orders', false)).toBe(true)
     expect(shouldRecoverOn401(401, '/pos/orders', true)).toBe(false)
-    expect(shouldRecoverOn401(401, '/auth/login', false)).toBe(false)
+    expect(shouldRecoverOn401(401, '/auth/login-methods', false)).toBe(false)
     expect(shouldRecoverOn401(500, '/pos/orders', false)).toBe(false)
   })
 })

@@ -13,7 +13,10 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 
 const auth = vi.hoisted(() => ({
-  accessToken: 'tok' as string,
+  sessionState: 'authenticated' as string,
+  user: { id: 'u1', email: 'a@b.c', role: 'employee' } as
+    | { id: string; email: string; role: string }
+    | null,
   permissions: ['view_hr'] as string[],
 }))
 
@@ -21,8 +24,8 @@ vi.mock('@/stores/auth-store', () => ({
   useAuthStore: (selector: (s: any) => unknown) =>
     selector({
       auth: {
-        accessToken: auth.accessToken,
-        user: { id: 'u1', email: 'a@b.c', role: 'employee', permissions: auth.permissions },
+        sessionState: auth.sessionState,
+        user: auth.user ? { ...auth.user, permissions: auth.permissions } : null,
       },
     }),
 }))
@@ -76,12 +79,14 @@ const BASE = { workedMinutes: 0, breakMinutes: 0, appAllowed: true, appMethod: '
 describe('AttendanceClock', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    auth.accessToken = 'tok'
+    auth.sessionState = 'authenticated'
+    auth.user = { id: 'u1', email: 'a@b.c', role: 'employee' }
     auth.permissions = ['view_hr']
   })
 
-  it('renders nothing without an access token', async () => {
-    auth.accessToken = ''
+  it('renders nothing when not signed in', async () => {
+    auth.sessionState = 'anonymous'
+    auth.user = null
     mockRoutes({ state: 'before_work', ...BASE })
     wrap(<AttendanceClock />)
     expect(document.querySelector('[aria-label="Attendance clock"]')).toBeNull()
@@ -171,7 +176,8 @@ describe('AttendanceClock', () => {
 describe('AttendanceClock actions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    auth.accessToken = 'tok'
+    auth.sessionState = 'authenticated'
+    auth.user = { id: 'u1', email: 'a@b.c', role: 'employee' }
     auth.permissions = ['view_hr']
   })
 

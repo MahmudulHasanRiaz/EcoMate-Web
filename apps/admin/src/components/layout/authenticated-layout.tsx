@@ -26,18 +26,17 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   const navigate = useNavigate()
   const location = useLocation()
-  const accessToken = useAuthStore((s) => s.auth.accessToken)
   const sessionState = useAuthStore((s) => s.auth.sessionState)
   const user = useAuthStore((s) => s.auth.user)
-  // Phase 3: authenticated means a BA session (cookie) and/or a legacy
-  // dual-acceptance token. 'unknown' = session check still running —
-  // render the loader, never bounce a valid session to sign-in.
-  const isAuthenticated = sessionState === 'authenticated' || !!accessToken
+  // Better Auth only: authenticated means a confirmed BA session.
+  // 'unknown' = session check still running — render the loader, never
+  // bounce a valid session to sign-in.
+  const isAuthenticated = sessionState === 'authenticated'
 
   useEffect(() => {
     if (sessionState === 'anonymous') {
       // A customer session bounce sets this marker so the plain sign-in
-      // redirect (which fires when the token is cleared) carries the
+      // redirect (which fires when the session is cleared) carries the
       // explanatory message instead of silently dropping it.
       const bounce = sessionStorage.getItem('admin_customer_bounce')
       sessionStorage.removeItem('admin_customer_bounce')
@@ -65,7 +64,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
 
   useEffect(() => {
     const { user, setUser, reset, setSessionState } = useAuthStore.getState().auth
-    // The login response carries no `permissions` key, so a cached user can exist
+    // The sign-in response carries no `permissions` key, so a cached user can exist
     // while every permission-gated surface reads `undefined`. Only skip the
     // /auth/me round-trip once permissions are actually present.
     if (user?.permissions?.length) {
@@ -117,12 +116,10 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       const u = r.data?.user || r.data
       if (u) applyUser(u)
     }).catch(async () => {
-      // Dual-acceptance: /auth/me may have failed on a stale legacy token
-      // while a valid BA session cookie exists (or vice versa). Only
-      // bounce when neither credential is present; the api-client
+      // Better Auth only: if a BA session cookie exists, /auth/me failing
+      // is transient — retry once below and do not log the user out. Only
+      // bounce to sign-in when no BA session is present; the api-client
       // interceptor owns recovery for in-flight requests.
-      const stillHasToken = !!(useAuthStore.getState().auth.accessToken)
-      if (stillHasToken) return
       const { data } = await authClient.getSession().catch(() => ({ data: null }))
       if (data?.session) {
         // BA session exists but /auth/me failed — retry once via apiClient
@@ -138,12 +135,12 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
     })
   }, [navigate])
 
-  // Proactive token keepalive: call /auth/me every 5 minutes.
-  // When the access token expires during active use, this triggers the 401
-  // interceptor → exponential backoff refresh → token rotates before the
-  // user hits a real request (like Save on a form they've been editing).
+  // Proactive session keepalive: call /auth/me every 5 minutes.
+  // If the BA session lapses during active use, this triggers the 401
+  // interceptor → BA session recovery before the user hits a real
+  // request (like Save on a form they've been editing).
   // The catch is silent: transient failures are handled by the interceptor
-  // with exponential backoff, and we don't want to disrupt the user here.
+  // with backoff, and we don't want to disrupt the user here.
   useEffect(() => {
     if (!isAuthenticated) return
 
@@ -164,7 +161,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
           })
         }
       } catch {
-        // Silent — the interceptor handles 401 with exponential backoff.
+        // Silent — the interceptor handles 401 with BA recovery + backoff.
         // A momentary failure here won't redirect or clear auth.
       }
     }, 5 * 60 * 1000)

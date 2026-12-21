@@ -31,7 +31,6 @@ vi.mock('@/stores/auth-store', () => ({
     (selector: (s: any) => unknown) =>
       selector({
         auth: {
-          accessToken: 'tok',
           user: mockAuthState.user,
           setUser: () => {},
           reset: () => {},
