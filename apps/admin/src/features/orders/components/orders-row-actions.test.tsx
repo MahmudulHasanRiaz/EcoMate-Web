@@ -119,7 +119,7 @@ describe('Orders row actions and bulk assignment', () => {
     bulkAssignOnChange = null
   })
 
-  it('three-dot menu no longer contains an Assign to section', async () => {
+  it('three-dot menu contains an Assign to submenu trigger', async () => {
     mockSuccessfulAPIs()
     const { container, getByText } = await renderOrders()
 
@@ -142,7 +142,7 @@ describe('Orders row actions and bulk assignment', () => {
     await vi.waitFor(() => {
       const items = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent || '')
       expect(items.some((t) => t.includes('View Details'))).toBe(true)
-      expect(items.some((t) => t.includes('Assign to'))).toBe(false)
+      expect(items.some((t) => t.includes('Assign to'))).toBe(true)
       expect(items.some((t) => t.includes('Unassign'))).toBe(false)
       expect(items.some((t) => t.includes('Alice'))).toBe(false)
       expect(items.some((t) => t.includes('Bob'))).toBe(false)
