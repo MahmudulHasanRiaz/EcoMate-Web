@@ -25,6 +25,10 @@ export const COURIER_FIELD_LIMITS = {
   phone: 40,
   address: 490,
   note: 480,
+  // Steadfast rejects item_description > 255 chars (live 2026-12-21,
+  // fixedplus) — it is NOT the 480 note limit. Applied as the safe cap
+  // for every courier's item/product description too.
+  itemDescription: 255,
 } as const;
 
 /**
@@ -72,6 +76,42 @@ export function sanitizeCourierText(value: string | null | undefined, max: numbe
     if (/^[\x00-\x7F]*$/.test(trimmed)) return trimmed;
   }
   return truncateGraphemes(trimmed, max);
+}
+
+/**
+ * Item description for a courier payload, capped at `max` (default the
+ * Steadfast 255). Short lists pass through unchanged; long lists keep the
+ * first items that fit and summarize the rest as "+N more" so the parcel
+ * label still says what is inside; a single over-long name is cut with an
+ * ellipsis. Sanitized like every other courier text field.
+ */
+export function summarizeItemDescription(
+  names: string[],
+  max: number = COURIER_FIELD_LIMITS.itemDescription,
+): string {
+  const clean = names
+    .map((n) => sanitizeCourierText(n, max))
+    .filter((n) => n.length > 0);
+  if (clean.length === 0) return '';
+  if (clean.length === 1 && names[0].trim().length > max) {
+    return `${sanitizeCourierText(clean[0], max - 1)}…`;
+  }
+  const joined = clean.join(', ');
+  if (joined.length <= max) return joined;
+  const kept: string[] = [];
+  for (let i = 0; i < clean.length; i++) {
+    const remaining = clean.length - i - 1;
+    const suffix = remaining > 0 ? `, +${remaining} more` : '';
+    const candidate = [...kept, clean[i]].join(', ') + suffix;
+    if (candidate.length > max) break;
+    kept.push(clean[i]);
+  }
+  if (kept.length === 0 || (clean.length === 1 && names[0].trim().length > max)) {
+    // One name alone overflows: ellipsis cut, still within max.
+    return `${sanitizeCourierText(clean[0], max - 1)}…`;
+  }
+  const remaining = clean.length - kept.length;
+  return remaining > 0 ? `${kept.join(', ')}, +${remaining} more` : kept.join(', ');
 }
 
 /**

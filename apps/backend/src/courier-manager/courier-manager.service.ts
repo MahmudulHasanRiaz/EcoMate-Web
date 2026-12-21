@@ -17,6 +17,7 @@ import {
   COURIER_FIELD_LIMITS,
   courierAddressLimit,
   sanitizeCourierText,
+  summarizeItemDescription,
 } from './courier-settle-guard';
 
 const BASE_URLS: Record<string, Record<string, string>> = {
@@ -686,10 +687,13 @@ export class CourierManagerService {
     const collectAmount = this.getCollectableAmount(order);
     const address = order.shippingAddress as Record<string, unknown> | null;
 
-    const itemDescription =
-      order.items
-        ?.map((item: any) => item.product?.name || item.manualName || 'Product')
-        .join(', ') || undefined;
+    const itemNames: string[] =
+      order.items?.map(
+        (item: any) => item.product?.name || item.manualName || 'Product',
+      ) ?? [];
+    const itemDescription = itemNames.length
+      ? summarizeItemDescription(itemNames)
+      : undefined;
 
     // Fix 5a: courier-safe name (Mx. prefix / truncate); stored order kept.
     const { sent: safeName, raw: rawName } = this.resolveCourierName(
@@ -715,7 +719,7 @@ export class CourierManagerService {
         ? sanitizeCourierText(String(order.officeNotes), COURIER_FIELD_LIMITS.note)
         : undefined,
       item_description: itemDescription
-        ? sanitizeCourierText(itemDescription, COURIER_FIELD_LIMITS.note)
+        ? sanitizeCourierText(itemDescription, COURIER_FIELD_LIMITS.itemDescription)
         : undefined,
       delivery_type: address?.deliveryType === 'hub' ? 1 : 0,
     };
@@ -1009,10 +1013,13 @@ export class CourierManagerService {
     const total = this.getCollectableAmount(order);
     const address = order.shippingAddress as Record<string, unknown> | null;
 
-    const itemDescription =
-      order.items
-        ?.map((item: any) => item.product?.name || item.manualName || 'Product')
-        .join(', ') || undefined;
+    const itemNames: string[] =
+      order.items?.map(
+        (item: any) => item.product?.name || item.manualName || 'Product',
+      ) ?? [];
+    const itemDescription = itemNames.length
+      ? summarizeItemDescription(itemNames)
+      : undefined;
 
     // Fix 5a: courier-safe name (Mx. prefix / truncate); stored order kept.
     const { sent: safeName } = this.resolveCourierName(
@@ -1056,7 +1063,10 @@ export class CourierManagerService {
       );
     }
     if (itemDescription) {
-      payload.item_description = sanitizeCourierText(itemDescription, COURIER_FIELD_LIMITS.note);
+      payload.item_description = sanitizeCourierText(
+        itemDescription,
+        COURIER_FIELD_LIMITS.itemDescription,
+      );
     }
     if (address?.cityId) {
       payload.recipient_city = address.cityId;
@@ -1744,10 +1754,13 @@ export class CourierManagerService {
       'customer_name',
     );
 
-    const itemDescription =
-      order.items
-        ?.map((item: any) => item.product?.name || item.manualName || 'Product')
-        .join(', ') || 'Product';
+    const itemNames: string[] =
+      order.items?.map(
+        (item: any) => item.product?.name || item.manualName || 'Product',
+      ) ?? [];
+    const itemDescription = itemNames.length
+      ? summarizeItemDescription(itemNames)
+      : 'Product';
 
     const payload: Record<string, unknown> = {
       // Task 6 doc-literal payload (REDx API and Webhook Documentation.md,
@@ -1792,7 +1805,10 @@ export class CourierManagerService {
       value: String(total),
       is_closed_box: false,
       parcel_details_json: order.items?.map((item: any) => ({
-        name: item.product?.name || item.manualName || 'Product',
+        name: sanitizeCourierText(
+          item.product?.name || item.manualName || 'Product',
+          COURIER_FIELD_LIMITS.itemDescription,
+        ),
         category: 'Apparel',
         value: Number(item.price || 0),
       })) || [{ name: itemDescription, category: 'Apparel', value: total }],
@@ -2109,10 +2125,13 @@ export class CourierManagerService {
       // Task 10: strip applied; 254 kept (Carrybee-side bound, noted).
       payload.special_instruction = sanitizeCourierText(String(order.officeNotes), 254);
     }
-    const itemDescription =
-      order.items
-        ?.map((item: any) => item.product?.name || item.manualName || 'Product')
-        .join(', ') || undefined;
+    const itemNames: string[] =
+      order.items?.map(
+        (item: any) => item.product?.name || item.manualName || 'Product',
+      ) ?? [];
+    const itemDescription = itemNames.length
+      ? summarizeItemDescription(itemNames, 254)
+      : undefined;
     if (itemDescription) {
       payload.product_description = sanitizeCourierText(itemDescription, 254);
     }
@@ -2804,7 +2823,9 @@ export class CourierManagerService {
             courierAddressLimit('steadfast'),
           ),
           cod_amount: this.getCollectableAmount(order),
-          note: order.officeNotes || null,
+          note: order.officeNotes
+            ? sanitizeCourierText(String(order.officeNotes), COURIER_FIELD_LIMITS.note)
+            : null,
         };
         // Owner Q13 (2026-10-23): the /extended bulk endpoint accepts
         // these PER ORDER (the legacy endpoint read them from the top
@@ -2817,14 +2838,12 @@ export class CourierManagerService {
             ? this.normalizePhone(bulkAddress.phone as string)
             : null);
         if (bulkSecondary) entry.alternative_phone = bulkSecondary;
-        const bulkDescription = order.items
-          ?.map((item: any) => item.product?.name || item.manualName || 'Product')
-          .join(', ');
-        if (bulkDescription) {
-          entry.item_description = sanitizeCourierText(
-            bulkDescription,
-            COURIER_FIELD_LIMITS.note,
-          );
+        const bulkNames: string[] =
+          order.items?.map(
+            (item: any) => item.product?.name || item.manualName || 'Product',
+          ) ?? [];
+        if (bulkNames.length) {
+          entry.item_description = summarizeItemDescription(bulkNames);
         }
         const bulkLot = Array.isArray(order.items)
           ? order.items.reduce(
