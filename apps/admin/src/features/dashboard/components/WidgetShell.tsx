@@ -21,10 +21,16 @@ interface WidgetShellProps {
   iconTone?: StatusTone
 }
 
+// Height contract: content height by default (mobile single-column and
+// stacked rails must never stretch a card to its column). Equal-height
+// rows opt in from the parent grid cell at md+ (DashboardGrid wrapper
+// `[&>*]:md:h-full`); a shell that is itself a grid item is stretched
+// by the grid. Never put h-full here: in a stacked column every card
+// would take 100% of the whole column height (huge empty card bug).
 export function WidgetShell({ title, description, isLoading, error, onRetry, children, className = '', action, icon, iconTone = 'info' }: WidgetShellProps) {
   if (error) {
     return (
-      <Card className={cn('h-full', className)}>
+      <Card className={cn('h-auto', className)}>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">{title}</CardTitle>
         </CardHeader>
@@ -45,20 +51,20 @@ export function WidgetShell({ title, description, isLoading, error, onRetry, chi
 
   if (isLoading) {
     return (
-      <Card className={cn('h-full', className)}>
+      <Card className={cn('h-auto', className)}>
         <CardHeader className="pb-3">
           <Skeleton className="h-4 w-32" />
           {description && <Skeleton className="h-3 w-48 mt-1" />}
         </CardHeader>
         <CardContent>
-          <Skeleton className="h-40 w-full rounded-[4px]" />
+          <Skeleton className="h-28 w-full rounded-[4px] md:h-40" />
         </CardContent>
       </Card>
     )
   }
 
   return (
-    <Card className={cn('chart-card h-full', className)}>
+    <Card className={cn('chart-card h-auto', className)}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
         <div className="flex min-w-0 items-center gap-2.5">
           {icon ? <span className={cn('chart-card-header-icon shrink-0 border', TONE_SOFT_BADGE[iconTone])}>{icon}</span> : null}

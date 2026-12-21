@@ -19,6 +19,7 @@ function loadCachedUser(): AuthUser | null {
             firstName: u.firstName,
             lastName: u.lastName,
             username: u.username,
+            avatar: u.avatar ?? null,
           }
         }
       }
@@ -50,6 +51,8 @@ interface AuthUser {
   username?: string
   /** TOTP enrolment state from /auth/me (Phase 3); absent on old backends. */
   twoFactorEnabled?: boolean
+  /** Manual avatar from /auth/me (BA image / employee photo); null = Gravatar/initials. */
+  avatar?: string | null
 }
 
 /**

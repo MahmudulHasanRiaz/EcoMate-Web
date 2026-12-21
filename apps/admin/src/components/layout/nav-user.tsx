@@ -19,8 +19,9 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import useDialogState from '@/hooks/use-dialog-state'
 import { useAuthStore } from '@/stores/auth-store'
-import { useLicenseStore } from '@/stores/license-store'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { gravatarUrl } from '@/lib/gravatar'
+import { canAccessLicense } from '@/lib/license-access'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -75,7 +76,6 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
   const isMon = pathname.startsWith('/mon')
 
   const user = useAuthStore((s) => s.auth.user)
-  const hasFeature = useLicenseStore((s) => s.hasFeature)
 
   const email = user?.email || 'admin@ecomate.com'
   const role = user?.role || 'admin'
@@ -113,7 +113,25 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
     ? employee.designation?.name || roleLabel
     : roleLabel
 
-  const canSeeSystem = hasFeature('admin_settings')
+  // License & Plan: admin/superadmin role, or manage_license preset
+  // grant — never a licence feature flag (Boss 2026-12-21).
+  const canSeeLicense = canAccessLicense(role, user?.permissions)
+
+  // Avatar priority (Boss 2026-12-21): manual avatar first, then the
+  // email's Gravatar (d=404 → initials fallback when none exists).
+  const [gravatar, setGravatar] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    if (!user?.avatar) {
+      gravatarUrl(email).then((url) => {
+        if (live) setGravatar(url)
+      })
+    }
+    return () => {
+      live = false
+    }
+  }, [email, user?.avatar])
+  const avatarSrc = user?.avatar || gravatar || undefined
 
   // Make the advertised ⇧⌘Q shortcut real instead of decorative.
   useEffect(() => {
@@ -129,7 +147,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
 
   return (
     <>
-      <SidebarMenu>
+      <SidebarMenu className={isHeader ? 'w-auto' : undefined}>
         <SidebarMenuItem className={isHeader ? 'px-0 pb-0' : 'px-1.5 pb-1.5'}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -138,7 +156,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                 aria-label='Account menu'
                 className={
                   isHeader
-                    ? 'w-auto h-8 gap-1.5 px-1.5 py-1 transition-all duration-150 border border-transparent hover:bg-surface-hover rounded-md data-[state=open]:bg-surface-hover'
+                    ? 'w-auto h-8 gap-1.5 px-1 py-1 min-[480px]:px-1.5 transition-all duration-150 border border-transparent hover:bg-surface-hover rounded-md data-[state=open]:bg-surface-hover'
                     : 'w-full h-9 gap-2 px-2 py-1 transition-all duration-150 border border-border/60 hover:bg-surface-raised rounded-md shadow-2xs data-[state=open]:bg-surface-raised'
                 }
               >
@@ -155,6 +173,9 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                   title={employee ? 'View Employee Profile' : undefined}
                 >
                   <Avatar className='h-6 w-6 rounded-md border border-border/70 shrink-0'>
+                    {avatarSrc && (
+                      <AvatarImage src={avatarSrc} alt={displayName} className='object-cover' />
+                    )}
                     <AvatarFallback className='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-[10px]'>
                       {initials}
                     </AvatarFallback>
@@ -185,6 +206,9 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                   >
                     <div className="flex items-center gap-2.5 text-start">
                       <Avatar className="h-9 w-9 rounded-md border border-border/70 group-hover:border-primary/50 transition-colors">
+                        {avatarSrc && (
+                          <AvatarImage src={avatarSrc} alt={displayName} className='object-cover' />
+                        )}
                         <AvatarFallback className="rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs">
                           {initials}
                         </AvatarFallback>
@@ -207,6 +231,9 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                 ) : (
                   <div className='flex items-center gap-2.5 px-2.5 py-2 text-start'>
                     <Avatar className='h-9 w-9 rounded-md border border-border/70'>
+                      {avatarSrc && (
+                        <AvatarImage src={avatarSrc} alt={displayName} className='object-cover' />
+                      )}
                       <AvatarFallback className='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs'>
                         {initials}
                       </AvatarFallback>
@@ -274,7 +301,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                     Change Password
                   </DropdownMenuItem>
                 )}
-                {canSeeSystem && (
+                {canSeeLicense && (
                   <DropdownMenuItem
                     onSelect={() => navigate({ to: '/mon/settings/license' })}
                     className="rounded-md focus:bg-muted py-1.5 px-2.5 text-xs gap-2 font-medium cursor-pointer"

@@ -57,7 +57,7 @@ export function OrderStatusChart({ dateRange, userRole }: WidgetProps) {
         }
       >
         {chartData.length === 0 ? (
-          <div className="empty-state min-h-48 text-sm">
+          <div className="empty-state min-h-32 md:min-h-48 text-sm">
             No orders in this period
           </div>
         ) : (

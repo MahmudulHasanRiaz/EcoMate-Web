@@ -80,6 +80,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
       firstName?: string
       lastName?: string
       username?: string
+      avatar?: string | null
     }) => {
       setUser({
         id: u.id,
@@ -89,6 +90,7 @@ export function AuthenticatedLayout({ children }: AuthenticatedLayoutProps) {
         firstName: u.firstName,
         lastName: u.lastName,
         username: u.username,
+        avatar: u.avatar ?? null,
       })
       setSessionState('authenticated')
       if (u.role === 'packing_assistant') {

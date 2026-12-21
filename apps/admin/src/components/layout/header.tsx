@@ -4,6 +4,8 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { NavUser } from './nav-user'
 import { HeaderChromeContext } from '@/context/header-chrome-provider'
+import { useIsMobile } from '@/hooks/use-mobile'
+import { useAttendancePresence } from '@/lib/attendance-presence'
 
 type HeaderProps = React.HTMLAttributes<HTMLElement> & {
   fixed?: boolean
@@ -12,6 +14,11 @@ type HeaderProps = React.HTMLAttributes<HTMLElement> & {
 
 export function Header({ className, fixed, children, ...props }: HeaderProps) {
   const [offset, setOffset] = useState(0)
+  const isMobile = useIsMobile()
+  const clockApplicable = useAttendancePresence((s) => s.clockApplicable)
+  // Mobile + clock: clock owns the header spot, account lives at the
+  // sidebar bottom. No clock → account stays here (never dead space).
+  const showAccountInHeader = !isMobile || !clockApplicable
 
   useEffect(() => {
     const onScroll = () => {
@@ -55,9 +62,17 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
             control. Theme switching lives inside the account menu;
             purge-cache floats on desktop and lives inside the account
             menu on mobile. The attendance clock portals into its slot. */}
-        <div className='ms-auto flex shrink-0 items-center gap-0.5 rounded-lg border border-border/60 bg-surface-raised/60 p-0.5'>
-          <div data-attendance-clock-slot className='flex shrink-0 items-center' />
-          <NavUser variant='header' />
+        {/* Bordered cluster ONLY when the clock actually renders (employee
+            + app attendance allowed). :has() on the portal slot: when the
+            clock is absent the avatar stands alone — no bordered dead
+            space beside it (Boss 2026-12-21). When present, clock pill +
+            divider + avatar read as one compact control. */}
+        <div className='ms-auto flex w-fit shrink-0 items-center gap-0.5 rounded-lg has-[>[data-attendance-clock-slot]:not(:empty)]:border has-[>[data-attendance-clock-slot]:not(:empty)]:border-border/60 has-[>[data-attendance-clock-slot]:not(:empty)]:bg-surface-raised/60 has-[>[data-attendance-clock-slot]:not(:empty)]:p-0.5'>
+          <div
+            data-attendance-clock-slot
+            className='flex shrink-0 items-center empty:hidden [&:not(:empty)]:border-e [&:not(:empty)]:border-border/60 [&:not(:empty)]:pe-0.5'
+          />
+          {showAccountInHeader && <NavUser variant='header' />}
         </div>
       </div>
     </header>

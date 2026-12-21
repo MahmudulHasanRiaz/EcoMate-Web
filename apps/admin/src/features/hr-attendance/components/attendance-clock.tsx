@@ -13,6 +13,7 @@ import {
 import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { createPortal } from 'react-dom'
 import { useAuthStore } from '@/stores/auth-store'
+import { useAttendancePresence } from '@/lib/attendance-presence'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
@@ -137,6 +138,15 @@ function ClockBody() {
   const day: MyDayState | undefined = today.data
   const state: DayStateValue = day?.state ?? 'none'
 
+  // Publish applicability for header/sidebar placement (mobile: clock
+  // takes the header spot, account moves to the sidebar bottom).
+  const applicable =
+    signedIn && isEmployee && !(day && day.appAllowed === false)
+  const setClockApplicable = useAttendancePresence((s) => s.setClockApplicable)
+  useEffect(() => {
+    setClockApplicable(applicable)
+  }, [applicable, setClockApplicable])
+
   if (!signedIn || !isEmployee) return null
   // System mode (MACHINE) or the employee's own method blocks app attendance —
   // hide the control entirely rather than offering a button that cannot work.
@@ -155,12 +165,12 @@ function ClockBody() {
           type='button'
           aria-label='Attendance clock'
           className={cn(
-            'group inline-flex h-8 shrink-0 items-center gap-1.5 sm:gap-2 rounded-md px-2 text-xs',
+            'group inline-flex h-8 shrink-0 items-center gap-1.5 sm:gap-2 rounded-md px-1.5 sm:px-2 text-xs',
             'border border-transparent transition-all duration-150',
             'hover:bg-surface-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
           )}
         >
-          <div className='max-[479px]:hidden flex items-center gap-1 text-[11px] font-medium tabular-nums text-muted-foreground group-hover:text-foreground transition-colors'>
+          <div className='flex items-center gap-1 text-[11px] font-medium tabular-nums text-muted-foreground group-hover:text-foreground transition-colors'>
             <Clock className='size-3 shrink-0 text-muted-foreground/70' />
             <span>{clock}</span>
           </div>

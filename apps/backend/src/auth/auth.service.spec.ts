@@ -439,7 +439,7 @@ describe('AuthService', () => {
 
       expect(prisma.employee.findFirst).toHaveBeenCalledWith({
         where: { betterAuthUserId: 'ba-1' },
-        select: { id: true },
+        select: { id: true, profilePictureUrl: true },
       });
       expect(result.isEmployee).toBe(true);
     });

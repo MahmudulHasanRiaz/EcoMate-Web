@@ -393,7 +393,7 @@ export function OperationalKpiStrip({ dateRange, preset, view = 'activity' }: Wi
       {!isLoading && !hasError && allTiles.length === 0 && (
         <p className="empty-state rounded-[4px] border text-sm">No KPI data for this period yet.</p>
       )}
-      <div key={view} className="grid auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2.5">
+      <div key={view} className="grid auto-rows-auto md:auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2.5">
         {allTiles.map((tile, i) => {
           // G5: a creation/cohort total has no status filter, so it must not
           // look clickable — it renders as a plain card (no link, no hover

@@ -10,7 +10,7 @@ interface DashboardGridProps {
 
 export function DashboardGrid({ configs, widgetProps }: DashboardGridProps) {
   return (
-    <div className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:items-stretch md:gap-4 lg:grid-cols-3 xl:grid-cols-4">
       {configs.map((cfg, i) => {
         const colSpan = cfg.sizes?.xl ?? cfg.defaultSpan
         // Spans apply at every multi-column breakpoint, not xl only:
@@ -23,7 +23,7 @@ export function DashboardGrid({ configs, widgetProps }: DashboardGridProps) {
         }
         const spanClass = spanMap[colSpan] || ''
         return (
-          <div key={cfg.id} className={`${spanClass} col-span-1 h-full min-w-0 animate-rise [&>*]:h-full`} style={riseStyle(i)}>
+          <div key={cfg.id} className={`${spanClass} col-span-1 min-w-0 animate-rise md:h-full [&>*]:md:h-full`} style={riseStyle(i)}>
             <cfg.component
               dateRange={widgetProps.dateRange}
               preset={widgetProps.preset}

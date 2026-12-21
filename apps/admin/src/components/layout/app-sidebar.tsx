@@ -7,6 +7,9 @@ import { TeamSwitcher } from './team-switcher'
 import { useLicenseStore } from '@/stores/license-store'
 import { useAuthStore } from '@/stores/auth-store'
 import { filterNavItems } from './data/sidebar-filter'
+import { NavUser } from './nav-user'
+import { useIsMobile } from '@/hooks/use-mobile'
+import { useAttendancePresence } from '@/lib/attendance-presence'
 
 const EMPTY_PERMISSIONS: string[] = []
 
@@ -15,6 +18,8 @@ export function AppSidebar() {
   const { activePanel } = usePanel()
   const features = useLicenseStore((s) => s.features)
   const permissions = useAuthStore((s) => s.auth.user?.permissions) ?? EMPTY_PERMISSIONS
+  const isMobile = useIsMobile()
+  const clockApplicable = useAttendancePresence((s) => s.clockApplicable)
 
   // Support Enquiries is licence-gated (admin_support_enquiries); the
   // static sidebar data predates that key, so attach the gate here.
@@ -56,6 +61,14 @@ export function AppSidebar() {
       <SidebarFooter>
         {filteredFooter.length > 0 && (
           <NavGroup title='' items={filteredFooter} />
+        )}
+        {/* Mobile + attendance clock in the header → account widget
+            lives here at the sidebar bottom instead (Boss 2026-12-21).
+            Desktop keeps account in the header beside the clock. */}
+        {isMobile && clockApplicable && (
+          <div className='border-t border-border/60 pt-1.5'>
+            <NavUser variant='sidebar' />
+          </div>
         )}
       </SidebarFooter>
       <SidebarRail />

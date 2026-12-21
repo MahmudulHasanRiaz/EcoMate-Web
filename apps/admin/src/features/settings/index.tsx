@@ -9,9 +9,13 @@ import { GlobalSearchBar } from '@/components/global-search-bar'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SidebarNav } from './components/sidebar-nav'
+import { useAuthStore } from '@/stores/auth-store'
+import { canAccessLicense } from '@/lib/license-access'
 
 export function Settings() {
   const { pathname } = useLocation()
+  const authUser = useAuthStore((s) => s.auth.user)
+  const showLicense = canAccessLicense(authUser?.role, authUser?.permissions)
   const isMon = pathname.includes('/mon/')
   const [isLoading] = useState(false)
 
@@ -63,7 +67,7 @@ export function Settings() {
       groupLabel: 'System',
       items: [
         { title: 'Order Statuses', href: '/mon/settings/order-statuses', icon: <RefreshCw size={18} /> },
-        { title: 'License Settings', href: '/mon/settings/license', icon: <Key size={18} /> },
+        ...(showLicense ? [{ title: 'License Settings', href: '/mon/settings/license', icon: <Key size={18} /> }] : []),
         { title: 'Mobile App', href: '/mon/settings/mobile', icon: <Smartphone size={18} />, feature: 'mobile_distribution', lockedWhenUnlicensed: true },
         { title: 'Price Label', href: '/mon/settings/price-label', icon: <Printer size={18} />, feature: 'admin_price_tags', lockedWhenUnlicensed: true },
       ],

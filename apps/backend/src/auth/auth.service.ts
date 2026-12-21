@@ -388,22 +388,26 @@ export class AuthService implements OnModuleInit, OnModuleDestroy {
     }
 
     const { betterAuthUserId, ...profile } = user;
-    const twoFactorEnabled = betterAuthUserId
-      ? !!(
-          await this.prisma.betterAuthUser.findUnique({
-            where: { id: betterAuthUserId },
-            select: { twoFactorEnabled: true },
-          })
-        )?.twoFactorEnabled
-      : false;
-    const isEmployee = betterAuthUserId
-      ? !!(await this.prisma.employee.findFirst({
+    const baUser = betterAuthUserId
+      ? await this.prisma.betterAuthUser.findUnique({
+          where: { id: betterAuthUserId },
+          select: { twoFactorEnabled: true, image: true },
+        })
+      : null;
+    const twoFactorEnabled = !!baUser?.twoFactorEnabled;
+    const employee = betterAuthUserId
+      ? await this.prisma.employee.findFirst({
           where: { betterAuthUserId },
-          select: { id: true },
-        }))
-      : false;
+          select: { id: true, profilePictureUrl: true },
+        })
+      : null;
+    const isEmployee = !!employee;
+    // Manual avatar: BA profile image first, then the employee photo.
+    // Null when neither is set — the admin falls back to Gravatar, then
+    // initials. Never fabricate one server-side.
+    const avatar = baUser?.image || employee?.profilePictureUrl || null;
 
-    return { ...profile, isEmployee, twoFactorEnabled };
+    return { ...profile, isEmployee, twoFactorEnabled, avatar };
   }
 
   async updateProfile(userId: string, dto: UpdateProfileDto) {

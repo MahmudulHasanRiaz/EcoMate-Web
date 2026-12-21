@@ -112,7 +112,7 @@ export function DashboardWrapper({ route }: DashboardWrapperProps) {
               (minmax) so it never squeezes below a usable width on
               narrower lg screens; the main column absorbs the shrink.
               Wording/spacing stay this product's own. */}
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(300px,3fr)]">
             {/* Left 70% Column */}
             <div className="min-w-0 space-y-4 animate-rise" style={riseStyle(1)}>
               <PendingOrders
