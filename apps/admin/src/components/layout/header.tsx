@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { NavUser } from './nav-user'
+import { EcoMateLogo } from '@/assets/logo'
 import { HeaderChromeContext } from '@/context/header-chrome-provider'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { useAttendancePresence } from '@/lib/attendance-presence'
@@ -61,6 +62,20 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
         <HeaderChromeContext value={true}>
           {children}
         </HeaderChromeContext>
+        {/* Mobile centre brand (Boss 2026-12-21): search is icon-only
+            on mobile, so the middle is the EcoMate lockup instead of
+            dead space. Absolute centre = balanced regardless of the
+            left/right cluster widths; desktop keeps its search bar. */}
+        <div
+          aria-hidden='true'
+          data-header-mobile-logo
+          className='pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 md:hidden'
+        >
+          <EcoMateLogo className='size-6 shrink-0 text-primary' />
+          <span className='text-[15px] font-bold leading-none tracking-tight text-foreground'>
+            EcoMate
+          </span>
+        </div>
         {/* Right-hand cluster (multi-tenant arrangement, Boss 2026-12-19):
             attendance wizard immediately beside the account wizard at the
             top, sharing one container so the pair reads as a single
@@ -76,7 +91,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
             <div
               aria-hidden='true'
               data-clock-slot-skeleton
-              className='h-9 w-[8rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
+              className='h-9 w-[4.75rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
             />
           )}
           {showAccountInHeader && <NavUser variant='header' />}

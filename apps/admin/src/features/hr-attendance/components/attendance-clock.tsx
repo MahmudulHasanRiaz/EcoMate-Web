@@ -33,15 +33,23 @@ import {
 /**
  * State styling with WCAG AA accessible contrast for light and dark themes.
  */
+/**
+ * Half widget (Boss 2026-12-21): icon + time only, no status text.
+ * Status is carried purely by pill colour, readable at a glance:
+ * working = green (live pulse), on_break = amber/yellow (live pulse,
+ * break time running), checked_out = rose/red soft (day done, still),
+ * none/before_work = neutral (neither in nor out). Full status text
+ * lives in the popover + aria-label.
+ */
 const STATE_TONE: Record<DayStateValue, string> = {
   none: 'bg-muted/80 text-muted-foreground border-border/50',
   before_work: 'bg-muted/80 text-muted-foreground border-border/50',
   working:
-    'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+    'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/50',
   on_break:
-    'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30',
+    'bg-amber-400/25 text-amber-800 dark:text-amber-200 border-amber-500/60',
   checked_out:
-    'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30',
+    'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/40',
 }
 
 const STATE_DOT: Record<DayStateValue, string> = {
@@ -49,7 +57,7 @@ const STATE_DOT: Record<DayStateValue, string> = {
   before_work: 'bg-muted-foreground/50',
   working: 'bg-emerald-500',
   on_break: 'bg-amber-500',
-  checked_out: 'bg-sky-500',
+  checked_out: 'bg-rose-500',
 }
 
 const STATE_LABEL: Record<DayStateValue, string> = {
@@ -58,15 +66,6 @@ const STATE_LABEL: Record<DayStateValue, string> = {
   working: 'Working',
   on_break: 'On Break',
   checked_out: 'Checked Out',
-}
-
-/** Compact pill label — short so the header slot width is stable. */
-const STATE_SHORT_LABEL: Record<DayStateValue, string> = {
-  none: 'Not In',
-  before_work: 'Not In',
-  working: 'In',
-  on_break: 'Break',
-  checked_out: 'Out',
 }
 
 /**
@@ -149,7 +148,7 @@ function ClockSkeleton() {
     <div
       aria-hidden='true'
       data-clock-skeleton
-      className='h-9 w-[8rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
+      className='h-9 w-[4.75rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
     />
   )
 }
@@ -216,36 +215,37 @@ function ClockBody() {
       <PopoverTrigger asChild>
         <button
           type='button'
-          aria-label='Attendance clock'
+          data-attendance-clock
+          data-state={state}
+          aria-label={`Attendance clock — ${STATE_LABEL[state]}, ${clock}`}
+          title={STATE_LABEL[state]}
           className={cn(
-            'group inline-flex h-9 w-auto min-w-[8rem] shrink-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] px-2.5 text-xs leading-none',
+            'group inline-flex h-9 w-[4.75rem] shrink-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-xs leading-none',
             'border transition-colors duration-150',
             STATE_TONE[state],
             'hover:brightness-[0.98] dark:hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
           )}
         >
-          <Clock className='size-3.5 shrink-0 opacity-70' />
+          <span className='relative shrink-0'>
+            <Clock className='size-3.5 opacity-80' />
+            {(state === 'working' || state === 'on_break') && (
+              <span aria-hidden='true' className='absolute -right-1 -top-1 flex size-2'>
+                <span
+                  className={cn(
+                    'absolute inline-flex h-full w-full animate-ping rounded-full opacity-60',
+                    state === 'working' ? 'bg-emerald-400' : 'bg-amber-400'
+                  )}
+                />
+                <span
+                  className={cn(
+                    'relative inline-flex size-2 rounded-full ring-1 ring-background',
+                    STATE_DOT[state]
+                  )}
+                />
+              </span>
+            )}
+          </span>
           <span className='whitespace-nowrap font-semibold tabular-nums'>{clock}</span>
-          <span aria-hidden='true' className='h-3 w-px bg-current opacity-20' />
-          {state === 'working' || state === 'on_break' ? (
-            <span className='relative flex size-2 shrink-0 items-center justify-center'>
-              <span
-                className={cn(
-                  'absolute inline-flex h-full w-full animate-ping rounded-full opacity-60',
-                  state === 'working' ? 'bg-emerald-400' : 'bg-amber-400'
-                )}
-              />
-              <span
-                className={cn(
-                  'relative inline-flex size-1.5 rounded-full',
-                  STATE_DOT[state]
-                )}
-              />
-            </span>
-          ) : (
-            <span className={cn('size-1.5 shrink-0 rounded-full', STATE_DOT[state])} />
-          )}
-          <span className='whitespace-nowrap font-semibold'>{STATE_SHORT_LABEL[state]}</span>
         </button>
       </PopoverTrigger>
 

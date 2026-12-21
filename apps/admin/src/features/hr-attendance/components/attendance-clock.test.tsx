@@ -89,7 +89,7 @@ describe('AttendanceClock', () => {
     auth.user = null
     mockRoutes({ state: 'before_work', ...BASE })
     wrap(<AttendanceClock />)
-    expect(document.querySelector('[aria-label="Attendance clock"]')).toBeNull()
+    expect(document.querySelector('[data-attendance-clock]')).toBeNull()
   })
 
   it('renders nothing when no Employee record is linked to the account', async () => {
@@ -97,7 +97,7 @@ describe('AttendanceClock', () => {
     wrap(<AttendanceClock />)
     // Give the 404 probe a chance to resolve.
     await new Promise((r) => setTimeout(r, 50))
-    expect(document.querySelector('[aria-label="Attendance clock"]')).toBeNull()
+    expect(document.querySelector('[data-attendance-clock]')).toBeNull()
   })
 
   it('still renders for a staff member with NO access preset permissions', async () => {
@@ -107,7 +107,7 @@ describe('AttendanceClock', () => {
     mockRoutes({ state: 'before_work', ...BASE })
     wrap(<AttendanceClock />)
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-label="Attendance clock"]')).not.toBeNull()
+      expect(document.querySelector('[data-attendance-clock]')).not.toBeNull()
     })
   })
 
@@ -120,26 +120,29 @@ describe('AttendanceClock', () => {
     })
     wrap(<AttendanceClock />)
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-label="Attendance clock"]')).toBeNull()
+      expect(document.querySelector('[data-attendance-clock]')).toBeNull()
     })
   })
 
-  it('shows the clock and an idle state chip for an employee before work', async () => {
+  it('half widget: icon+time only, neutral tone + aria status before work', async () => {
     mockRoutes({ state: 'before_work', ...BASE })
     wrap(<AttendanceClock />)
     const trigger = await vi.waitFor(() => {
-      const el = document.querySelector('[aria-label="Attendance clock"]')
+      const el = document.querySelector('[data-attendance-clock]')
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
-    expect(trigger.textContent).toContain('Not In')
+    expect(trigger.textContent).not.toContain('Not In')
+    expect(trigger.getAttribute('data-state')).toBe('before_work')
+    expect(trigger.getAttribute('aria-label')).toContain('Not In')
+    expect(trigger.className).toContain('bg-muted')
   })
 
   it('renders a ticking Dhaka clock', async () => {
     mockRoutes({ state: 'before_work', ...BASE })
     wrap(<AttendanceClock />)
     const trigger = await vi.waitFor(() => {
-      const el = document.querySelector('[aria-label="Attendance clock"]')
+      const el = document.querySelector('[data-attendance-clock]')
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
@@ -147,15 +150,18 @@ describe('AttendanceClock', () => {
     expect(trigger.textContent).toMatch(/\d{2}:\d{2}/)
   })
 
-  it('shows In chip once checked in', async () => {
+  it('green tone once checked in, no status text', async () => {
     mockRoutes({ state: 'working', checkInAt: '2026-08-24T03:02:00.000Z', ...BASE })
     wrap(<AttendanceClock />)
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-label="Attendance clock"]')?.textContent).toContain('In')
+      const el = document.querySelector('[data-attendance-clock]')
+      expect(el?.getAttribute('data-state')).toBe('working')
+      expect(el?.className).toContain('emerald')
+      expect(el?.textContent).not.toContain('Working')
     })
   })
 
-  it('shows Out chip after checkout', async () => {
+  it('rose tone after checkout, no status text', async () => {
     mockRoutes({
       state: 'checked_out',
       checkInAt: '2026-08-24T03:02:00.000Z',
@@ -164,7 +170,10 @@ describe('AttendanceClock', () => {
     })
     wrap(<AttendanceClock />)
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-label="Attendance clock"]')?.textContent).toContain('Out')
+      const el = document.querySelector('[data-attendance-clock]')
+      expect(el?.getAttribute('data-state')).toBe('checked_out')
+      expect(el?.className).toContain('rose')
+      expect(el?.textContent).not.toContain('Out')
     })
   })
 })
@@ -181,7 +190,7 @@ describe('AttendanceClock actions', () => {
     mockRoutes({ state: 'before_work', ...BASE })
     wrap(<AttendanceClock />)
     const trigger = await vi.waitFor(() => {
-      const el = document.querySelector('[aria-label="Attendance clock"]')
+      const el = document.querySelector('[data-attendance-clock]')
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
@@ -198,7 +207,7 @@ describe('AttendanceClock actions', () => {
     mockRoutes({ state: 'working', checkInAt: '2026-08-24T03:02:00.000Z', ...BASE })
     wrap(<AttendanceClock />)
     const trigger = await vi.waitFor(() => {
-      const el = document.querySelector('[aria-label="Attendance clock"]')
+      const el = document.querySelector('[data-attendance-clock]')
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
@@ -215,7 +224,7 @@ describe('AttendanceClock actions', () => {
     mockRoutes({ state: 'on_break', checkInAt: '2026-08-24T03:02:00.000Z', ...BASE })
     wrap(<AttendanceClock />)
     const trigger = await vi.waitFor(() => {
-      const el = document.querySelector('[aria-label="Attendance clock"]')
+      const el = document.querySelector('[data-attendance-clock]')
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
@@ -236,7 +245,7 @@ describe('AttendanceClock actions', () => {
     })
     wrap(<AttendanceClock />)
     const trigger = await vi.waitFor(() => {
-      const el = document.querySelector('[aria-label="Attendance clock"]')
+      const el = document.querySelector('[data-attendance-clock]')
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
@@ -250,7 +259,7 @@ describe('AttendanceClock actions', () => {
     mockRoutes({ state: 'before_work', ...BASE })
     wrap(<AttendanceClock />)
     const trigger = await vi.waitFor(() => {
-      const el = document.querySelector('[aria-label="Attendance clock"]')
+      const el = document.querySelector('[data-attendance-clock]')
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
