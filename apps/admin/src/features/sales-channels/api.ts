@@ -189,6 +189,31 @@ export function providerFeature(kind: string): string | null {
 }
 
 /**
+ * Locked-card copy (Boss rule): the internal Website channel is never
+ * locked for internal-storefront holders — only ADDING external
+ * websites (custom/any platform) is licence-locked. The copy must say
+ * external-only, never that Sales Channels/Website as a whole is locked.
+ */
+export function lockedCardCopy(feature: string, kind?: string): { title: string; body: string } {
+  if (kind) {
+    return {
+      title: `${providerLabel(kind)} is not in your licence`,
+      body: 'Upgrade your licence to connect and sync this external store.',
+    }
+  }
+  if (feature === STORES_FEATURE) {
+    return {
+      title: 'External websites are not in your licence',
+      body: 'Your internal Website channel stays open above. Upgrade to add and sync external websites (Shopify, WooCommerce or Custom).',
+    }
+  }
+  return {
+    title: 'Not in your licence',
+    body: 'Upgrade your licence to use this channel.',
+  }
+}
+
+/**
  * Permission keys (WS-A catalogue module `stores`, feature admin_stores):
  * view_stores reads, manage_stores connect/credentials/assign/import,
  * sync_stores triggers sync. Admins/superadmin bypass by role.

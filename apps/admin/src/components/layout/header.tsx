@@ -73,7 +73,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
   return (
     <header
       className={cn(
-        'z-50 h-12 min-w-0 overflow-visible border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70',
+        'group z-50 h-12 min-w-0 overflow-visible border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70',
         fixed && 'header-fixed peer/header sticky top-0 w-[inherit]',
         className
       )}
@@ -91,9 +91,23 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
             a screen that still renders its own ThemeSwitch/ProfileDropdown
             collapses to nothing instead of duplicating them. The header's own
             cluster below sits OUTSIDE this provider, so it is unaffected. */}
-        <HeaderChromeContext value={true}>
-          {children}
-        </HeaderChromeContext>
+        {/* Page-title overlap (Boss 2026-12-21): ~30 pages put their
+            <h1> page name in the header, where it ran under the mobile
+            centre logo. Below md the title is sr-only (screen readers
+            keep the heading; Boss: no page name in the mobile header
+            is better than an overlap; the logo also yields below md
+            on the rare
+            pages whose header carries a local search input). Desktop
+            keeps the title, truncated instead of pushing the right
+            cluster. */}
+        <div
+          data-header-children
+          className='flex min-w-0 flex-1 items-center gap-2 [&>*]:min-w-0 [&_h1]:min-w-0 [&_h1]:truncate [&_h1]:max-md:sr-only'
+        >
+          <HeaderChromeContext value={true}>
+            {children}
+          </HeaderChromeContext>
+        </div>
         {/* Header balance (Boss 2026-12-21): mobile left = two matching
             h-9 bordered boxes (sidebar trigger + search icon, 36+8+36
             = 80px); right clock pill is w-20 (80px), same height,
@@ -106,7 +120,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
         <div
           aria-hidden='true'
           data-header-mobile-logo
-          className='pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 md:hidden'
+          className='pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 max-md:group-has-[input]:hidden md:hidden'
         >
           {configuredLogo ? (
             <img

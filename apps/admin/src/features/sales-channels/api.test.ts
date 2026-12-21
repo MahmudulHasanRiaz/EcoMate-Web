@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildCredentials, canManageSalesChannels, canViewSalesChannels,
   defaultImportAction, isProblemStore, isValidStoreDomain,
-  providerFeature, storeStatusLabel, unwrapList, type StoreResponse,
+  lockedCardCopy, providerFeature, storeStatusLabel, unwrapList, type StoreResponse,
 } from './api'
 
 const store = (patch: Partial<StoreResponse>): StoreResponse => ({
@@ -16,6 +16,13 @@ describe('sales-channels api helpers', () => {
     expect(providerFeature('WOOCOMMERCE')).toBe('admin_woocommerce_stores')
     expect(providerFeature('CUSTOM')).toBe('admin_custom_stores')
     expect(providerFeature('NATIVE')).toBeNull()
+  })
+  it('locked copy: external-only, internal Website never locked (Boss rule)', () => {
+    const ext = lockedCardCopy('admin_stores')
+    expect(ext.title).toContain('External websites')
+    expect(ext.body).toContain('internal Website channel stays open')
+    expect(lockedCardCopy('admin_shopify_stores', 'SHOPIFY').title)
+      .toContain('Shopify is not in your licence')
   })
   it('permission keys: view vs manage, admin bypass', () => {
     expect(canViewSalesChannels({ role: 'employee', permissions: ['view_stores'] })).toBe(true)

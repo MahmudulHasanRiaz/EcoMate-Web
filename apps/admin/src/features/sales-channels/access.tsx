@@ -11,7 +11,7 @@ import { ThemeSwitch } from '@/components/theme-switch'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
-  STORES_FEATURE, canManageSalesChannels, canViewSalesChannels, providerLabel,
+  STORES_FEATURE, canManageSalesChannels, canViewSalesChannels, lockedCardCopy,
 } from './api'
 
 /**
@@ -39,19 +39,14 @@ export function useSalesChannelsAccess() {
 }
 
 export function LockedUpgradeCard({ feature, kind }: { feature: string; kind?: string }) {
+  const copy = lockedCardCopy(feature, kind)
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center gap-3 p-5">
         <Lock className="h-5 w-5 text-muted-foreground" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">
-            {kind
-              ? <>{providerLabel(kind)} is not in your licence</>
-              : 'Sales Channels is not in your licence'}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Upgrade your licence to connect and sync this store.
-          </p>
+          <p className="text-sm font-medium">{copy.title}</p>
+          <p className="text-sm text-muted-foreground">{copy.body}</p>
         </div>
         <Button asChild variant="outline">
           <Link to="/license-denied" search={{ feature }}>Upgrade licence</Link>

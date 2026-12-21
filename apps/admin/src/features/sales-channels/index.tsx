@@ -106,6 +106,12 @@ function SalesChannelsList() {
       </Header>
       <Main>
         <div className="space-y-4">
+          {/* Mobile: header title is hidden (centre-logo overlap), so the
+              page name lives in content; aria-hidden because the header
+              h1 remains the accessible heading (sr-only below md). */}
+          <h1 aria-hidden="true" className="text-lg font-semibold md:hidden">
+            Sales Channels
+          </h1>
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm text-muted-foreground">
               {externalLocked ? 'Internal channels' : isLoading ? 'Loading stores…' : (
@@ -142,7 +148,7 @@ function SalesChannelsList() {
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
-              { title: 'Internal Storefront', desc: 'Your own EcoMate website channel.', to: '/mon/settings/storefront', icon: Globe },
+              { title: 'Website', desc: 'Your internal EcoMate storefront — view and manage your website.', to: '/mon/settings/storefront', icon: Globe },
               { title: 'Showrooms', desc: 'Showroom list, branches and locations.', to: '/mon/settings/store-locations', icon: MapPin },
               { title: 'Staff', desc: 'Showroom and channel staff access.', to: '/hr/employees', icon: Users },
             ].map((c) => (

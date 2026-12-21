@@ -86,7 +86,7 @@ export function BlockedListPage() {
               placeholder='Search IP or phone...'
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className='h-9 w-64 pl-8'
+              className='h-9 w-36 pl-8 sm:w-64'
             />
           </div>
           <Dialog open={blockDialog === 'ip'} onOpenChange={(o) => { setBlockDialog(o ? 'ip' : null); if (!o) { setNewValue(''); setNewReason('') } }}>
