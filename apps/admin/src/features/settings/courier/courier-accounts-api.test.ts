@@ -12,14 +12,31 @@ import {
   type AccountFormValues,
 } from './courier-accounts-api'
 
-vi.mock('@/lib/api-client', () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+// Hoisted so the mock factory and the assertions share the exact same fns.
+const { getMock, postMock, putMock, patchMock, deleteMock } = vi.hoisted(() => ({
+  getMock: vi.fn(),
+  postMock: vi.fn(),
+  putMock: vi.fn(),
+  patchMock: vi.fn(),
+  deleteMock: vi.fn(),
 }))
 
-const getMock = vi.mocked(apiClient.get)
-const postMock = vi.mocked(apiClient.post)
-const putMock = vi.mocked(apiClient.put)
-const deleteMock = vi.mocked(apiClient.delete)
+vi.mock('@/lib/api-client', () => ({
+  apiClient: { get: getMock, post: postMock, put: putMock, patch: patchMock, delete: deleteMock },
+}))
+
+// Browser-mode full-suite runs can leak another test file's api-client mock
+// (plain async `get`, no mockImplementation) into this file's module graph
+// (CI #1024: getMock.mockImplementation is not a function, while the file
+// passes alone). Install this file's fns on the shared apiClient object so
+// courierAccountsApi — which holds the same object — always calls them.
+Object.assign(apiClient, {
+  get: getMock,
+  post: postMock,
+  put: putMock,
+  patch: patchMock,
+  delete: deleteMock,
+})
 
 const form = (over: Partial<AccountFormValues> = {}): AccountFormValues => ({
   name: 'Dhaka Shop',
