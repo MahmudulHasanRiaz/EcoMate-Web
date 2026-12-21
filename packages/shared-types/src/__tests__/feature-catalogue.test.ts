@@ -43,7 +43,7 @@ describe('grandfathering (Q-L5)', () => {
   });
 
   it('legacy license does NOT open not-yet-built micros', () => {
-    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'integration_clarity', 'gateway_piprapay', 'admin_media_folders', 'attribution_google', 'attribution_tiktok', 'feed_google', 'multiple_courier_accounts', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat']) {
+    for (const k of ['admin_unified_inbox', 'inbox_whatsapp', 'inbox_facebook', 'admin_stores', 'admin_shopify_stores', 'two_factor_auth', 'email_otp_login', 'phone_otp_login', 'integration_clarity', 'gateway_piprapay', 'admin_media_folders', 'attribution_google', 'attribution_tiktok', 'feed_google', 'multiple_courier_accounts', 'admin_checkout_leads', 'admin_advanced_inventory', 'storefront_live_chat', 'migration']) {
       expect(resolveFeatureAccess(LEGACY, k)).toBe(false);
     }
   });
@@ -130,13 +130,28 @@ describe('dependency enforcement (Phase 6 WS-E)', () => {
 });
 
 describe('2026-12-18 all-feature audit', () => {
-  it('catalogue has 119 keys including admin_product_customization', () => {
-    expect(FEATURE_KEYS).toHaveLength(119);
+  it('catalogue has 120 keys including admin_product_customization and migration', () => {
+    expect(FEATURE_KEYS).toHaveLength(120);
     expect(FEATURES).toHaveProperty('admin_product_customization');
     expect(resolveFeatureAccess([...CURRENT, 'admin_products'], 'admin_product_customization')).toBe(false);
     expect(
       resolveFeatureAccess([...CURRENT, 'admin_products', 'admin_product_customization'], 'admin_product_customization'),
     ).toBe(true);
+  });
+
+  it('migration: locked by default everywhere, override-only unlock', () => {
+    // Group O (Infrastructure, beside db_backup), main, no dependency.
+    expect(FEATURES.migration).toMatchObject({
+      group: 'O', kind: 'main', introducedIn: '2026-12-migration', defaultOpen: false,
+    });
+    expect(FEATURES.migration.dependencies).toBeUndefined();
+    // Legacy grandfathering never opens it; catalogue_v2 explicit-only.
+    expect(resolveFeatureAccess(LEGACY, 'migration')).toBe(false);
+    expect(resolveFeatureAccess(CURRENT, 'migration')).toBe(false);
+    expect(effectiveFeatures(LEGACY)).not.toContain('migration');
+    // Explicit per-licence override opens it on its own (no db_backup needed).
+    expect(resolveFeatureAccess([...CURRENT, 'migration'], 'migration')).toBe(true);
+    expect(resolveFeatureAccess(['migration'], 'migration')).toBe(true);
   });
 
   it('aliases do not bypass an explicit catalogue_v2 disable', () => {

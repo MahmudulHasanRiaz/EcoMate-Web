@@ -63,6 +63,7 @@ import { Route as AuthenticatedMonAnalyticsSalesRouteImport } from './routes/_au
 import { Route as AuthenticatedMonBackupIndexRouteImport } from './routes/_authenticated/mon/backup/index'
 import { Route as AuthenticatedMonBackupSettingsRouteImport } from './routes/_authenticated/mon/backup/settings'
 import { Route as AuthenticatedMonHelpCenterIndexRouteImport } from './routes/_authenticated/mon/help-center/index'
+import { Route as AuthenticatedMonMigrationIndexRouteImport } from './routes/_authenticated/mon/migration/index'
 import { Route as AuthenticatedMonNotificationsIndexRouteImport } from './routes/_authenticated/mon/notifications/index'
 import { Route as AuthenticatedMonPagesIndexRouteImport } from './routes/_authenticated/mon/pages/index'
 import { Route as AuthenticatedMonSecurityIndexRouteImport } from './routes/_authenticated/mon/security/index'
@@ -493,6 +494,12 @@ const AuthenticatedMonHelpCenterIndexRoute =
   AuthenticatedMonHelpCenterIndexRouteImport.update({
     id: '/mon/help-center/',
     path: '/mon/help-center/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMonMigrationIndexRoute =
+  AuthenticatedMonMigrationIndexRouteImport.update({
+    id: '/mon/migration/',
+    path: '/mon/migration/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedMonNotificationsIndexRoute =
@@ -1376,6 +1383,7 @@ export interface FileRoutesByFullPath {
   '/mon/analytics/': typeof AuthenticatedMonAnalyticsIndexRoute
   '/mon/backup/': typeof AuthenticatedMonBackupIndexRoute
   '/mon/help-center/': typeof AuthenticatedMonHelpCenterIndexRoute
+  '/mon/migration/': typeof AuthenticatedMonMigrationIndexRoute
   '/mon/notifications/': typeof AuthenticatedMonNotificationsIndexRoute
   '/mon/pages/': typeof AuthenticatedMonPagesIndexRoute
   '/mon/security/': typeof AuthenticatedMonSecurityIndexRoute
@@ -1563,6 +1571,7 @@ export interface FileRoutesByTo {
   '/mon/analytics': typeof AuthenticatedMonAnalyticsIndexRoute
   '/mon/backup': typeof AuthenticatedMonBackupIndexRoute
   '/mon/help-center': typeof AuthenticatedMonHelpCenterIndexRoute
+  '/mon/migration': typeof AuthenticatedMonMigrationIndexRoute
   '/mon/notifications': typeof AuthenticatedMonNotificationsIndexRoute
   '/mon/pages': typeof AuthenticatedMonPagesIndexRoute
   '/mon/security': typeof AuthenticatedMonSecurityIndexRoute
@@ -1752,6 +1761,7 @@ export interface FileRoutesById {
   '/_authenticated/mon/analytics/': typeof AuthenticatedMonAnalyticsIndexRoute
   '/_authenticated/mon/backup/': typeof AuthenticatedMonBackupIndexRoute
   '/_authenticated/mon/help-center/': typeof AuthenticatedMonHelpCenterIndexRoute
+  '/_authenticated/mon/migration/': typeof AuthenticatedMonMigrationIndexRoute
   '/_authenticated/mon/notifications/': typeof AuthenticatedMonNotificationsIndexRoute
   '/_authenticated/mon/pages/': typeof AuthenticatedMonPagesIndexRoute
   '/_authenticated/mon/security/': typeof AuthenticatedMonSecurityIndexRoute
@@ -1941,6 +1951,7 @@ export interface FileRouteTypes {
     | '/mon/analytics/'
     | '/mon/backup/'
     | '/mon/help-center/'
+    | '/mon/migration/'
     | '/mon/notifications/'
     | '/mon/pages/'
     | '/mon/security/'
@@ -2128,6 +2139,7 @@ export interface FileRouteTypes {
     | '/mon/analytics'
     | '/mon/backup'
     | '/mon/help-center'
+    | '/mon/migration'
     | '/mon/notifications'
     | '/mon/pages'
     | '/mon/security'
@@ -2316,6 +2328,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mon/analytics/'
     | '/_authenticated/mon/backup/'
     | '/_authenticated/mon/help-center/'
+    | '/_authenticated/mon/migration/'
     | '/_authenticated/mon/notifications/'
     | '/_authenticated/mon/pages/'
     | '/_authenticated/mon/security/'
@@ -2808,6 +2821,13 @@ declare module '@tanstack/react-router' {
       path: '/mon/help-center'
       fullPath: '/mon/help-center/'
       preLoaderRoute: typeof AuthenticatedMonHelpCenterIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mon/migration/': {
+      id: '/_authenticated/mon/migration/'
+      path: '/mon/migration'
+      fullPath: '/mon/migration/'
+      preLoaderRoute: typeof AuthenticatedMonMigrationIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/mon/notifications/': {
@@ -3941,6 +3961,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMonAnalyticsIndexRoute: typeof AuthenticatedMonAnalyticsIndexRoute
   AuthenticatedMonBackupIndexRoute: typeof AuthenticatedMonBackupIndexRoute
   AuthenticatedMonHelpCenterIndexRoute: typeof AuthenticatedMonHelpCenterIndexRoute
+  AuthenticatedMonMigrationIndexRoute: typeof AuthenticatedMonMigrationIndexRoute
   AuthenticatedMonNotificationsIndexRoute: typeof AuthenticatedMonNotificationsIndexRoute
   AuthenticatedMonPagesIndexRoute: typeof AuthenticatedMonPagesIndexRoute
   AuthenticatedMonSecurityIndexRoute: typeof AuthenticatedMonSecurityIndexRoute
@@ -4117,6 +4138,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMonAnalyticsIndexRoute: AuthenticatedMonAnalyticsIndexRoute,
   AuthenticatedMonBackupIndexRoute: AuthenticatedMonBackupIndexRoute,
   AuthenticatedMonHelpCenterIndexRoute: AuthenticatedMonHelpCenterIndexRoute,
+  AuthenticatedMonMigrationIndexRoute: AuthenticatedMonMigrationIndexRoute,
   AuthenticatedMonNotificationsIndexRoute:
     AuthenticatedMonNotificationsIndexRoute,
   AuthenticatedMonPagesIndexRoute: AuthenticatedMonPagesIndexRoute,

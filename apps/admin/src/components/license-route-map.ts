@@ -71,6 +71,7 @@ export const LICENSE_ROUTE_FEATURES: ReadonlyArray<readonly [string, string]> = 
   ['/mon/analytics', 'admin_analytics'],
   ['/mon/activity-logs', 'admin_activity_logs'],
   ['/mon/backup', 'db_backup'],
+  ['/mon/migration', 'migration'],
   ['/mon/blocking-settings', 'admin_blocking'],
   ['/mon/notifications', 'admin_notifications'],
   ['/mon/pages', 'admin_cms_pages'],

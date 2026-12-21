@@ -36,8 +36,10 @@ export interface FeatureFlag {
    * 'legacy' = key existed in EcoMate-Web before the 2026-12 parity
    * reconciliation. '2026-12-parity' = added by that reconciliation
    * (multi-tenant key, code-only key, or new ST key).
+   * '2026-12-migration' = added by the Single↔Multi migration feature
+   * (2026-12-21), after the parity reconciliation.
    */
-  introducedIn: 'legacy' | '2026-12-parity';
+  introducedIn: 'legacy' | '2026-12-parity' | '2026-12-migration';
   /**
    * Grandfathering (Boss Q-L5): when true, a LEGACY license (issued
    * before the parity catalogue, i.e. without CATALOGUE_VERSION_KEY)
@@ -63,12 +65,14 @@ export interface LicenseToken {
 /**
  * Reconciled feature catalogue (Phase 0, 2026-12): multi-tenant EcoMate
  * groups/keys adopted as the shared catalogue (Boss Q-L9) + EcoMate-Web
- * specific keys kept in their ST groups. 119 keys = 99 MT + 12 ST-only + 1 admin_product_customization micro (was gated in code but missing from the catalogue, so it could never be sold or enabled)
+ * specific keys kept in their ST groups. 120 keys = 99 MT + 12 ST-only + 1 admin_product_customization micro (was gated in code but missing from the catalogue, so it could never be sold or enabled)
  * + 1 Phase-4 media micro (admin_media_folders)
  * + 2 Phase-3 auth micros (email_otp_login, phone_otp_login)
  * + 3 keys already enforced in backend code but missing from this
  * catalogue (admin_import, admin_campaigns, admin_shipments)
- * + 1 new ST key (admin_support_enquiries, previously role-only).
+ * + 1 new ST key (admin_support_enquiries, previously role-only)
+ * + 1 migration key (migration, 2026-12-21: Single↔Multi transfer,
+ *   locked in every package by default, override-only unlock).
  * Code ships to every client; the license opens groups/micros.
  */
 export const FEATURES: Record<string, FeatureFlag> = {
@@ -198,11 +202,21 @@ export const FEATURES: Record<string, FeatureFlag> = {
   admin_activity_logs: { key: 'admin_activity_logs', enabled: true, group: 'N', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_help_center: { key: 'admin_help_center', enabled: true, group: 'N', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   admin_support_enquiries: { key: 'admin_support_enquiries', enabled: true, group: 'N', kind: 'main', introducedIn: '2026-12-parity', defaultOpen: true },
-  // ── O: Infrastructure (9) ──
+  // ── O: Infrastructure (10) ──
   pos_system: { key: 'pos_system', enabled: true, dependencies: ['admin_products'], group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
   smtp_server: { key: 'smtp_server', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
   s3_storage: { key: 's3_storage', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
   db_backup: { key: 'db_backup', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: true },
+  // Migration (Single↔Multi transfer, beside Backup): group O with
+  // db_backup/smtp/s3 infrastructure; kind 'main' — standalone
+  // capability, not an add-on on top of another main. NO dependency:
+  // an override-only unlock must open on its own (a db_backup
+  // dependency would keep an explicitly granted migration closed on
+  // catalogue_v2 licences without db_backup). defaultOpen false —
+  // locked in ALL packages (incl. legacy grandfathering); only an
+  // explicit per-licence override opens it. Super-Admin-only is
+  // enforced by role gates in backend/admin, not by this catalogue.
+  migration: { key: 'migration', enabled: true, group: 'O', kind: 'main', introducedIn: '2026-12-migration', defaultOpen: false },
   custom_domain: { key: 'custom_domain', enabled: true, group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   mobile_distribution: { key: 'mobile_distribution', enabled: true, dependencies: ['storefront'], group: 'O', kind: 'main', introducedIn: 'legacy', defaultOpen: false },
   mobile_distribution_admin: { key: 'mobile_distribution_admin', enabled: true, dependencies: ['mobile_distribution'], group: 'O', kind: 'micro', introducedIn: 'legacy', defaultOpen: false },

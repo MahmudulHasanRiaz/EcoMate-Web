@@ -6317,3 +6317,111 @@ model StoreSyncIssue {
   @@index([status, lastSeenAt], map: "StoreSyncIssue_status_lastSeen_idx")
   @@index([storeId, status], map: "StoreSyncIssue_store_status_idx")
 }
+
+// ── Migration feature (SPEC ecomate-migration-protocol v1.0-draft) ──
+// Additive only. These tables are preserve-class: a Replace import
+// never deletes them. Secrets are stored only as hashes (code/access
+// token) or AES-256-GCM ciphertext under LICENSE_ENCRYPTION_KEY
+// (payloadEnc/packageKeyEnc/privateKeyEnc) — never plaintext.
+
+model MigrationIdentity {
+  id            String   @id @default("singleton")
+  instanceId    String   @unique
+  publicKey     String   @db.Text
+  privateKeyEnc String   @db.Text
+  createdAt     DateTime @default(now())
+}
+
+model MigrationSession {
+  id                  String    @id @default(uuid())
+  migrationId         String
+  direction           String // source | target
+  transport           String // live | file
+  mode                String    @default("replace") // replace | merge
+  state               String    @default("CREATED")
+  codeHash            String?
+  accessTokenHash     String?
+  accessTokenEnc      String?   @db.Text
+  accessTokenExpiresAt DateTime?
+  expiresAt           DateTime?
+  claimedAt           DateTime?
+  claimAttempts       Int       @default(0)
+  targetInstanceId    String?
+  targetPublicKey     String?   @db.Text
+  targetKind          String?
+  sourceBaseUrl       String?
+  packagePath         String?
+  packageSha256       String?
+  packageKeyEnc       String?   @db.Text
+  payloadEnc          String?   @db.Text
+  manifest            Json?
+  progress            Json?
+  result              Json?
+  error               String?   @db.Text
+  failingStep         String?
+  snapshotBackupId    String?
+  watermark           BigInt?
+  appliedWatermark    BigInt?
+  cutoverPreApproved  Boolean   @default(false)
+  cutoverApprovedAt   DateTime?
+  cutoverRequestedAt  DateTime?
+  frozenAt            DateTime?
+  createdById         String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  @@index([state], map: "MigrationSession_state_idx")
+  @@index([codeHash], map: "MigrationSession_codeHash_idx")
+  @@index([createdAt], map: "MigrationSession_createdAt_idx")
+}
+
+model MigrationImport {
+  id               String   @id @default(uuid())
+  migrationId      String?
+  mode             String   @default("replace")
+  filename         String
+  totalBytes       BigInt
+  packageSha256    String
+  chunkSize        Int      @default(8388608)
+  state            String   @default("RECEIVING")
+  packagePath      String?
+  packageKeyEnc    String?  @db.Text
+  manifestSummary  Json?
+  progress         Json?
+  result           Json?
+  error            String?  @db.Text
+  failingStep      String?
+  snapshotBackupId String?
+  createdById      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  chunks MigrationUploadChunk[]
+
+  @@index([state], map: "MigrationImport_state_idx")
+  @@index([createdAt], map: "MigrationImport_createdAt_idx")
+}
+
+model MigrationUploadChunk {
+  id        String   @id @default(uuid())
+  importId  String
+  index     Int
+  sha256    String
+  bytes     Int
+  path      String
+  createdAt DateTime @default(now())
+
+  import MigrationImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@unique([importId, index], map: "MigrationUploadChunk_import_index_key")
+}
+
+model MigrationRedirect {
+  id        String   @id @default(uuid())
+  jobId     String
+  fromPath  String
+  toPath    String
+  createdAt DateTime @default(now())
+
+  @@index([jobId], map: "MigrationRedirect_jobId_idx")
+}

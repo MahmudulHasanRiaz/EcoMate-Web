@@ -6,7 +6,7 @@ import {
   Megaphone, UserPlus, UserCog, DollarSign, BookOpen, Store, ShieldAlert,
   HardDrive, Target, Plug, Wallet, BarChart3, CreditCard, CalendarDays,
   CalendarCheck, LifeBuoy, ScanLine, KeyRound, Clock, TrendingUp, Briefcase,
-  MapPin, MailOpen, History, MessageSquareText, Globe,
+  MapPin, MailOpen, History, MessageSquareText, Globe, ArrowRightLeft,
 } from 'lucide-react'
 import { type SidebarData, type HueName, type NavItem } from '../types'
 import { getPosUrl } from '@/lib/utils'
@@ -229,6 +229,7 @@ export const sidebarData: SidebarData = {
         }, 'Access', 'violet'),
         // ── System ──
         inSection({ title: 'Backup & Restore', url: '/mon/backup', icon: HardDrive, feature: 'db_backup' }, 'System', 'neutral'),
+        inSection({ title: 'Migration', url: '/mon/migration', icon: ArrowRightLeft, feature: 'migration', lockedWhenUnlicensed: true }, 'System', 'neutral'),
         inSection({ title: 'Pages', url: '/mon/pages', icon: FileText, feature: 'admin_cms_pages' }, 'System', 'neutral'),
         inSection({ title: 'Store Locations', url: '/mon/settings/store-locations', icon: MapPin, feature: 'admin_cms_pages' }, 'System', 'neutral'),
         inSection({ title: 'Notifications', url: '/mon/notifications', icon: Bell, feature: 'admin_notifications' }, 'System', 'neutral'),

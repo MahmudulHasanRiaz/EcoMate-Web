@@ -7,6 +7,7 @@ describe('featureLabel', () => {
     expect(featureLabel('multiple_courier_accounts')).toBe('Multiple Courier Accounts')
     expect(featureLabel('email_otp_login')).toBe('Email OTP Login')
     expect(featureLabel('inbox_whatsapp')).toBe('Inbox WhatsApp')
+    expect(featureLabel('migration')).toBe('Migration')
     expect(featureLabel('*')).toBe('All features')
   })
 

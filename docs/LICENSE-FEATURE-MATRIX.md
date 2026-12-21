@@ -1,6 +1,6 @@
 # Licence feature matrix — 2026-12-18 all-feature audit
 
-Catalogue: **119 keys** (118 + `admin_product_customization`, which was gated in code but missing from the catalogue).
+Catalogue: **120 keys** (119 + `migration`, Single↔Multi transfer, 2026-12-21 — locked in every package by default, per-licence override only, Super Admin only; earlier: 118 + `admin_product_customization`, which was gated in code but missing from the catalogue).
 Enforcement columns = literal feature-key reference in non-test code (backend guard/service, admin UI gate, storefront gate, POS).
 Dynamic per-provider keys (`courier_*`, `feed_*`, `gateway_*`) are enforced via template/map lookups; their literals appear in allowlists/maps.
 
@@ -16,6 +16,7 @@ Dynamic per-provider keys (`courier_*`, `feed_*`, `gateway_*`) are enforced via 
 - Configured SMTP/R2 keep working for existing data; config/test/write surfaces are gated so a downgrade cannot strand mail or files.
 - Marketing capture stays public record-only; attribution UI/API are gated.
 - Legacy licences (no `catalogue_v2`) grandfather pre-existing surfaces via `defaultOpen`; catalogue_v2 licences are explicit per key, aliases included.
+- `migration` (protocol SPEC §2.2): locked in ALL plans/packages, never implied included; unlock = per-subscription entitlement or anytime override (mandatory reason + expiry). Checked server-side at session creation, target claim, and cutover; locked mid-transfer → in-flight job finishes, no new session. Super Admin only.
 
 | Key | Group | Kind | Legacy defaultOpen | Backend | Admin | Storefront | POS |
 |---|---|---|---|---|---|---|---|
@@ -126,6 +127,7 @@ Dynamic per-provider keys (`courier_*`, `feed_*`, `gateway_*`) are enforced via 
 | `smtp_server` | O | main | true | ✓ | ✓ | — | — |
 | `s3_storage` | O | main | true | ✓ | ✓ | — | — |
 | `db_backup` | O | main | true | ✓ | ✓ | — | — |
+| `migration` | O | main | false | ✓ | ✓ | — | — |
 | `custom_domain` | O | main | false | — | — | — | — |
 | `mobile_distribution` | O | main | false | ✓ | ✓ | ✓ | — |
 | `mobile_distribution_admin` | O | micro | false | ✓ | — | — | — |

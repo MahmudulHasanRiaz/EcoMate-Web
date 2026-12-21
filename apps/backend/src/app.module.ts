@@ -117,6 +117,7 @@ import { RateLimitModule } from './common/rate-limit/rate-limit.module';
 import { SecurityDashboardModule } from './security-dashboard/security-dashboard.module';
 import { InboxModule } from './inbox/inbox.module';
 import { StoresModule } from './stores/stores.module';
+import { MigrationModule } from './migration/migration.module';
 
 @Module({
   imports: [
@@ -227,6 +228,7 @@ import { StoresModule } from './stores/stores.module';
     PermissionsModule,
     InboxModule,
     StoresModule,
+    MigrationModule,
   ],
 
   providers: [

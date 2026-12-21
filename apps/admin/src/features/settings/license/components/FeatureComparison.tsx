@@ -28,7 +28,7 @@ const GROUP_LABELS: Record<string, string> = {
 
 /**
  * Derived from the shared catalogue export so every catalogue key
- * (119) is covered and new keys appear automatically — never a
+ * (120) is covered and new keys appear automatically — never a
  * hand-maintained subset.
  */
 const FEATURE_GROUPS: { label: string; keys: string[] }[] = Object.entries(

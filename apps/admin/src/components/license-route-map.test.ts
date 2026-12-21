@@ -9,6 +9,7 @@ describe('licenseFeatureForPath', () => {
     expect(licenseFeatureForPath('/op/import-orders')).toBe('admin_order_import')
     expect(licenseFeatureForPath('/op/shipments')).toBe('admin_shipments')
     expect(licenseFeatureForPath('/mon/backup')).toBe('db_backup')
+    expect(licenseFeatureForPath('/mon/migration')).toBe('migration')
     expect(licenseFeatureForPath('/mon/settings/smtp')).toBe('smtp_server')
     expect(licenseFeatureForPath('/mon/settings/storage')).toBe('s3_storage')
     expect(licenseFeatureForPath('/op/orders/incomplete-leads')).toBe(

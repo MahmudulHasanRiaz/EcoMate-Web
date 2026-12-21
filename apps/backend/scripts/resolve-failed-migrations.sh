@@ -1054,6 +1054,24 @@ probe_ddl() {
       fi
       ;;
 
+    20261221000000_migration_feature)
+      # DDL: 5 Migration* tables (identity/session/import/chunk/redirect).
+      # Fully idempotent (CREATE TABLE/INDEX IF NOT EXISTS), so any
+      # partial state safely re-applies: NOT_APPLIED, never UNKNOWN.
+      tables="$(
+        psql "$DATABASE_URL" -tAc \
+          "SELECT count(*) FROM pg_tables
+           WHERE schemaname='public'
+             AND tablename IN ('MigrationIdentity','MigrationSession',
+               'MigrationImport','MigrationUploadChunk','MigrationRedirect');"
+      )"
+      if [ "$tables" = "5" ]; then
+        echo "APPLIED"
+      else
+        echo "NOT_APPLIED"
+      fi
+      ;;
+
     *)
       echo "UNKNOWN"
       ;;
