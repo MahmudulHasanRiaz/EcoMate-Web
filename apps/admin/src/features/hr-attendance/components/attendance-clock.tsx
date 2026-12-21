@@ -97,18 +97,72 @@ const ACTION_META: Record<
   checkOut: { label: 'Check Out', icon: LogOut, variant: 'outline' },
 }
 
-function useDhakaClock() {
-  const [now, setNow] = useState(() => new Date())
+function useNowTick() {
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000)
+    const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [])
+  return now
+}
+
+function wallClock(nowMs: number) {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Dhaka',
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-  }).format(now)
+  }).format(new Date(nowMs))
+}
+
+/** Elapsed as H:MM:SS — tabular, stable width in the fixed pill. */
+export function formatElapsed(totalSeconds: number) {
+  const sec = Math.max(0, Math.floor(totalSeconds))
+  const h = Math.floor(sec / 3600)
+  const m = Math.floor((sec % 3600) / 60)
+  const ss = sec % 60
+  return `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
+}
+
+/**
+ * Header clock time semantics (Boss 2026-12-21):
+ *  - not checked in → normal wall-clock HH:MM
+ *  - working → elapsed worked time counting up live
+ *  - on break → elapsed current-break time counting up live
+ *  - checked out → total worked duration for the day (static)
+ * `fetchedAtMs` anchors the server-computed workedSeconds so the
+ * 1s tick continues from the fetched value between 30s refetches.
+ */
+export function clockDisplay(
+  state: DayStateValue,
+  day: MyDayState | undefined,
+  nowMs: number,
+  fetchedAtMs: number,
+): { text: string; meaning: string } {
+  const workedBase = day?.workedSeconds ?? (day?.workedMinutes ?? 0) * 60
+  const sinceFetch = Math.max(0, (nowMs - fetchedAtMs) / 1000)
+  switch (state) {
+    case 'working': {
+      const text = formatElapsed(workedBase + sinceFetch)
+      return { text, meaning: `worked ${text}` }
+    }
+    case 'on_break': {
+      const started = day?.breakStartedAt
+        ? Date.parse(day.breakStartedAt)
+        : NaN
+      const elapsed = Number.isFinite(started)
+        ? (nowMs - started) / 1000
+        : (day?.breakMinutes ?? 0) * 60 + sinceFetch
+      const text = formatElapsed(elapsed)
+      return { text, meaning: `on break for ${text}` }
+    }
+    case 'checked_out': {
+      const text = formatElapsed(workedBase)
+      return { text, meaning: `worked ${text} today` }
+    }
+    default:
+      return { text: wallClock(nowMs), meaning: wallClock(nowMs) }
+  }
 }
 
 function useHeaderSlot(): HTMLElement | null {
@@ -148,7 +202,7 @@ function ClockSkeleton() {
     <div
       aria-hidden='true'
       data-clock-skeleton
-      className='h-9 w-[4.75rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
+      className='h-9 w-20 shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
     />
   )
 }
@@ -167,7 +221,8 @@ function ClockBody() {
 
   const today = useMyAttendanceTodayQuery(isEmployee)
   const mutate = useMyAttendanceActionMutation()
-  const clock = useDhakaClock()
+  const nowMs = useNowTick()
+  const clock = wallClock(nowMs)
 
   const day: MyDayState | undefined = today.data
   const state: DayStateValue = day?.state ?? 'none'
@@ -204,6 +259,7 @@ function ClockBody() {
   }
   if (!resolved) return null
 
+  const display = clockDisplay(state, day, nowMs, today.dataUpdatedAt || nowMs)
   const actions = actionsFor(state)
   const busy = mutate.isPending
   const shiftMinutes = 480 // 8 hours standard full-time shift
@@ -217,10 +273,10 @@ function ClockBody() {
           type='button'
           data-attendance-clock
           data-state={state}
-          aria-label={`Attendance clock — ${STATE_LABEL[state]}, ${clock}`}
-          title={STATE_LABEL[state]}
+          aria-label={`Attendance clock — ${STATE_LABEL[state]}, ${display.meaning}`}
+          title={`${STATE_LABEL[state]} · ${display.meaning}`}
           className={cn(
-            'group inline-flex h-9 w-[4.75rem] shrink-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] px-2 text-xs leading-none',
+            'group inline-flex h-9 w-20 shrink-0 flex-nowrap items-center justify-center gap-1 whitespace-nowrap rounded-[4px] px-1.5 text-xs leading-none',
             'border transition-colors duration-150',
             STATE_TONE[state],
             'hover:brightness-[0.98] dark:hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
@@ -245,7 +301,7 @@ function ClockBody() {
               </span>
             )}
           </span>
-          <span className='whitespace-nowrap font-semibold tabular-nums'>{clock}</span>
+          <span data-clock-time className='whitespace-nowrap font-semibold tabular-nums tracking-tight'>{display.text}</span>
         </button>
       </PopoverTrigger>
 

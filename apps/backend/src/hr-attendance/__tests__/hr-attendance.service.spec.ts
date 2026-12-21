@@ -671,6 +671,8 @@ describe('HrAttendanceService', () => {
         state: 'on_break',
         breakMinutes: 60,
         workedMinutes: 120,
+        workedSeconds: 120 * 60,
+        breakStartedAt: new Date('2026-08-28T11:00:00.000Z'),
       });
     });
 

@@ -60,7 +60,11 @@ export interface DayState {
   state: DayStateValue
   checkInAt?: string
   checkOutAt?: string
+  /** Start of the currently running break (on_break only). */
+  breakStartedAt?: string
   workedMinutes: number
+  /** Second-precision worked total at fetch time (header live timer). */
+  workedSeconds?: number
   breakMinutes: number
   /** True when the employee has an open session that never checked out. */
   missingCheckout?: boolean

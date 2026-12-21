@@ -45,6 +45,13 @@ export function DateFilter() {
   const isFutureDay = (d: Date) => toDhakaDateString(d) > dhakaToday
   const shortDay = (d: Date) =>
     new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' }).format(d)
+  // Compact actual-date chip, always visible on the same single row
+  // (Boss: presets show actual dates; mobile must not waste a second
+  // row + orphan date line).
+  const compactRange =
+    resolvedStart === resolvedEnd
+      ? shortDay(dateRange.start)
+      : `${shortDay(dateRange.start)} – ${shortDay(dateRange.end)}`
 
   useEffect(() => {
     if (!customOpen) {
@@ -54,8 +61,11 @@ export function DateFilter() {
   }, [customOpen])
 
   return (
-    <div className="flex min-w-0 w-full max-w-full flex-col items-stretch gap-1 sm:flex-row sm:items-center sm:gap-2 xl:w-auto">
-      <div className="flex min-h-9 min-w-0 max-w-full flex-wrap items-center gap-0.5 rounded-[4px] bg-muted p-0.5 text-muted-foreground border border-border/50">
+    <div className="flex min-w-0 w-full max-w-full flex-row items-center gap-2 xl:w-auto">
+      {/* One harmonious row at every width: presets + Custom scroll
+          horizontally on mobile (no wrap, no second row), the actual
+          date range sits as a fixed chip at the row's end. */}
+      <div className="no-scrollbar flex min-h-9 min-w-0 max-w-full flex-nowrap items-center gap-0.5 overflow-x-auto rounded-[4px] bg-muted p-0.5 text-muted-foreground border border-border/50">
         {DISPLAY_PRESETS.map(p => {
           const isActive = preset === p.key
           return (
@@ -83,11 +93,7 @@ export function DateFilter() {
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
-              <span title={preset === 'custom' ? resolvedLabel : undefined}>
-                {preset === 'custom'
-                  ? `${shortDay(dateRange.start)} – ${shortDay(dateRange.end)}`
-                  : 'Custom'}
-              </span>
+              <span>Custom</span>
               <ChevronDown className="h-3 w-3 opacity-50" />
             </button>
           </PopoverTrigger>
@@ -140,11 +146,13 @@ export function DateFilter() {
           </PopoverContent>
         </Popover>
       </div>
-      {preset !== 'custom' && (
-        <span className="min-w-0 truncate text-[11px] font-medium text-muted-foreground" title={resolvedLabel}>
-          {resolvedLabel}
-        </span>
-      )}
+      <span
+        data-date-range-chip
+        className="shrink-0 whitespace-nowrap rounded-[4px] border border-border/50 bg-muted/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-foreground/80"
+        title={resolvedLabel}
+      >
+        {compactRange}
+      </span>
     </div>
   )
 }

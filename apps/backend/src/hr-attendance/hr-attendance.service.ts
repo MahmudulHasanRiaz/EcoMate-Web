@@ -252,6 +252,11 @@ export class HrAttendanceService {
     return {
       workedMinutes: Math.max(0, Math.floor(workedMs / 60000)),
       breakMinutes: Math.max(0, Math.floor(breakMs / 60000)),
+      // Second precision for the header clock's live elapsed timer
+      // (Boss 2026-12-21): minutes alone would start the tick up to
+      // 59s behind the true elapsed time.
+      workedSeconds: Math.max(0, Math.floor(workedMs / 1000)),
+      breakSeconds: Math.max(0, Math.floor(breakMs / 1000)),
     };
   }
 
@@ -624,14 +629,17 @@ export class HrAttendanceService {
     }
     const open = this.openSessionOf(day);
     if (open) {
-      const { workedMinutes, breakMinutes } = this.computeMinutes(
-        day.sessions,
-        nowDate,
-      );
+      const { workedMinutes, breakMinutes, workedSeconds } =
+        this.computeMinutes(day.sessions, nowDate);
+      const openBreak = this.openBreakOf(open);
       return {
-        state: this.openBreakOf(open) ? 'on_break' : 'working',
+        state: openBreak ? 'on_break' : 'working',
         checkInAt: open.checkInAt,
+        // Running break anchor: the header clock counts the CURRENT
+        // break up from here (breakMinutes totals all breaks today).
+        ...(openBreak ? { breakStartedAt: openBreak.startedAt } : {}),
         workedMinutes,
+        workedSeconds,
         breakMinutes,
         missingCheckout: true,
         ...live,
@@ -640,15 +648,14 @@ export class HrAttendanceService {
     }
     const first = day.sessions[0];
     const last = day.sessions[day.sessions.length - 1];
-    const { workedMinutes, breakMinutes } = this.computeMinutes(
-      day.sessions,
-      nowDate,
-    );
+    const { workedMinutes, breakMinutes, workedSeconds } =
+      this.computeMinutes(day.sessions, nowDate);
     return {
       state: 'checked_out',
       checkInAt: first.checkInAt,
       checkOutAt: last.checkOutAt ?? undefined,
       workedMinutes: day.workedMinutes ?? workedMinutes,
+      workedSeconds,
       breakMinutes: day.breakMinutes ?? breakMinutes,
       missingCheckout: false,
       // Stored metrics were written at check-out. If a shift has since been

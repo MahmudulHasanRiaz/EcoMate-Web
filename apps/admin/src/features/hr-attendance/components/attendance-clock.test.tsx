@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, type ReactElement } from 'vitest'
 import { render } from 'vitest-browser-react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { AttendanceClock } from './attendance-clock'
+import { AttendanceClock, clockDisplay, formatElapsed } from './attendance-clock'
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
@@ -269,5 +269,28 @@ describe('AttendanceClock actions', () => {
       expect(link).not.toBeNull()
       expect(link?.textContent).toContain('My Attendance & Leaves')
     })
+  })
+})
+
+describe('clockDisplay time semantics (Boss 2026-12-21)', () => {
+  const now = Date.parse('2026-12-21T11:00:00.000Z') // 17:00 Dhaka
+  it('not in: wall clock HH:MM', () => {
+    expect(clockDisplay('before_work', undefined, now, now).text).toBe('17:00')
+  })
+  it('working: elapsed worked counting up from fetched seconds', () => {
+    const day: any = { state: 'working', workedMinutes: 90, workedSeconds: 5430, breakMinutes: 0 }
+    expect(clockDisplay('working', day, now + 30_000, now).text).toBe('1:31:00')
+  })
+  it('on break: current break elapsed from breakStartedAt', () => {
+    const day: any = { state: 'on_break', workedMinutes: 120, breakMinutes: 75,
+      breakStartedAt: new Date(now - 15 * 60_000).toISOString() }
+    expect(clockDisplay('on_break', day, now, now).text).toBe('0:15:00')
+  })
+  it('checked out: static total worked duration', () => {
+    const day: any = { state: 'checked_out', workedMinutes: 495, workedSeconds: 495 * 60, breakMinutes: 45 }
+    expect(clockDisplay('checked_out', day, now + 3600_000, now).text).toBe('8:15:00')
+  })
+  it('formatElapsed pads minutes/seconds', () => {
+    expect(formatElapsed(61)).toBe('0:01:01')
   })
 })
