@@ -16,9 +16,14 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
   const [offset, setOffset] = useState(0)
   const isMobile = useIsMobile()
   const clockApplicable = useAttendancePresence((s) => s.clockApplicable)
+  // Deterministic first paint (Boss 2026-12-21): clockApplicable is
+  // tri-state — cached true/false places the right widget on the very
+  // first render; null (first visit) reserves the exact slot with a
+  // neutral skeleton. Never account-then-clock swap.
   // Mobile + clock: clock owns the header spot, account lives at the
   // sidebar bottom. No clock → account stays here (never dead space).
-  const showAccountInHeader = !isMobile || !clockApplicable
+  const clockUnknown = clockApplicable === null
+  const showAccountInHeader = !isMobile || clockApplicable === false
 
   useEffect(() => {
     const onScroll = () => {
@@ -62,16 +67,18 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
             control. Theme switching lives inside the account menu;
             purge-cache floats on desktop and lives inside the account
             menu on mobile. The attendance clock portals into its slot. */}
-        {/* Bordered cluster ONLY when the clock actually renders (employee
-            + app attendance allowed). :has() on the portal slot: when the
-            clock is absent the avatar stands alone — no bordered dead
-            space beside it (Boss 2026-12-21). When present, clock pill +
-            divider + avatar read as one compact control. */}
-        <div className='ms-auto flex w-fit shrink-0 items-center gap-0.5 rounded-lg has-[>[data-attendance-clock-slot]:not(:empty)]:border has-[>[data-attendance-clock-slot]:not(:empty)]:border-border/60 has-[>[data-attendance-clock-slot]:not(:empty)]:bg-surface-raised/60 has-[>[data-attendance-clock-slot]:not(:empty)]:p-0.5'>
-          <div
-            data-attendance-clock-slot
-            className='flex shrink-0 items-center empty:hidden [&:not(:empty)]:border-e [&:not(:empty)]:border-border/60 [&:not(:empty)]:pe-0.5'
-          />
+        {/* No bordered cluster: the clock is a single self-contained
+            pill and the account stands beside it — one border total,
+            no nested double-border chip (Boss 2026-12-21). */}
+        <div className='ms-auto flex w-fit shrink-0 items-center gap-1.5'>
+          <div data-attendance-clock-slot className='flex shrink-0 items-center empty:hidden' />
+          {clockUnknown && (
+            <div
+              aria-hidden='true'
+              data-clock-slot-skeleton
+              className='h-9 w-[7rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
+            />
+          )}
           {showAccountInHeader && <NavUser variant='header' />}
         </div>
       </div>

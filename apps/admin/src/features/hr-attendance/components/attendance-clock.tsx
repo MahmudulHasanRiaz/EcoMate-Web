@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowUpRight,
@@ -60,6 +60,15 @@ const STATE_LABEL: Record<DayStateValue, string> = {
   checked_out: 'Checked Out',
 }
 
+/** Compact pill label — short so the header slot width is stable. */
+const STATE_SHORT_LABEL: Record<DayStateValue, string> = {
+  none: 'Not In',
+  before_work: 'Not In',
+  working: 'In',
+  on_break: 'Break',
+  checked_out: 'Out',
+}
+
 /**
  * The button set is derived purely from the day state, mirroring the storefront
  * HR section so both surfaces behave identically.
@@ -104,19 +113,45 @@ function useDhakaClock() {
 }
 
 function useHeaderSlot(): HTMLElement | null {
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => {
-    // The <Header> that owns the placeholder mounts with the current route, so
-    // the lookup has to re-run after every navigation — not just on mount.
-    const id = setInterval(() => {
+  // Synchronous first lookup: the slot usually already exists (header
+  // mounts with the route), so the clock paints in the first frame —
+  // the old 250ms interval poll guaranteed a visible late swap.
+  const [slot, setSlot] = useState<HTMLElement | null>(() =>
+    typeof document !== 'undefined'
+      ? document.querySelector<HTMLElement>('[data-attendance-clock-slot]')
+      : null,
+  )
+  useLayoutEffect(() => {
+    const find = () =>
+      document.querySelector<HTMLElement>('[data-attendance-clock-slot]')
+    if (!slot?.isConnected) {
+      const found = find()
+      if (found) setSlot(found)
+    }
+    // Route changes replace the header; observe instead of polling so
+    // the portal re-attaches in the same frame the new slot appears.
+    const observer = new MutationObserver(() => {
       setSlot((prev) => {
         if (prev?.isConnected) return prev
-        return document.querySelector<HTMLElement>('[data-attendance-clock-slot]')
+        return find()
       })
-    }, 250)
-    return () => clearInterval(id)
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   return slot
+}
+
+/** Same-size neutral pill while applicability resolves (no swap). */
+function ClockSkeleton() {
+  return (
+    <div
+      aria-hidden='true'
+      data-clock-skeleton
+      className='h-9 w-[7rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
+    />
+  )
 }
 
 function ClockBody() {
@@ -138,19 +173,37 @@ function ClockBody() {
   const day: MyDayState | undefined = today.data
   const state: DayStateValue = day?.state ?? 'none'
 
-  // Publish applicability for header/sidebar placement (mobile: clock
-  // takes the header spot, account moves to the sidebar bottom).
-  const applicable =
-    signedIn && isEmployee && !(day && day.appAllowed === false)
+  // Publish applicability ONLY once settled. Publishing `false` while
+  // the session/profile probe is in flight poisoned the localStorage
+  // cache, so every reload painted the account widget first and then
+  // swapped to the clock (Boss 2026-12-21). Layout effect: the header
+  // placement updates before paint, in the same frame as the clock.
+  const cachedApplicable = useAttendancePresence((s) => s.clockApplicable)
+  const profileSettled = profile.isSuccess || profile.isError
+  const todaySettled = today.isSuccess || today.isError
+  const resolved: boolean | null =
+    sessionState === 'anonymous'
+      ? false
+      : !signedIn
+        ? null
+        : !profileSettled
+          ? null
+          : !isEmployee
+            ? false
+            : !todaySettled
+              ? null
+              : !(day && day.appAllowed === false)
   const setClockApplicable = useAttendancePresence((s) => s.setClockApplicable)
-  useEffect(() => {
-    setClockApplicable(applicable)
-  }, [applicable, setClockApplicable])
+  useLayoutEffect(() => {
+    if (resolved !== null) setClockApplicable(resolved)
+  }, [resolved, setClockApplicable])
 
-  if (!signedIn || !isEmployee) return null
-  // System mode (MACHINE) or the employee's own method blocks app attendance —
-  // hide the control entirely rather than offering a button that cannot work.
-  if (day && day.appAllowed === false) return null
+  if (resolved === null) {
+    // Returning clock user: hold the exact pill slot. First visit
+    // (cache null): the header already reserves the skeleton slot.
+    return cachedApplicable === true ? <ClockSkeleton /> : null
+  }
+  if (!resolved) return null
 
   const actions = actionsFor(state)
   const busy = mutate.isPending
@@ -165,39 +218,34 @@ function ClockBody() {
           type='button'
           aria-label='Attendance clock'
           className={cn(
-            'group inline-flex h-8 shrink-0 items-center gap-1.5 sm:gap-2 rounded-md px-1.5 sm:px-2 text-xs',
-            'border border-transparent transition-all duration-150',
-            'hover:bg-surface-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
+            'group inline-flex h-9 w-[7rem] shrink-0 items-center justify-center gap-1.5 rounded-[4px] px-2 text-xs',
+            'border transition-colors duration-150',
+            STATE_TONE[state],
+            'hover:brightness-[0.98] dark:hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
           )}
         >
-          <div className='flex items-center gap-1 text-[11px] font-medium tabular-nums text-muted-foreground group-hover:text-foreground transition-colors'>
-            <Clock className='size-3 shrink-0 text-muted-foreground/70' />
-            <span>{clock}</span>
-          </div>
-
-          <span className='max-[479px]:hidden h-3 w-px bg-border/60' />
-
-          <span
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold border transition-colors shadow-2xs',
-              STATE_TONE[state]
-            )}
-          >
-            {state === 'working' ? (
-              <span className='relative flex size-2 items-center justify-center'>
-                <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75' />
-                <span className='relative inline-flex size-1.5 rounded-full bg-emerald-500' />
-              </span>
-            ) : state === 'on_break' ? (
-              <span className='relative flex size-2 items-center justify-center'>
-                <span className='absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75' />
-                <span className='relative inline-flex size-1.5 rounded-full bg-amber-500' />
-              </span>
-            ) : (
-              <span className={cn('size-1.5 rounded-full', STATE_DOT[state])} />
-            )}
-            {STATE_LABEL[state]}
-          </span>
+          <Clock className='size-3.5 shrink-0 opacity-70' />
+          <span className='font-semibold tabular-nums'>{clock}</span>
+          <span aria-hidden='true' className='h-3 w-px bg-current opacity-20' />
+          {state === 'working' || state === 'on_break' ? (
+            <span className='relative flex size-2 shrink-0 items-center justify-center'>
+              <span
+                className={cn(
+                  'absolute inline-flex h-full w-full animate-ping rounded-full opacity-60',
+                  state === 'working' ? 'bg-emerald-400' : 'bg-amber-400'
+                )}
+              />
+              <span
+                className={cn(
+                  'relative inline-flex size-1.5 rounded-full',
+                  STATE_DOT[state]
+                )}
+              />
+            </span>
+          ) : (
+            <span className={cn('size-1.5 shrink-0 rounded-full', STATE_DOT[state])} />
+          )}
+          <span className='font-semibold'>{STATE_SHORT_LABEL[state]}</span>
         </button>
       </PopoverTrigger>
 

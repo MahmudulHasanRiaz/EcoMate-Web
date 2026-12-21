@@ -156,7 +156,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                 aria-label='Account menu'
                 className={
                   isHeader
-                    ? 'w-auto h-8 gap-1.5 px-1 py-1 min-[480px]:px-1.5 transition-all duration-150 border border-transparent hover:bg-surface-hover rounded-md data-[state=open]:bg-surface-hover'
+                    ? 'w-auto h-9 gap-1.5 px-1 py-1 min-[480px]:px-1.5 transition-all duration-150 border border-transparent hover:bg-surface-hover rounded-md data-[state=open]:bg-surface-hover'
                     : 'w-full h-9 gap-2 px-2 py-1 transition-all duration-150 border border-border/60 hover:bg-surface-raised rounded-md shadow-2xs data-[state=open]:bg-surface-raised'
                 }
               >

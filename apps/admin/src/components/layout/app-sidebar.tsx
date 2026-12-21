@@ -65,7 +65,7 @@ export function AppSidebar() {
         {/* Mobile + attendance clock in the header → account widget
             lives here at the sidebar bottom instead (Boss 2026-12-21).
             Desktop keeps account in the header beside the clock. */}
-        {isMobile && clockApplicable && (
+        {isMobile && clockApplicable === true && (
           <div className='border-t border-border/60 pt-1.5'>
             <NavUser variant='sidebar' />
           </div>

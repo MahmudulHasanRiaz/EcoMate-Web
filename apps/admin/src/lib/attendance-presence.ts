@@ -9,34 +9,54 @@ import { create } from 'zustand'
  *    the sidebar bottom (no crowding);
  *  - mobile without clock: account stays in the header — the spot is
  *    never dead empty space and the account is always reachable.
- * Cached in localStorage so the layout does not swap after first paint
- * on reload while the profile probe is in flight.
+ *
+ * Tri-state for deterministic first paint (Boss 2026-12-21 — no
+ * account-then-clock swap on reload):
+ *  - `true`/`false`: known, from the localStorage cache written by the
+ *    last settled probe, read synchronously at store creation so the
+ *    very first render already places the right widget;
+ *  - `null`: truly unknown (first visit / cleared storage) — the
+ *    header reserves the exact slot with a neutral skeleton until the
+ *    probe settles, then the result is cached.
+ * The writer must only publish SETTLED results: publishing `false`
+ * while the profile probe is still in flight poisons the cache and
+ * recreates the swap on every reload.
  */
 const KEY = 'eco_mate_clock_applicable'
 
-function loadCached(): boolean {
+export type ClockApplicability = boolean | null
+
+export function loadCachedClockApplicability(
+  storage: Pick<Storage, 'getItem'> | null | undefined =
+    typeof localStorage !== 'undefined' ? localStorage : undefined,
+): ClockApplicability {
   try {
-    return localStorage.getItem(KEY) === '1'
+    const raw = storage?.getItem(KEY)
+    if (raw === '1') return true
+    if (raw === '0') return false
+    return null
   } catch {
-    return false
+    return null
   }
 }
 
 interface AttendancePresenceState {
-  clockApplicable: boolean
+  clockApplicable: ClockApplicability
   setClockApplicable: (value: boolean) => void
 }
 
 export const useAttendancePresence = create<AttendancePresenceState>()(
   (set) => ({
-    clockApplicable: loadCached(),
+    clockApplicable: loadCachedClockApplicability(),
     setClockApplicable: (value) => {
       try {
         localStorage.setItem(KEY, value ? '1' : '0')
       } catch {
         /* ignore */
       }
-      set({ clockApplicable: value })
+      set((s) =>
+        s.clockApplicable === value ? s : { clockApplicable: value },
+      )
     },
   }),
 )

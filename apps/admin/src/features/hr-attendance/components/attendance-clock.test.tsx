@@ -147,17 +147,15 @@ describe('AttendanceClock', () => {
     expect(trigger.textContent).toMatch(/\d{2}:\d{2}/)
   })
 
-  it('shows Working chip once checked in', async () => {
+  it('shows In chip once checked in', async () => {
     mockRoutes({ state: 'working', checkInAt: '2026-08-24T03:02:00.000Z', ...BASE })
     wrap(<AttendanceClock />)
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-label="Attendance clock"]')?.textContent).toContain(
-        'Working'
-      )
+      expect(document.querySelector('[aria-label="Attendance clock"]')?.textContent).toContain('In')
     })
   })
 
-  it('shows Checked Out chip after checkout', async () => {
+  it('shows Out chip after checkout', async () => {
     mockRoutes({
       state: 'checked_out',
       checkInAt: '2026-08-24T03:02:00.000Z',
@@ -166,9 +164,7 @@ describe('AttendanceClock', () => {
     })
     wrap(<AttendanceClock />)
     await vi.waitFor(() => {
-      expect(document.querySelector('[aria-label="Attendance clock"]')?.textContent).toContain(
-        'Checked Out'
-      )
+      expect(document.querySelector('[aria-label="Attendance clock"]')?.textContent).toContain('Out')
     })
   })
 })
