@@ -37,9 +37,10 @@ export interface MachineEventInput {
 const EMPLOYEE_SELECT = {
   employeeId: true,
   status: true,
+  profilePictureUrl: true,
   department: { select: { name: true } },
   designation: { select: { name: true } },
-  betterAuthUser: { select: { name: true } },
+  betterAuthUser: { select: { name: true, email: true, image: true } },
 } satisfies Prisma.EmployeeSelect;
 
 @Injectable()

@@ -7,11 +7,13 @@ import {
   DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ordersApi } from './api'
+import { PersonAvatar } from '@/components/person-avatar'
 
 export type AssignStaff = {
   id: string
   firstName?: string
   lastName?: string
+  email?: string | null
 }
 
 /**
@@ -64,6 +66,7 @@ export function AssignToSubmenu({
                   onClick={() => onAssign(s.id)}
                   className='text-xs cursor-pointer'
                 >
+                  <PersonAvatar name={name} email={s.email} className='h-5 w-5 shrink-0' fallbackClassName='text-[9px] font-bold' />
                   <span className='flex-1 truncate'>{name}</span>
                   {isCurrent && <Check className='h-3.5 w-3.5 text-primary' />}
                 </DropdownMenuItem>

@@ -87,7 +87,7 @@ export class CheckoutLeadsService {
             | 'desc',
         },
         include: {
-          assignedTo: { select: { id: true, firstName: true, lastName: true } },
+          assignedTo: { select: { id: true, firstName: true, lastName: true, email: true } },
           convertedBy: {
             select: { id: true, firstName: true, lastName: true },
           },
@@ -125,7 +125,7 @@ export class CheckoutLeadsService {
     const lead = await this.prisma.checkoutLead.findUnique({
       where: { id },
       include: {
-        assignedTo: { select: { id: true, firstName: true, lastName: true } },
+        assignedTo: { select: { id: true, firstName: true, lastName: true, email: true } },
         assignedBy: { select: { id: true, firstName: true, lastName: true } },
         convertedBy: { select: { id: true, firstName: true, lastName: true } },
       },

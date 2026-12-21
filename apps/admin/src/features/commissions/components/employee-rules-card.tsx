@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Pencil, User } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { PersonAvatar } from '@/components/person-avatar'
 import { dhakaTodayString } from '@/lib/dhaka-time'
 import type { EmployeeResponse } from '@/features/employees/api'
 import { useCommissionRulesV2, useSetRuleActiveV2Mutation } from '../hooks'
@@ -26,6 +26,7 @@ export interface EmployeeRuleGroup {
   employeeCode: string | null
   department: string | null
   avatar: string | null
+  email: string | null
   rules: CommissionRuleV2[]
 }
 
@@ -41,6 +42,7 @@ export function groupRulesByEmployee(rules: CommissionRuleV2[]): EmployeeRuleGro
         employeeCode: r.employeeCode,
         department: r.department,
         avatar: r.avatar,
+        email: r.email ?? null,
         rules: [],
       }
       map.set(r.employeeId, g)
@@ -140,12 +142,7 @@ export function EmployeeRulesCard({
             <ChevronRight className='h-4 w-4 shrink-0 text-muted-foreground' />
           )}
 
-          <Avatar className='h-8 w-8 shrink-0'>
-            {group.avatar && <AvatarImage src={group.avatar} alt='' />}
-            <AvatarFallback>
-              <User className='h-3.5 w-3.5' />
-            </AvatarFallback>
-          </Avatar>
+          <PersonAvatar name={displayName} email={group.email} image={group.avatar} className='h-8 w-8 shrink-0' fallbackClassName='text-xs font-bold' />
 
           <div className='min-w-0'>
             <p className='truncate text-sm font-medium'>{displayName}</p>

@@ -33,7 +33,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { DatePicker } from '@/components/date-picker'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { PersonAvatar } from '@/components/person-avatar'
 import { formatDhakaDate, toDhakaDateString, parseDhakaDateString } from '@/lib/dhaka-time'
 import { useEmployeeQuery, useUpdateEmployeeMutation, useBankAccountsQuery, useCreateBankAccountMutation, useUpdateBankAccountMutation, useDeleteBankAccountMutation, useSetPrimaryBankAccountMutation } from '../hooks'
 import { employeesApi, type EmployeeStatus, type EmploymentType, type UpdateEmployeeDto, type AttendanceMethod, type EmployeeResponse, type EmployeeGender, GENDER_LABELS, ATTENDANCE_METHOD_LABELS, getLinkedAccess, getStatusChangeNotice, isTerminalStatus, isAccessRemovingStatus, activeManagerOptions } from '../api'
@@ -753,12 +753,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   }
 
   const displayName = employee?.betterAuthUser?.name || employee?.employeeId || '—'
-  const initials = displayName
-    .split(' ')
-    .map((n: string) => n[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
 
   const tenure = computeTenure(employee?.joiningDate)
 
@@ -818,14 +812,13 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
             <div className='flex flex-col gap-5 md:flex-row md:items-center md:justify-between'>
               {/* Identity & Avatar */}
               <div className='flex items-center gap-4 sm:gap-5'>
-                <Avatar className='h-16 w-16 sm:h-20 sm:w-20 rounded-lg border-2 border-border/80 shadow-xs'>
-                  {(employee.profilePictureUrl || employee.betterAuthUser?.image) && (
-                    <AvatarImage src={(employee.profilePictureUrl || employee.betterAuthUser?.image) ?? undefined} alt={displayName} />
-                  )}
-                  <AvatarFallback className='rounded-lg bg-primary-soft text-primary-ink font-bold text-xl sm:text-2xl'>
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
+                <PersonAvatar
+                  name={displayName}
+                  email={employee.betterAuthUser?.email}
+                  image={employee.profilePictureUrl || employee.betterAuthUser?.image}
+                  className='h-16 w-16 sm:h-20 sm:w-20 border-2 border-border/80 shadow-xs'
+                  fallbackClassName='bg-primary-soft text-primary-ink font-bold text-xl sm:text-2xl'
+                />
 
                 <div className='space-y-1.5 min-w-0'>
                   <div className='flex flex-wrap items-center gap-2'>

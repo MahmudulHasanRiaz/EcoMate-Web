@@ -24,10 +24,8 @@ import { ProfileDropdown } from '@/components/profile-dropdown'
 import { CourierCustomerHistoryCard } from '@/features/orders/courier-customer-history-card'
 import { CreditBalanceCard } from './components/credit-balance-card'
 import { cn } from '@/lib/utils'
+import { PersonAvatar } from '@/components/person-avatar'
 
-function initials(firstName?: string | null, lastName?: string | null) {
-  return `${(firstName || '?')[0] || '?'}${(lastName || '')[0] || ''}`.toUpperCase()
-}
 
 function Kpi({ icon: Icon, label, value, sub }: { icon: any; label: string; value: string; sub?: string }) {
   return (
@@ -136,9 +134,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
           <Button variant='ghost' size='icon' className='shrink-0' onClick={() => navigate({ to: '/op/customers' })}>
             <ArrowLeft className='h-5 w-5' />
           </Button>
-          <div className='size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0'>
-            {initials(customer.firstName, customer.lastName)}
-          </div>
+          <PersonAvatar name={fullName} email={customer.email} className='size-8 shrink-0' fallbackClassName='bg-primary/10 text-primary text-xs font-bold' />
           <h1 className='text-base sm:text-lg font-semibold truncate'>{fullName}</h1>
           <Badge variant={isBlocked ? 'destructive' : 'secondary'} className='shrink-0'>
             {isBlocked ? 'Blocked' : 'Active'}
@@ -153,9 +149,7 @@ export function CustomerDetailPage({ customerId }: { customerId: string }) {
         <Card className='shadow-2xs overflow-hidden'>
           <CardContent className='p-4 sm:p-5'>
             <div className='flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4'>
-              <div className='size-14 rounded-lg bg-primary/10 text-primary hidden sm:flex items-center justify-center text-xl font-bold shrink-0'>
-                {initials(customer.firstName, customer.lastName)}
-              </div>
+              <PersonAvatar name={fullName} email={customer.email} className='size-14 hidden sm:flex shrink-0' fallbackClassName='bg-primary/10 text-primary text-xl font-bold' />
               <div className='min-w-0 flex-1 space-y-1.5'>
                 <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-sm'>
                   <span className='inline-flex items-center gap-1.5 font-mono font-semibold'>

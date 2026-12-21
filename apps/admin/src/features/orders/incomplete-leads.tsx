@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { apiClient } from '@/lib/api-client'
 import { SafeImage } from '@/components/safe-image'
+import { PersonAvatar } from '@/components/person-avatar'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -110,7 +111,7 @@ interface Lead {
   occurrences: number
   firstSeenAt: string
   lastSeenAt: string
-  assignedTo?: { id: string; firstName: string; lastName: string } | null
+  assignedTo?: { id: string; firstName: string; lastName: string; email?: string | null } | null
   convertedBy?: { id: string; firstName: string; lastName: string } | null
   convertedOrder?: { id: string; displayId: string } | null
 }
@@ -785,9 +786,7 @@ export function IncompleteLeads() {
                           {/* Customer */}
                           <TableCell>
                             <div className='flex items-start gap-2'>
-                              <div className='h-7 w-7 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-xs uppercase shrink-0 ring-1 ring-primary/20 mt-0.5'>
-                                {(l.name || 'G')[0]}
-                              </div>
+                              <PersonAvatar name={l.name || 'Guest Customer'} email={l.email} className='h-7 w-7 shrink-0 ring-1 ring-primary/20 mt-0.5' fallbackClassName='bg-primary/10 text-primary text-xs font-bold uppercase' />
                               <div className='min-w-0 space-y-0.5'>
                                 <p className='text-xs font-semibold text-foreground truncate max-w-[170px]'>
                                   {l.name || 'Guest Customer'}
@@ -843,10 +842,7 @@ export function IncompleteLeads() {
                           <TableCell>
                             {l.assignedTo ? (
                               <div className='flex items-center gap-1.5'>
-                                <div className='h-5.5 w-5.5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-semibold shrink-0'>
-                                  {l.assignedTo.firstName?.[0]}
-                                  {l.assignedTo.lastName?.[0]}
-                                </div>
+                                <PersonAvatar name={`${l.assignedTo.firstName} ${l.assignedTo.lastName}`} email={l.assignedTo.email} className='h-5.5 w-5.5 shrink-0' fallbackClassName='bg-primary/10 text-primary text-[10px] font-semibold' />
                                 <span className='text-xs font-medium text-foreground truncate max-w-[110px]'>
                                   {l.assignedTo.firstName} {l.assignedTo.lastName}
                                 </span>

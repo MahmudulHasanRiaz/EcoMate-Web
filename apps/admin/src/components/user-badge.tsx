@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { PersonAvatar } from '@/components/person-avatar'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,13 +15,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 function looksLikeId(value?: string): boolean {
   if (!value) return false
   return UUID_RE.test(value) || /^[0-9a-f]{24}$/i.test(value)
-}
-
-function getInitials(firstName?: string, lastName?: string, email?: string): string {
-  if (firstName && lastName) return `${firstName[0]}${lastName[0]}`.toUpperCase()
-  if (firstName) return firstName[0].toUpperCase()
-  if (email) return email[0].toUpperCase()
-  return '?'
 }
 
 function formatDate(d: string): string {
@@ -61,13 +54,6 @@ export function UserBadge({ email, userId, user: propUser, fallbackLabel, showEm
 
   const u = propUser || fetchedUser
   const fallbackName = fallbackLabel?.trim() || undefined
-  const initials = u
-    ? getInitials(u.firstName, u.lastName, u.email)
-    : fallbackName
-      ? fallbackName.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-      : email
-        ? getInitials(undefined, undefined, looksLikeId(email) ? undefined : email)
-        : '?'
   const displayName = u
     ? `${u.firstName} ${u.lastName}`
     : fallbackName || (email && !looksLikeId(email) ? email : 'User')
@@ -88,9 +74,7 @@ export function UserBadge({ email, userId, user: propUser, fallbackLabel, showEm
         onClick={() => setOpen(true)}
         className={`inline-flex items-center gap-1.5 rounded-md transition-colors hover:bg-surface-hover px-1 -mx-1 ${className}`}
       >
-        <Avatar className={sizeClass}>
-          <AvatarFallback className="text-[10px] font-medium">{initials}</AvatarFallback>
-        </Avatar>
+        <PersonAvatar name={displayName} email={u?.email || (email && !looksLikeId(email) ? email : undefined)} className={sizeClass} fallbackClassName="text-[10px] font-medium" />
         <span className={`font-medium truncate ${size === 'sm' ? 'text-xs' : 'text-sm'}`}>{displayName}</span>
         {showEmail && u?.email && size !== 'sm' && (
           <span className="text-xs text-muted-foreground hidden sm:inline">{u.email}</span>
@@ -101,9 +85,7 @@ export function UserBadge({ email, userId, user: propUser, fallbackLabel, showEm
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Avatar className="h-8 w-8">
-                <AvatarFallback className="text-xs font-medium">{initials}</AvatarFallback>
-              </Avatar>
+              <PersonAvatar name={displayName} email={u?.email || (email && !looksLikeId(email) ? email : undefined)} className="h-8 w-8" fallbackClassName="text-xs font-medium" />
               <span>{displayName}</span>
             </DialogTitle>
           </DialogHeader>

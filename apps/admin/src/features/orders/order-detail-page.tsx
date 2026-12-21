@@ -61,6 +61,7 @@ import {
   getOrderPaymentMode,
 } from '@/lib/order-display'
 import { Header } from '@/components/layout/header'
+import { PersonAvatar } from '@/components/person-avatar'
 import { Main } from '@/components/layout/main'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -2197,9 +2198,7 @@ export function OrderDetailPage({ id, backTo = '/op/orders', backLabel = 'Back',
                 </CardHeader>
                 <CardContent className='p-3 sm:p-6 space-y-3 sm:space-y-4'>
                   <div className='flex items-start gap-2.5 sm:gap-3'>
-                    <div className='h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-xs sm:text-sm uppercase shrink-0 ring-2 ring-primary/20'>
-                      {(getCustomerDisplayName(order) || 'G')[0]}
-                    </div>
+                    <PersonAvatar name={getCustomerDisplayName(order) || 'Guest'} email={getCustomerEmail(order)} className='h-9 w-9 sm:h-10 sm:w-10 shrink-0 ring-2 ring-primary/20' fallbackClassName='bg-primary/10 text-primary font-bold text-xs sm:text-sm uppercase' />
                     <div className='min-w-0 flex-1 space-y-0.5 sm:space-y-1'>
                       <p className='font-semibold text-xs sm:text-sm text-foreground truncate'>
                         {order.customerId ? (

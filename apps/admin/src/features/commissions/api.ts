@@ -39,6 +39,7 @@ export interface CommissionRuleV2 {
   employeeCode: string | null
   department: string | null
   avatar: string | null
+  email?: string | null
   name: string | null
   purpose: CommissionPurpose
   amountType: CommissionAmountType

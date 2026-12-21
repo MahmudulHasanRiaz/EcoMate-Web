@@ -1129,7 +1129,7 @@ export class OrdersService {
           },
           payments: true,
           shipment: true,
-          assignee: { select: { id: true, firstName: true, lastName: true } },
+          assignee: { select: { id: true, firstName: true, lastName: true, email: true } },
           // Task 7: Exchanges list needs the original-order link without a
           // second query; RTN rows keep their returnOf link for the badge.
           exchangeOfOrder: { select: { id: true, displayId: true } },
@@ -1270,7 +1270,7 @@ export class OrdersService {
       },
       status: true,
       shipment: true,
-      assignee: { select: { id: true, firstName: true, lastName: true } },
+      assignee: { select: { id: true, firstName: true, lastName: true, email: true } },
       items: {
         include: {
           product: {
@@ -4628,7 +4628,7 @@ export class OrdersService {
           },
           status: true,
           shipment: true,
-          assignee: { select: { id: true, firstName: true, lastName: true } },
+          assignee: { select: { id: true, firstName: true, lastName: true, email: true } },
           items: {
             include: {
               product: {
@@ -6493,7 +6493,7 @@ export class OrdersService {
         role: { in: ['admin', 'employee', 'cashier', 'superadmin'] },
         status: 'active',
       },
-      select: { id: true, firstName: true, lastName: true, role: true },
+      select: { id: true, firstName: true, lastName: true, role: true, email: true },
       orderBy: { firstName: 'asc' },
     });
   }

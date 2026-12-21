@@ -13,6 +13,7 @@ import {
   Save,
 } from 'lucide-react'
 import { EcoMateLoader } from '@/assets/ecomate-loader'
+import { PersonAvatar } from '@/components/person-avatar'
 import {
   Dialog,
   DialogContent,
@@ -396,9 +397,7 @@ export function EditEmployeeDialog({
       <DialogContent className='max-w-3xl max-h-[90vh] flex flex-col p-0 overflow-hidden'>
         <DialogHeader className='px-6 pt-5 pb-3 border-b border-border/60 bg-muted/20'>
           <div className='flex items-center gap-3'>
-            <div className='size-9 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary text-sm'>
-              {employee.betterAuthUser?.name?.charAt(0) || 'E'}
-            </div>
+            <PersonAvatar name={employee.betterAuthUser?.name} email={employee.betterAuthUser?.email} image={employee.profilePictureUrl || employee.betterAuthUser?.image} className='size-9' fallbackClassName='bg-primary/10 text-primary font-bold text-sm' />
             <div>
               <DialogTitle className='text-base font-semibold'>
                 Edit Employee: {employee.betterAuthUser?.name || employee.employeeId}

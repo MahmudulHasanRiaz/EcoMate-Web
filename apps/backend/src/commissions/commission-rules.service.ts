@@ -108,7 +108,7 @@ export class CommissionRulesService {
             id: true,
             employeeId: true,
             department: { select: { name: true } },
-            betterAuthUser: { select: { name: true, image: true } },
+            betterAuthUser: { select: { name: true, image: true, email: true } },
           },
         },
       },
@@ -126,7 +126,7 @@ export class CommissionRulesService {
           select: {
             id: true,
             employeeId: true,
-            betterAuthUser: { select: { name: true, image: true } },
+            betterAuthUser: { select: { name: true, image: true, email: true } },
           },
         },
       },
@@ -473,7 +473,7 @@ export class CommissionRulesService {
       id: string;
       employeeId: string;
       department?: { name: string } | null;
-      betterAuthUser?: { name: string; image: string | null } | null;
+      betterAuthUser?: { name: string; image: string | null; email?: string | null } | null;
     } | null,
   ) {
     const response = {
@@ -483,6 +483,7 @@ export class CommissionRulesService {
       employeeCode: employee?.employeeId ?? null,
       department: employee?.department?.name ?? null,
       avatar: employee?.betterAuthUser?.image ?? null,
+      email: employee?.betterAuthUser?.email ?? null,
       name: rule.name,
       purpose: rule.purpose,
       amountType: rule.amountType,

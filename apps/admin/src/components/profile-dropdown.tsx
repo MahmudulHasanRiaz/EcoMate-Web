@@ -1,7 +1,7 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import useDialogState from '@/hooks/use-dialog-state'
 import { useAuthStore } from '@/stores/auth-store'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { PersonAvatar } from '@/components/person-avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -34,17 +34,13 @@ export function ProfileDropdown() {
   if (headerRendersAccount) return null
 
   const displayName = user?.email?.split('@')[0] || 'Admin'
-  const initials = displayName.slice(0, 2).toUpperCase()
 
   return (
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button variant='ghost' className='relative h-8 w-8 rounded-full'>
-            <Avatar className='h-8 w-8'>
-              <AvatarImage src='/avatars/avatar.svg' alt={displayName} />
-              <AvatarFallback>{initials}</AvatarFallback>
-            </Avatar>
+            <PersonAvatar name={displayName} email={user?.email} image={user?.avatar} className='h-8 w-8' />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className='w-56' align='end' forceMount>

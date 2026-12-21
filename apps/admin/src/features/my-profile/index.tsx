@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { PersonAvatar } from '@/components/person-avatar'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Briefcase,
@@ -107,12 +107,6 @@ export function MyProfilePage() {
   }
 
   const displayName = profile.betterAuthUser?.name || profile.employeeId
-  const initials = displayName
-    .split(' ')
-    .map((n) => n[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
 
   const statusCfg = STATUS_BADGE[profile.status] || {
     label: profile.status,
@@ -138,14 +132,13 @@ export function MyProfilePage() {
             <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
               {/* Identity & Avatar */}
               <div className="flex items-center gap-4 sm:gap-5">
-                <Avatar className="h-16 w-16 sm:h-20 sm:w-20 rounded-lg border-2 border-border/80 shadow-xs">
-                  {profile.betterAuthUser?.image && (
-                    <AvatarImage src={profile.betterAuthUser.image} alt={displayName} />
-                  )}
-                  <AvatarFallback className="rounded-lg bg-primary-soft text-primary-ink font-bold text-xl sm:text-2xl">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
+                <PersonAvatar
+                  name={displayName}
+                  email={profile.betterAuthUser?.email}
+                  image={profile.profilePictureUrl || profile.betterAuthUser?.image}
+                  className="h-16 w-16 sm:h-20 sm:w-20 border-2 border-border/80 shadow-xs"
+                  fallbackClassName="bg-primary-soft text-primary-ink font-bold text-xl sm:text-2xl"
+                />
 
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

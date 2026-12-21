@@ -19,8 +19,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import useDialogState from '@/hooks/use-dialog-state'
 import { useAuthStore } from '@/stores/auth-store'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { gravatarUrl } from '@/lib/gravatar'
+import { PersonAvatar } from '@/components/person-avatar'
 import { canAccessLicense } from '@/lib/license-access'
 import {
   DropdownMenu,
@@ -105,7 +104,6 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
     .find((n) => !!n)
 
   const displayName = fullName || email.split('@')[0]
-  const initials = displayName.slice(0, 2).toUpperCase()
 
   // Sub-label: designation for employees, otherwise the account role.
   const roleLabel = String(role).replace(/_/g, ' ')
@@ -117,21 +115,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
   // grant — never a licence feature flag (Boss 2026-12-21).
   const canSeeLicense = canAccessLicense(role, user?.permissions)
 
-  // Avatar priority (Boss 2026-12-21): manual avatar first, then the
-  // email's Gravatar (d=404 → initials fallback when none exists).
-  const [gravatar, setGravatar] = useState<string | null>(null)
-  useEffect(() => {
-    let live = true
-    if (!user?.avatar) {
-      gravatarUrl(email).then((url) => {
-        if (live) setGravatar(url)
-      })
-    }
-    return () => {
-      live = false
-    }
-  }, [email, user?.avatar])
-  const avatarSrc = user?.avatar || gravatar || undefined
+  // Avatar: PersonAvatar resolves manual image -> Gravatar -> initials.
 
   // Make the advertised ⇧⌘Q shortcut real instead of decorative.
   useEffect(() => {
@@ -172,14 +156,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                   }
                   title={employee ? 'View Employee Profile' : undefined}
                 >
-                  <Avatar className='h-6 w-6 rounded-md border border-border/70 shrink-0'>
-                    {avatarSrc && (
-                      <AvatarImage src={avatarSrc} alt={displayName} className='object-cover' />
-                    )}
-                    <AvatarFallback className='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-[10px]'>
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
+                  <PersonAvatar name={displayName} email={email} image={user?.avatar} className='h-6 w-6 rounded-md border border-border/70 shrink-0' fallbackClassName='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-[10px]' />
                 </div>
                 <div className={isHeader ? 'hidden min-[480px]:grid flex-1 text-start text-xs leading-tight' : 'grid flex-1 text-start text-xs leading-tight'}>
                   <span className='truncate font-semibold text-ink text-[11.5px]'>
@@ -205,14 +182,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                     className="flex flex-col p-2.5 rounded-t-lg hover:bg-surface-hover transition-colors cursor-pointer group"
                   >
                     <div className="flex items-center gap-2.5 text-start">
-                      <Avatar className="h-9 w-9 rounded-md border border-border/70 group-hover:border-primary/50 transition-colors">
-                        {avatarSrc && (
-                          <AvatarImage src={avatarSrc} alt={displayName} className='object-cover' />
-                        )}
-                        <AvatarFallback className="rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs">
-                          {initials}
-                        </AvatarFallback>
-                      </Avatar>
+                      <PersonAvatar name={displayName} email={email} image={user?.avatar} className="h-9 w-9 rounded-md border border-border/70 group-hover:border-primary/50 transition-colors" fallbackClassName="rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs" />
                       <div className="grid min-w-0 flex-1 text-start text-xs leading-tight">
                         <span className="truncate font-semibold text-foreground group-hover:text-primary transition-colors">
                           {displayName}
@@ -230,14 +200,7 @@ export function NavUser({ variant = 'sidebar' }: NavUserProps) {
                   </Link>
                 ) : (
                   <div className='flex items-center gap-2.5 px-2.5 py-2 text-start'>
-                    <Avatar className='h-9 w-9 rounded-md border border-border/70'>
-                      {avatarSrc && (
-                        <AvatarImage src={avatarSrc} alt={displayName} className='object-cover' />
-                      )}
-                      <AvatarFallback className='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs'>
-                        {initials}
-                      </AvatarFallback>
-                    </Avatar>
+                    <PersonAvatar name={displayName} email={email} image={user?.avatar} className='h-9 w-9 rounded-md border border-border/70' fallbackClassName='rounded-md bg-[linear-gradient(135deg,var(--primary),var(--accent-cyan))] text-white shadow-2xs ring-1 ring-primary/40 font-bold text-xs' />
                     <div className='grid min-w-0 flex-1 text-start text-xs leading-tight'>
                       <span className='truncate font-semibold text-foreground'>{displayName}</span>
                       <span className='truncate text-[10px] text-muted-foreground'>{email}</span>

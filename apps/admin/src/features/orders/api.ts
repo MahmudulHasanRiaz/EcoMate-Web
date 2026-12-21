@@ -35,7 +35,7 @@ export interface OrderResponse {
   courierTrackingCode?: string | null; courierConsignmentId?: string | null;
   trackingUrl?: string | null;
   assignedToId?: string | null; assignedAt?: string | null;
-  assignee?: { id: string; firstName: string; lastName: string } | null;
+  assignee?: { id: string; firstName: string; lastName: string; email?: string | null } | null;
   guestName?: string | null;
   guestPhone?: string | null;
   secondaryPhone?: string | null;
