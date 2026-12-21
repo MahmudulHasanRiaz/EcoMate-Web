@@ -124,9 +124,11 @@ describe('apiClient Better Auth session recovery', () => {
       await assertion
 
       expect(getSessionMock).toHaveBeenCalledTimes(1)
-      expect(assignSpy).toHaveBeenCalledWith(
-        expect.stringContaining('expired=1'),
-      )
+      // Fresh visitor (never logged in): plain sign-in redirect, NO
+      // expired banner — their session did not expire, it never existed.
+      const url = assignSpy.mock.calls[0][0] as string
+      expect(url).toMatch(/^\/admin\/sign-in\?redirect=/)
+      expect(url).not.toContain('expired=1')
     } finally {
       vi.useRealTimers()
     }
@@ -139,11 +141,15 @@ describe('apiClient Better Auth session recovery', () => {
     expect(getSessionMock).not.toHaveBeenCalled()
   })
 
-  it('builds a sign-in redirect URL that preserves the request path and marks expired', () => {
-    expect(buildSessionExpiredRedirect('/admin/op/orders?page=2', '')).toBe(
+  it('marks expired only when a session actually existed', () => {
+    // Had a session that expired → banner.
+    expect(buildSessionExpiredRedirect('/admin/op/orders?page=2', '', true)).toBe(
       '/admin/sign-in?redirect=%2Fop%2Forders%3Fpage%3D2&expired=1',
     )
-    expect(buildSessionExpiredRedirect('/admin/sign-in', '?expired=1')).toContain('expired=1')
+    // Never logged in → return path kept, no expired banner.
+    expect(buildSessionExpiredRedirect('/admin/op/orders?page=2', '', false)).toBe(
+      '/admin/sign-in?redirect=%2Fop%2Forders%3Fpage%3D2',
+    )
   })
 })
 
@@ -169,6 +175,8 @@ describe('apiClient session expiry (G-21)', () => {
   })
 
   it('logs out and redirects with expired=1 when recovery retries exhaust on a 401', async () => {
+    // A real session existed and expired → the banner is correct here.
+    useAuthStore.getState().auth.setSessionState('authenticated')
     const assignSpy = vi
       .spyOn(sessionRedirect, 'assign')
       .mockImplementation(() => {})

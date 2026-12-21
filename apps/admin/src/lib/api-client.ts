@@ -21,16 +21,25 @@ export const apiClient = axios.create({
 /**
  * Sign-in redirect used when a session can no longer be recovered.
  * `expired=1` lets the sign-in page surface a friendly "session expired"
- * banner instead of a silent bounce. The current admin route is preserved
- * (stripped of the /admin base) so the user can return after logging in.
+ * banner — ONLY when there WAS an authenticated session that expired.
+ * A visitor who was never logged in gets the plain sign-in page (no
+ * banner claiming their session expired). The current admin route is
+ * preserved (stripped of the /admin base) so the user can return after
+ * logging in.
  */
-export function buildSessionExpiredRedirect(pathname: string, search: string): string {
+export function buildSessionExpiredRedirect(
+  pathname: string,
+  search: string,
+  hadSession: boolean,
+): string {
   let returnPath = pathname + search
   if (returnPath.startsWith('/admin/')) {
     returnPath = '/' + returnPath.slice(7)
   }
   const returnUrl = encodeURIComponent(returnPath)
-  return `/admin/sign-in?redirect=${returnUrl}&expired=1`
+  return hadSession
+    ? `/admin/sign-in?redirect=${returnUrl}&expired=1`
+    : `/admin/sign-in?redirect=${returnUrl}`
 }
 
 /**
@@ -63,8 +72,8 @@ export const sessionRedirect = {
  *  3. Transient failures only (errors/timeouts — backend restart/deploy
  *     window) retry with backoff [0, 2, 4, 8, 16]s, deduped across
  *     concurrent 401s, so a deploy does not log the user out.
- *  4. Recovery exhausted/absent → clear auth and redirect to sign-in
- *     with `expired=1` (unchanged UX).
+ *  4. Recovery exhausted/absent → clear auth and redirect to sign-in;
+ *     `expired=1` (banner) only if a session actually existed.
  */
 let recoveryPromise: Promise<boolean> | null = null
 
@@ -155,14 +164,15 @@ apiClient.interceptors.response.use(
     }
 
     // Session is definitively gone. Clear auth so protected UI sees a
-    // logged-out state immediately, then keep the expired=1 UX.
+    // logged-out state immediately. The expired banner shows only when
+    // a session actually existed — never to a never-logged-in visitor.
     const hadSession =
       useAuthStore.getState().auth.sessionState === 'authenticated' ||
       !!useAuthStore.getState().auth.user
     useAuthStore.getState().auth.reset()
     if (shouldRedirectOnSessionExpiry(hadSession, window.location.pathname)) {
       sessionRedirect.assign(
-        buildSessionExpiredRedirect(window.location.pathname, window.location.search),
+        buildSessionExpiredRedirect(window.location.pathname, window.location.search, hadSession),
       )
     }
     return Promise.reject(error)
