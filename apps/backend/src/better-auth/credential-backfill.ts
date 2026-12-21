@@ -52,6 +52,8 @@ export interface BackfillCounts {
   credentialRowsAlreadyPresent: number;
   phoneSkippedConflicts: number;
   skipped: number;
+  guestSkipped: number;
+  errored: number;
 }
 
 // Structural subset of PrismaClient the job needs — injectable in tests
@@ -99,6 +101,8 @@ export async function runCredentialBackfill(
     credentialRowsAlreadyPresent: 0,
     phoneSkippedConflicts: 0,
     skipped: 0,
+    guestSkipped: 0,
+    errored: 0,
   };
 
   // --- Profile walk (cursor by id, resumable) ----------------------------
@@ -128,8 +132,13 @@ export async function runCredentialBackfill(
         // next boot. DB-wide failures surface as many skips + the
         // summary log, and the caller decides boot policy.
         counts.skipped += 1;
+        counts.errored += 1;
+        // Embed err fields in the message: pino drops a bare second
+        // argument, which hid the actual failure in production logs.
+        const e = err as { name?: string; code?: string; message?: string };
         logger.error(
-          `[BA-backfill] profile ${profile.id} skipped (will retry next boot)`,
+          `[BA-backfill] profile ${profile.id} skipped (will retry next boot): ` +
+            `${e?.name ?? 'Error'}${e?.code ? ` code=${e.code}` : ''} ${e?.message ?? String(err)}`,
           err,
         );
       }
@@ -146,7 +155,7 @@ export async function runCredentialBackfill(
       `credentialRowsCreated=${counts.credentialRowsCreated} ` +
       `alreadyPresent=${counts.credentialRowsAlreadyPresent} ` +
       `phoneConflicts=${counts.phoneSkippedConflicts} ` +
-      `skipped=${counts.skipped}`,
+      `skipped=${counts.skipped} guestSkipped=${counts.guestSkipped} errored=${counts.errored}`,
   );
   if (counts.census.other > 0) {
     logger.warn(
@@ -254,6 +263,7 @@ async function backfillProfile(
     // so no credential row is created (counts as skipped, retried
     // harmlessly each boot until the customer claims the account).
     counts.skipped += 1;
+    counts.guestSkipped += 1;
     return;
   }
 

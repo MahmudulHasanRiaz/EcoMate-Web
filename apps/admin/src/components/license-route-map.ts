@@ -98,7 +98,10 @@ export const LICENSE_ROUTE_FEATURES: ReadonlyArray<readonly [string, string]> = 
   ['/mon/settings/store-locations', 'admin_cms'],
   ['/mon/settings/order-statuses', 'admin_orders'],
   ['/mon/settings/store-locations', 'admin_settings'],
-  ['/mon/settings/storefront', 'admin_settings'],
+  // Internal website settings follow the internal storefront itself
+  // (Boss rule): a storefront holder manages their website without
+  // admin_settings; general/system/branding stay admin_settings.
+  ['/mon/settings/storefront', 'storefront'],
   ['/mon/settings/system', 'admin_settings'],
   // ── HR ──
   ['/hr/careers', 'admin_hr_careers'],

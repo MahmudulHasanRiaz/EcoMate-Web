@@ -73,7 +73,7 @@ const EMPTY_SUMMARY: RetentionCleanupSummary = {
  * Every job walks its table in id-ascending cursor pages of 1000, re-applying
  * the full predicate on the write so a row that changed between read and write
  * is never touched twice. `RETENTION_ENABLED=false` disables the whole sweep
- * (default: enabled). `OnModuleInit` runs one sweep at boot, then every 6h.
+ * (default: enabled). `OnModuleInit` schedules one sweep ~30s after boot (never blocking listen), then every 6h.
  */
 @Injectable()
 export class RetentionCleanupService implements OnModuleInit, OnModuleDestroy {
@@ -81,6 +81,7 @@ export class RetentionCleanupService implements OnModuleInit, OnModuleDestroy {
   private readonly normalizer = new TrackingNormalizer();
   private readonly enabled: boolean;
   private timer: NodeJS.Timeout | null = null;
+  private bootTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -431,13 +432,24 @@ export class RetentionCleanupService implements OnModuleInit, OnModuleDestroy {
     if (!schedulersEnabled()) return;
     await this.start();
     if (this.enabled) {
-      await this.runCleanup().catch((err) =>
-        this.logger.error(`Retention cleanup at boot failed: ${err}`),
-      );
+      // Defer the boot sweep past listen: awaiting it here added ~16s
+      // to startup on a large tracking table. The 6h loop covers any
+      // sweep missed by an early shutdown.
+      this.bootTimer = setTimeout(() => {
+        this.bootTimer = null;
+        void this.runCleanup().catch((err) =>
+          this.logger.error(`Retention cleanup at boot failed: ${err}`),
+        );
+      }, 30_000);
+      this.bootTimer.unref?.();
     }
   }
 
   async onModuleDestroy(): Promise<void> {
+    if (this.bootTimer) {
+      clearTimeout(this.bootTimer);
+      this.bootTimer = null;
+    }
     await this.stop();
   }
 

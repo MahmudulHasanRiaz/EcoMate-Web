@@ -287,6 +287,80 @@ function resolveCanonicalDomain(map: Record<string, string>): string {
   return derived.ok ? derived.origin : '';
 }
 
+/**
+ * Keys the internal-website settings page may read/write through the
+ * scoped storefront-settings endpoints (feature `storefront`).
+ *
+ * Boss rule: an internal-storefront holder manages their internal
+ * website without holding `admin_settings`; only adding EXTERNAL
+ * websites is licence-locked. The general GET/POST /system-settings
+ * endpoints stay `admin_settings`-gated because getAll returns every
+ * setting and set() writes any key — exempting them wholesale would
+ * leak general/system/payments-adjacent keys. This list mirrors the
+ * sections actually rendered by the admin storefront settings page
+ * (apps/admin .../storefront/lib/categories.ts CATEGORIES): general,
+ * smtp and courier-calibration sections are NOT part of that page and
+ * stay behind their own gates.
+ */
+export const STOREFRONT_SETTING_KEYS: readonly string[] = [
+  // identity-store
+  'store_name',
+  'store_tagline',
+  'store_email',
+  'store_phone',
+  'store_address',
+  'currency',
+  'currency_symbol',
+  // identity-brands
+  'store_systems',
+  // visuals-hero
+  'hero_slides',
+  'hero_secondary_banner',
+  'hero_secondary_banner_alt',
+  // visuals-footer
+  'footer_description',
+  'footer_copyright',
+  // discovery-seo
+  'seo_title',
+  'seo_description',
+  'seo_keywords',
+  // discovery-social
+  'social_facebook',
+  'social_instagram',
+  'social_youtube',
+  'social_whatsapp',
+  'social_messenger_username',
+  // commerce-checkout
+  'checkout_district_enabled',
+  'checkout_thana_enabled',
+  'checkout_district_required',
+  'checkout_thana_required',
+  'checkout_email_enabled',
+  'checkout_email_required',
+  // commerce-order
+  'order_whatsapp',
+  'order_call_number',
+  'blocked_phone_message',
+  // commerce-delivery-info
+  'delivery_info_enabled',
+  'delivery_info_title',
+  'delivery_info_rows',
+  // commerce-thank-you
+  'thanks_page_title',
+  'thanks_page_subtitle',
+  'thanks_page_description',
+  // catalog-display (default_variant_selected keeps its admin-only
+  // role check inside writeSetting)
+  'catalogImageRatio',
+  'hide_oos_products',
+  'default_variant_selected',
+  'show_reviews',
+];
+
+const STOREFRONT_SETTING_KEY_SET: ReadonlySet<string> = new Set(
+  STOREFRONT_SETTING_KEYS,
+);
+
 @Controller('system-settings')
 export class SystemSettingsController {
   constructor(
@@ -1095,6 +1169,52 @@ export class SystemSettingsController {
     return this.storage.getConfig();
   }
 
+  /**
+   * Scoped read for the internal-website settings page: allowlisted
+   * storefront keys only, gated on the internal storefront feature
+   * itself (not admin_settings). Distinct from the public
+   * GET /system-settings/storefront config payload above.
+   */
+  @Get('storefront-settings')
+  @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('storefront')
+  async getStorefrontSettings() {
+    const settings = await this.prisma.systemSetting.findMany({
+      where: { key: { in: [...STOREFRONT_SETTING_KEYS] } },
+    });
+    const map: Record<string, string> = {};
+    for (const s of settings) {
+      // Defence in depth: never return a non-allowlisted key even if
+      // the query above is loosened later.
+      if (STOREFRONT_SETTING_KEY_SET.has(s.key)) map[s.key] = s.value;
+    }
+    return map;
+  }
+
+  /**
+   * Scoped write twin of getStorefrontSettings: any non-allowlisted
+   * key is rejected, so this endpoint can never become a back door
+   * into general/system/payments/smtp settings. Allowlisted writes
+   * share writeSetting() with the admin_settings endpoint, so
+   * validation, media sync, cache purge and the admin-only
+   * default_variant_selected role check all still apply.
+   */
+  @Post('storefront-settings/:key')
+  @Roles('superadmin', 'admin', 'employee')
+  @RequiresFeature('storefront')
+  async setStorefrontSetting(
+    @Param('key') key: string,
+    @Body() body: { value: string },
+    @CurrentUser() user?: { role?: string },
+  ) {
+    if (!STOREFRONT_SETTING_KEY_SET.has(key)) {
+      throw new ForbiddenException(
+        `Setting "${key}" is not a storefront setting`,
+      );
+    }
+    return this.writeSetting(key, body, user);
+  }
+
   @Post(':key')
   @Roles('superadmin', 'admin', 'employee')
   @RequiresFeature('admin_settings')
@@ -1102,6 +1222,14 @@ export class SystemSettingsController {
     @Param('key') key: string,
     @Body() body: { value: string },
     @CurrentUser() user?: { role?: string },
+  ) {
+    return this.writeSetting(key, body, user);
+  }
+
+  private async writeSetting(
+    key: string,
+    body: { value: string },
+    user?: { role?: string },
   ) {
     if (!key || typeof key !== 'string' || !key.trim()) {
       throw new BadRequestException('key must be a non-empty string');

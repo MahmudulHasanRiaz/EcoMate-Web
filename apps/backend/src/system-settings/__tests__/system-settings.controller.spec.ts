@@ -1,6 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { REQUIRES_FEATURE_KEY } from '@ecomate/feature-flags';
-import { SystemSettingsController } from '../system-settings.controller';
+import {
+  STOREFRONT_SETTING_KEYS,
+  SystemSettingsController,
+} from '../system-settings.controller';
 
 describe('SystemSettingsController', () => {
   it('adds RequiresFeature(admin_settings) on getAll', () => {
@@ -25,6 +28,25 @@ describe('SystemSettingsController', () => {
       SystemSettingsController.prototype.set,
     );
     expect(meta).toBe('admin_settings');
+  });
+
+  // Website-settings gate: scoped storefront endpoints follow the
+  // internal storefront feature; general getAll/set stay admin_settings
+  // (asserted above).
+  it('adds RequiresFeature(storefront) on getStorefrontSettings', () => {
+    const meta = Reflect.getMetadata(
+      REQUIRES_FEATURE_KEY,
+      SystemSettingsController.prototype.getStorefrontSettings,
+    );
+    expect(meta).toBe('storefront');
+  });
+
+  it('adds RequiresFeature(storefront) on setStorefrontSetting', () => {
+    const meta = Reflect.getMetadata(
+      REQUIRES_FEATURE_KEY,
+      SystemSettingsController.prototype.setStorefrontSetting,
+    );
+    expect(meta).toBe('storefront');
   });
 
   it('adds RequiresFeature(smtp_server) on getSmtpSettings', () => {
@@ -205,6 +227,110 @@ describe('SystemSettingsController', () => {
       );
       expect(res).toEqual({ key: 'store_name', value: 'EcoMate' });
       expect(prisma.systemSetting.upsert).toHaveBeenCalled();
+    });
+  });
+
+  describe('scoped storefront-settings allowlist', () => {
+    function mockScopedController(rows: { key: string; value: string }[] = []) {
+      const prisma = {
+        systemSetting: {
+          findMany: jest.fn().mockResolvedValue(rows),
+          findUnique: jest.fn().mockResolvedValue(null),
+          upsert: jest
+            .fn()
+            .mockImplementation(async ({ create }: any) => create),
+        },
+      };
+      const cache = { delete: jest.fn().mockResolvedValue(undefined) };
+      const ctrl = new SystemSettingsController(
+        prisma as any,
+        {} as any,
+        {} as any,
+        {} as any,
+        cache as any,
+        { canUse: jest.fn().mockReturnValue(true) } as any,
+        { revalidateStorefront: jest.fn().mockResolvedValue({}) } as any,
+      );
+      return { ctrl, prisma };
+    }
+
+    it('allowlist is exactly the rendered storefront sections (40 keys, no dupes)', () => {
+      expect(STOREFRONT_SETTING_KEYS).toHaveLength(40);
+      expect(new Set(STOREFRONT_SETTING_KEYS).size).toBe(40);
+      // General / smtp / courier-calibration sections are not on the
+      // storefront page and must stay behind their own gates.
+      for (const key of [
+        'app_name',
+        'maintenance_mode',
+        'admin_email',
+        'smtp_host',
+        'smtp_pass',
+        'pathao_rating_calibration',
+        'canonical_domain',
+        'menu_config',
+      ]) {
+        expect(STOREFRONT_SETTING_KEYS).not.toContain(key);
+      }
+    });
+
+    it('read returns only allowlisted keys, queried by allowlist', async () => {
+      const { ctrl, prisma } = mockScopedController([
+        { key: 'store_name', value: 'EcoMate' },
+        // Even if the DB layer returned these, they must not leak.
+        { key: 'smtp_pass', value: 'hunter2' },
+        { key: 'payments.editAllowed', value: 'true' },
+      ]);
+      const res = await ctrl.getStorefrontSettings();
+      expect(res).toEqual({ store_name: 'EcoMate' });
+      expect(prisma.systemSetting.findMany).toHaveBeenCalledWith({
+        where: { key: { in: [...STOREFRONT_SETTING_KEYS] } },
+      });
+    });
+
+    it.each([
+      'smtp_pass',
+      'app_name',
+      'canonical_domain',
+      'payments.editAllowed',
+      'tracking_meta_access_token',
+      'menu_config',
+      'pathao_rating_calibration',
+      'storage_r2_secret',
+    ])('write to non-storefront key %s -> 403, no upsert', async (key) => {
+      const { ctrl, prisma } = mockScopedController();
+      await expect(
+        ctrl.setStorefrontSetting(key, { value: 'x' }, { role: 'admin' } as any),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();
+    });
+
+    it('write to an allowlisted storefront key -> ok', async () => {
+      const { ctrl, prisma } = mockScopedController();
+      const res = await ctrl.setStorefrontSetting(
+        'store_name',
+        { value: 'EcoMate' },
+        { role: 'employee' } as any,
+      );
+      expect(res).toEqual({ key: 'store_name', value: 'EcoMate' });
+      expect(prisma.systemSetting.upsert).toHaveBeenCalled();
+    });
+
+    it('default_variant_selected keeps its admin-only role check', async () => {
+      const { ctrl, prisma } = mockScopedController();
+      await expect(
+        ctrl.setStorefrontSetting(
+          'default_variant_selected',
+          { value: 'false' },
+          { role: 'employee' } as any,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(prisma.systemSetting.upsert).not.toHaveBeenCalled();
+      const res = await ctrl.setStorefrontSetting(
+        'default_variant_selected',
+        { value: 'false' },
+        { role: 'admin' } as any,
+      );
+      expect(res).toEqual({ key: 'default_variant_selected', value: 'false' });
     });
   });
 

@@ -22,7 +22,6 @@ import { CourierSettlementActivityService } from './activity.service';
 import { CourierSettlementReconciliationService } from './reconciliation.service';
 import { CourierSettlementCostService } from './cost-projection.service';
 import { ExpectedCodResolver } from './expected-cod.resolver';
-import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { AccountingModule } from '../accounting/accounting.module';
 import { CacheModule } from '../cache/cache.module';
@@ -38,7 +37,6 @@ import { processorsEnabled } from '../common/worker-mode';
   ],
   controllers: [CourierSettlementController],
   providers: [
-    PrismaService,
     StorageService,
     CourierSettlementImportService,
     // WORKER_MODE=api: processors run in the worker process only.

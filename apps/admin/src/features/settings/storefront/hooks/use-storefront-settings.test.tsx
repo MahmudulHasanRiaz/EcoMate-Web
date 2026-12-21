@@ -6,8 +6,8 @@ import { systemSettingsApi } from '@/features/settings/storage-api'
 
 vi.mock('@/features/settings/storage-api', () => ({
   systemSettingsApi: {
-    getAll: vi.fn(),
-    set: vi.fn(),
+    getStorefrontSettings: vi.fn(),
+    setStorefrontSetting: vi.fn(),
   },
 }))
 
@@ -36,7 +36,7 @@ function createWrapper() {
 describe('useStorefrontSettings', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(systemSettingsApi.getAll).mockResolvedValue({ data: MOCK_SETTINGS })
+    vi.mocked(systemSettingsApi.getStorefrontSettings).mockResolvedValue({ data: MOCK_SETTINGS })
   })
 
   it('loads settings and sets initial values', async () => {
@@ -109,7 +109,7 @@ describe('useStorefrontSettings', () => {
   })
 
   it('saveSection calls API for changed keys only', async () => {
-    vi.mocked(systemSettingsApi.set).mockResolvedValue({} as any)
+    vi.mocked(systemSettingsApi.setStorefrontSetting).mockResolvedValue({} as any)
     const { result, act } = await renderHook(() => useStorefrontSettings(), {
       wrapper: createWrapper(),
     })
@@ -122,7 +122,8 @@ describe('useStorefrontSettings', () => {
     await act(async () => {
       await result.current.saveSection('identity-store')
     })
-    expect(systemSettingsApi.set).toHaveBeenCalledTimes(1)
-    expect(systemSettingsApi.set).toHaveBeenCalledWith('store_name', 'New Name')
+    // Scoped storefront endpoint, never the admin_settings getAll/set.
+    expect(systemSettingsApi.setStorefrontSetting).toHaveBeenCalledTimes(1)
+    expect(systemSettingsApi.setStorefrontSetting).toHaveBeenCalledWith('store_name', 'New Name')
   })
 })

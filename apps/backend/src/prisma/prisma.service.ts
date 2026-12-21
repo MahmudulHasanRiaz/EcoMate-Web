@@ -745,12 +745,6 @@ export class PrismaService
         END IF;
       END $$`,
       `DO $$ BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'OrderItem_costingLotId_fkey') THEN
-          ALTER TABLE "OrderItem" ADD CONSTRAINT "OrderItem_costingLotId_fkey"
-            FOREIGN KEY ("costingLotId") REFERENCES "CostingLot"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-        END IF;
-      END $$`,
-      `DO $$ BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'OpeningBalance_accountId_fkey') THEN
           ALTER TABLE "OpeningBalance" ADD CONSTRAINT "OpeningBalance_accountId_fkey"
             FOREIGN KEY ("accountId") REFERENCES "Account"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -915,7 +909,6 @@ export class PrismaService
       ['PhysicalReservationAllocation', 'reservationId', `CREATE INDEX IF NOT EXISTS "PhysicalReservationAllocation_reservationId_idx" ON "PhysicalReservationAllocation"("reservationId")`],
       ['PhysicalReservationAllocation', 'physicalInventoryId', `CREATE INDEX IF NOT EXISTS "PhysicalReservationAllocation_physicalInventoryId_idx" ON "PhysicalReservationAllocation"("physicalInventoryId")`],
       ['PhysicalInventory', 'binLocationId', `CREATE INDEX IF NOT EXISTS "PhysicalInventory_binLocationId_idx" ON "PhysicalInventory"("binLocationId")`],
-      ['PhysicalInventoryLedger', 'binLocationId', `CREATE INDEX IF NOT EXISTS "PhysicalInventoryLedger_binLocationId_idx" ON "PhysicalInventoryLedger"("binLocationId")`],
     ];
 
     for (const [table, col, idxSql] of indexFixes) {

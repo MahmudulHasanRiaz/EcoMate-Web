@@ -39,6 +39,32 @@ describe('licenseFeatureForPath', () => {
     expect(licenseFeatureForPath('/mon/security')).toBeNull()
   })
 
+  // Website-settings gate (Boss rule): internal-storefront holder
+  // manages the internal website without admin_settings; only adding
+  // external websites is licence-locked.
+  it('gates storefront settings on the internal storefront feature', () => {
+    expect(licenseFeatureForPath('/mon/settings/storefront')).toBe('storefront')
+    // General/system/branding stay admin_settings.
+    expect(licenseFeatureForPath('/mon/settings/general')).toBe('admin_settings')
+    expect(licenseFeatureForPath('/mon/settings/system')).toBe('admin_settings')
+    expect(licenseFeatureForPath('/mon/settings/branding')).toBe('admin_settings')
+  })
+
+  it('licence matrix: who may manage the internal website', () => {
+    const canManage = (features: string[]) => {
+      const required = licenseFeatureForPath('/mon/settings/storefront')
+      return required !== null && features.includes(required)
+    }
+    // Storefront without admin_settings: can manage.
+    expect(canManage(['storefront'])).toBe(true)
+    expect(canManage(['storefront', 'admin_settings'])).toBe(true)
+    // Neither: locked.
+    expect(canManage([])).toBe(false)
+    expect(canManage(['admin_settings'])).toBe(false)
+    // External-only (admin_stores): no internal manage.
+    expect(canManage(['admin_stores'])).toBe(false)
+  })
+
   it('does not match sibling prefixes', () => {
     expect(licenseFeatureForPath('/op/orders-archive')).toBeNull()
     expect(licenseFeatureForPath('/op/printers')).toBeNull()

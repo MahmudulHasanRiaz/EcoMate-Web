@@ -55,7 +55,8 @@ export class BetterAuthBootService implements OnModuleInit {
     } catch (err) {
       // DB-wide failure: fail the boot loudly rather than serve a
       // deployment where legacy users cannot sign in (PLAN.md §3).
-      this.logger.error('Credential backfill failed', err);
+      const e = err as { name?: string; code?: string; message?: string };
+      this.logger.error(`Credential backfill failed: ${e?.name ?? 'Error'}${e?.code ? ` code=${e.code}` : ''} ${e?.message ?? String(err)}`, err);
       throw err;
     }
   }

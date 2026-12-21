@@ -509,12 +509,15 @@ describe('RetentionCleanupService — Phase 7 scheduled retention/anonymization 
       expect(archiveFindMany).not.toHaveBeenCalled();
     });
 
-    it('onModuleInit boot-runs cleanup once, then the 6h interval, and stop clears the timer', async () => {
+    it('onModuleInit defers boot cleanup ~30s past listen, then the 6h interval, and stop clears timers', async () => {
       jest.useFakeTimers();
       const svc = new RetentionCleanupService(prisma, config);
 
       await svc.onModuleInit();
+      // Boot sweep is deferred: nothing runs during startup/listen.
       await jest.advanceTimersByTimeAsync(0);
+      expect(contextFindMany.mock.calls.length).toBe(0);
+      await jest.advanceTimersByTimeAsync(30_000);
       const afterBoot = contextFindMany.mock.calls.length;
       expect(afterBoot).toBeGreaterThan(0);
 

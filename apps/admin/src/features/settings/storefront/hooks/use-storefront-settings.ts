@@ -8,8 +8,8 @@ import { getFieldsInSection } from '@/features/settings/storefront/lib/categorie
 export function useStorefrontSettings() {
   const queryClient = useQueryClient()
   const { data: rawData, isLoading } = useQuery({
-    queryKey: ['system-settings'],
-    queryFn: () => systemSettingsApi.getAll().then(r => r.data),
+    queryKey: ['storefront-settings'],
+    queryFn: () => systemSettingsApi.getStorefrontSettings().then(r => r.data),
   })
 
   const [values, setValues] = useState<Record<string, string>>({})
@@ -63,7 +63,7 @@ export function useStorefrontSettings() {
 
   const setMut = useMutation({
     mutationFn: ({ key, value }: { key: string; value: string }) =>
-      systemSettingsApi.set(key, value),
+      systemSettingsApi.setStorefrontSetting(key, value),
     onSuccess: (_data, variables) => {
       originalRef.current = {
         ...originalRef.current,
@@ -83,7 +83,7 @@ export function useStorefrontSettings() {
           setMut.mutateAsync({ key, value: values[key] })
         )
       )
-      queryClient.invalidateQueries({ queryKey: ['system-settings'] })
+      queryClient.invalidateQueries({ queryKey: ['storefront-settings'] })
       toast.success('Section saved successfully')
     } catch {
       toast.error('Some settings failed to save. Please retry.')
