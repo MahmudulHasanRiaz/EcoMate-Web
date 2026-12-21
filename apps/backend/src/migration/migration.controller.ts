@@ -67,10 +67,9 @@ export class MigrationAdminController {
     return this.migration.approveCutover(this.actor(req), id, body?.password);
   }
 
-  @Post('sessions/:id/abort')
-  abort(@Req() req: FastifyRequest, @Param('id') id: string) {
-    return this.migration.revokeSession(this.actor(req), id);
-  }
+  // No admin POST sessions/:id/abort: Fastify rejects duplicate
+  // method+path at boot, and the peer controller owns that route
+  // (spec §8.3, session-token auth). Admin cancel = revoke above.
 
   // ---- file export (degenerate source session, §5.1)
   @Post('exports')
