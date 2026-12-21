@@ -116,16 +116,13 @@ describe('apiClient refresh interceptor', () => {
     }
   })
 
-  it('stops legacy refresh after a definitive 401 instead of retrying every backoff round', async () => {
+  it('redirects immediately when BA session and legacy refresh are both definitively absent', async () => {
     vi.useFakeTimers()
     try {
       // No BA session, no refresh cookie: /auth/refresh itself 401s.
-      // Recovery must spend ONE legacy POST, then only re-check BA
-      // across the backoff window before redirecting (CI #944: gating
-      // legacy refresh on a visible access token meant it never ran
-      // at all when the access cookie was gone but the httpOnly
-      // refresh cookie was still valid — recovery burned the full
-      // 30s backoff and bounced to sign-in).
+      // Recovery must spend ONE legacy POST and then redirect at once —
+      // both credentials definitively absent means no session exists,
+      // so the 30s backoff only stranded users on the login spinner.
       const assignSpy = vi
         .spyOn(sessionRedirect, 'assign')
         .mockImplementation(() => {})
@@ -141,7 +138,8 @@ describe('apiClient refresh interceptor', () => {
 
       const request = apiClient.get('/protected/no-refresh-cookie')
       const assertion = expect(request).rejects.toBeTruthy()
-      await vi.advanceTimersByTimeAsync(31000)
+      // No timer advance: definitive-absent must not wait out backoff.
+      await vi.advanceTimersByTimeAsync(0)
       await assertion
 
       expect(refreshSpy).toHaveBeenCalledTimes(1)

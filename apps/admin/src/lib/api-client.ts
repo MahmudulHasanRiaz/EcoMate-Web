@@ -86,7 +86,9 @@ const RECOVERY_RETRY_DELAYS = [0, 2000, 4000, 8000, 16000]
 // for the whole backoff window and the original request never settles.
 const BA_SESSION_TIMEOUT_MS = 4000
 
-async function tryBetterAuthSession(): Promise<boolean> {
+type BetterAuthSessionResult = 'ok' | 'definitive' | 'transient'
+
+async function tryBetterAuthSession(): Promise<BetterAuthSessionResult> {
   try {
     const { data } = await Promise.race([
       authClient.getSession(),
@@ -94,9 +96,12 @@ async function tryBetterAuthSession(): Promise<boolean> {
         setTimeout(() => reject(new Error('get-session timeout')), BA_SESSION_TIMEOUT_MS),
       ),
     ])
-    return !!data?.session
+    // A resolved response with no session is definitive: the server
+    // answered and there is no BA session to recover. Only errors /
+    // timeouts (backend restart, network) are transient.
+    return data?.session ? 'ok' : 'definitive'
   } catch {
-    return false
+    return 'transient'
   }
 }
 
@@ -137,12 +142,18 @@ export function recoverSession(): Promise<boolean> {
       let legacyExhausted = false
       for (const delay of RECOVERY_RETRY_DELAYS) {
         if (delay > 0) await new Promise((r) => setTimeout(r, delay))
-        if (await tryBetterAuthSession()) return true
+        const ba = await tryBetterAuthSession()
+        if (ba === 'ok') return true
         if (!legacyExhausted) {
           const legacy = await tryLegacyRefresh(delay > 0)
           if (legacy === 'ok') return true
           if (legacy === 'definitive') legacyExhausted = true
         }
+        // Both credentials definitively absent: no session exists to
+        // recover, so burning the 30s backoff only leaves the user on
+        // a spinner before the sign-in page (login-page loader bug).
+        // Backoff exists for transient failures (deploy window) only.
+        if (ba === 'definitive' && legacyExhausted) return false
       }
       return false
     })().finally(() => {
