@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Globe, Lock, MapPin, Plus, RefreshCw, Search, Store, Users } from 'lucide-react'
+import { Globe, Lock, MapPin, MessageSquareText, Phone, Plus, RefreshCw, Search, Store, Users } from 'lucide-react'
 
 import { EcoMateLoader } from '@/assets/ecomate-loader'
 import { Header } from '@/components/layout/header'
@@ -21,7 +21,7 @@ import { LockedUpgradeCard, SalesChannelsGate, useSalesChannelsAccess } from './
 import { getPosUrl } from '@/lib/utils'
 import { ConnectStoreDialog } from './connect-dialog'
 import {
-  PROVIDERS, apiErrorMessage, fmtDateTime, isProblemStore, providerFeature,
+  PROVIDERS, apiErrorMessage, channelVisibility, fmtDateTime, isProblemStore, providerFeature,
   providerLabel, salesChannelsApi, storeStatusLabel, storeStatusVariant,
   type StoreResponse,
 } from './api'
@@ -43,8 +43,11 @@ export function SalesChannelsPage() {
 
 function SalesChannelsList() {
   const queryClient = useQueryClient()
-  const { canManage, canView, locked } = useSalesChannelsAccess()
-  const externalLocked = locked('admin_stores')
+  const { canManage, canView, locked, included } = useSalesChannelsAccess()
+  // Channel-wise entitlement (MT parity): each surface follows its own
+  // licence key; unknown licence (not loaded) shows all, no flash-hide.
+  const vis = channelVisibility(included)
+  const externalLocked = !vis.externalWebsites
   const [dialogOpen, setDialogOpen] = useState(false)
   const [disconnectStore, setDisconnectStore] = useState<StoreResponse | null>(null)
   const [q, setQ] = useState('')
@@ -146,30 +149,86 @@ function SalesChannelsList() {
             </div>
           </div>
 
+          {/* Overview: one card per entitled channel (MT surfaces). */}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              { title: 'Website', desc: 'Your internal EcoMate storefront — view and manage your website.', to: '/mon/settings/storefront', icon: Globe },
-              { title: 'Showrooms', desc: 'Showroom list, branches and locations.', to: '/mon/settings/store-locations', icon: MapPin },
-              { title: 'Staff', desc: 'Showroom and channel staff access.', to: '/hr/employees', icon: Users },
-            ].map((c) => (
-              <Card key={c.title}><CardContent className="space-y-2 p-4">
-                <c.icon className="h-5 w-5 text-muted-foreground" />
-                <p className="font-medium">{c.title}</p>
-                <p className="text-sm text-muted-foreground">{c.desc}</p>
-                <Button asChild size="sm" variant="outline"><Link to={c.to}>Open</Link></Button>
+            {vis.website && (
+              <Card><CardContent className="space-y-2 p-4">
+                <Globe className="h-5 w-5 text-muted-foreground" />
+                <p className="font-medium">Website</p>
+                <p className="text-sm text-muted-foreground">
+                  {vis.internalWebsite && vis.externalWebsites
+                    ? 'Your internal storefront and connected external websites.'
+                    : vis.internalWebsite
+                      ? 'Your internal EcoMate storefront.'
+                      : 'Connected external websites.'}
+                </p>
+                <Button asChild size="sm" variant="outline"><a href="#website">Open</a></Button>
               </CardContent></Card>
-            ))}
+            )}
+            {vis.messaging && (
+              <Card><CardContent className="space-y-2 p-4">
+                <MessageSquareText className="h-5 w-5 text-muted-foreground" />
+                <p className="font-medium">Messaging</p>
+                <p className="text-sm text-muted-foreground">Messenger, Instagram, WhatsApp and website chat in one inbox.</p>
+                <Button asChild size="sm" variant="outline"><Link to="/op/inbox">Open inbox</Link></Button>
+              </CardContent></Card>
+            )}
             <Card><CardContent className="space-y-2 p-4">
-              <Store className="h-5 w-5 text-muted-foreground" />
-              <p className="font-medium">POS</p>
-              <p className="text-sm text-muted-foreground">Point of sale terminal for showrooms.</p>
-              <Button asChild size="sm" variant="outline">
-                <a href={getPosUrl()} target="_blank" rel="noreferrer">Open POS</a>
-              </Button>
+              <Phone className="h-5 w-5 text-muted-foreground" />
+              <p className="font-medium">Phone Call</p>
+              <p className="text-sm text-muted-foreground">Take orders over the phone and create them manually.</p>
+              <Button asChild size="sm" variant="outline"><Link to="/op/orders/create">Create phone order</Link></Button>
             </CardContent></Card>
+            {vis.pos && (
+              <Card><CardContent className="space-y-2 p-4">
+                <Store className="h-5 w-5 text-muted-foreground" />
+                <p className="font-medium">POS</p>
+                <p className="text-sm text-muted-foreground">Point of sale terminal for showrooms.</p>
+                <Button asChild size="sm" variant="outline">
+                  <a href={getPosUrl()} target="_blank" rel="noreferrer">Open POS</a>
+                </Button>
+              </CardContent></Card>
+            )}
           </div>
 
-          {externalLocked && <LockedUpgradeCard feature="admin_stores" />}
+          {vis.pos && (
+            <section id="pos" className="space-y-3">
+              <h2 className="text-base font-semibold">POS &amp; Showrooms</h2>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {[
+                  { title: 'Showrooms', desc: 'Showroom list, branches and locations.', to: '/mon/settings/store-locations', icon: MapPin },
+                  { title: 'Staff', desc: 'Showroom and channel staff access.', to: '/hr/employees', icon: Users },
+                ].map((c) => (
+                  <Card key={c.title}><CardContent className="space-y-2 p-4">
+                    <c.icon className="h-5 w-5 text-muted-foreground" />
+                    <p className="font-medium">{c.title}</p>
+                    <p className="text-sm text-muted-foreground">{c.desc}</p>
+                    <Button asChild size="sm" variant="outline"><Link to={c.to}>Open</Link></Button>
+                  </CardContent></Card>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {vis.website && (
+            <section id="website" className="space-y-3">
+              <h2 className="text-base font-semibold">Website</h2>
+              {vis.internalWebsite && (
+                <Card><CardContent className="flex flex-wrap items-center gap-3 p-4">
+                  <Globe className="h-5 w-5 text-muted-foreground" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">Internal Website</p>
+                    <p className="text-sm text-muted-foreground">Your internal EcoMate storefront — view and manage your website.</p>
+                  </div>
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/mon/settings/storefront">Manage website</Link>
+                  </Button>
+                </CardContent></Card>
+              )}
+            </section>
+          )}
+
+          {vis.website && externalLocked && <LockedUpgradeCard feature="admin_stores" />}
 
           {!externalLocked && PROVIDERS.filter((p) => locked(p.feature)).map((p) => (
             <LockedUpgradeCard key={p.kind} feature={p.feature} kind={p.kind} />

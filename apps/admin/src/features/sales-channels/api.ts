@@ -181,6 +181,45 @@ export const PROVIDERS = [
 ] as const satisfies ReadonlyArray<{ kind: ExternalKind; label: string; feature: string }>
 
 export const STORES_FEATURE = 'admin_stores'
+/** Internal EcoMate storefront (catalogue main key `storefront`). */
+export const INTERNAL_STOREFRONT_FEATURE = 'storefront'
+/** POS terminal + showrooms (backend pos controllers gate on this). */
+export const POS_FEATURE = 'pos_system'
+/** Messaging = Unified Inbox add-on. */
+export const MESSAGING_FEATURE = 'admin_unified_inbox'
+
+export interface ChannelVisibility {
+  overview: boolean
+  /** Website surface: internal storefront OR external integration. */
+  website: boolean
+  internalWebsite: boolean
+  externalWebsites: boolean
+  messaging: boolean
+  phoneCall: boolean
+  pos: boolean
+}
+
+/**
+ * Channel-wise entitlement (MT parity, Boss rule): never a whole-menu
+ * gate. Overview + Phone Call ungated; Website shows when either side
+ * is licensed (rows/actions inside follow their own side); POS and
+ * Messaging follow only their own entitlement, unaffected by
+ * admin_stores. `has` must already fold in licence-loaded state
+ * (unknown licence = treat as licensed, no flash-hide).
+ */
+export function channelVisibility(has: (feature: string) => boolean): ChannelVisibility {
+  const internalWebsite = has(INTERNAL_STOREFRONT_FEATURE)
+  const externalWebsites = has(STORES_FEATURE)
+  return {
+    overview: true,
+    website: internalWebsite || externalWebsites,
+    internalWebsite,
+    externalWebsites,
+    messaging: has(MESSAGING_FEATURE),
+    phoneCall: true,
+    pos: has(POS_FEATURE),
+  }
+}
 export function providerLabel(kind: string): string {
   return PROVIDERS.find((p) => p.kind === kind)?.label ?? kind
 }

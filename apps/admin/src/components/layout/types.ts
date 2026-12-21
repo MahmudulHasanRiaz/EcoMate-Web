@@ -20,6 +20,8 @@ type BaseNavItem = {
   badge?: string
   icon?: React.ElementType
   feature?: string
+  /** OR-gate: visible when ANY listed licence feature is present (e.g. Website = internal storefront OR external stores). */
+  anyFeature?: string[]
   /**
    * Q-L7: when true, an unlicensed item stays visible as a locked entry
    * linking to /license-denied (upgrade path) instead of being hidden.

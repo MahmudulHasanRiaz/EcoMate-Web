@@ -436,19 +436,42 @@ describe('lockedWhenUnlicensed (Q-L7)', () => {
 })
 
 describe('Sales Channels scope', () => {
-  it('external exclusion keeps internal hub + showrooms, locks sync only', () => {
+  const childrenFor = (features: string[]) => {
     const items = sidebarData.navGroups.flatMap((g) => g.items)
-    // Sync Center is permission-gated (view/manage/sync_stores) as well as
-    // licence-gated; grant the permission so the licence lock is what shows.
-    const result = filterNavItems(items, ['storefront', 'pos_system'], ['view_stores'])
+    const result = filterNavItems(items, features, ['view_stores'])
     const channels = result.find((i) => i.title === 'Sales Channels')
-    expect(channels).toBeDefined()
-    const children = 'items' in (channels ?? {}) ? channels?.items ?? [] : []
-    expect(children.map((c) => c.title)).toContain('Overview')
-    expect(children.map((c) => c.title)).toContain('Showrooms')
+    return 'items' in (channels ?? {}) ? channels?.items ?? [] : []
+  }
+  it('internal-only: Website open, external sync locked, POS by own key', () => {
+    const children = childrenFor(['storefront', 'pos_system'])
+    const titles = children.map((c) => c.title)
+    expect(titles).toContain('Overview')
+    expect(titles).toContain('Website')
+    expect(titles).toContain('Phone Call')
+    expect(titles).toContain('POS')
+    expect(titles).toContain('Showrooms')
     const sync = children.find((c) => c.title === 'Sync Center')
     expect(sync?.locked).toBe(true)
     expect(sync?.url).toBe('/license-denied')
     expect(sync?.search).toEqual({ feature: 'admin_stores' })
+  })
+  it('external-only: Website open without internal storefront', () => {
+    const titles = childrenFor(['admin_stores']).map((c) => c.title)
+    expect(titles).toContain('Website')
+    expect(titles).not.toContain('POS')
+  })
+  it('neither: Website hidden, Overview + Phone Call remain', () => {
+    const titles = childrenFor([]).map((c) => c.title)
+    expect(titles).toContain('Overview')
+    expect(titles).toContain('Phone Call')
+    expect(titles).not.toContain('Website')
+    expect(titles).not.toContain('POS')
+    expect(titles).not.toContain('Showrooms')
+  })
+  it('POS on / external off and Messaging own key', () => {
+    const titles = childrenFor(['pos_system', 'admin_unified_inbox']).map((c) => c.title)
+    expect(titles).toContain('POS')
+    expect(titles).toContain('Messaging')
+    expect(titles).not.toContain('Website')
   })
 })

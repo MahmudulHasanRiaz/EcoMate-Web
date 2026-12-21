@@ -32,7 +32,7 @@ export function filterNavItems(
     !keys || keys.length === 0 || (Array.isArray(permissions) && keys.some((key) => permissions.includes(key)))
   return items.reduce<NavItem[]>((acc, item) => {
     if ('items' in item && item.items) {
-      const parentHasFeature = !item.feature || hasFeature(item.feature)
+      const parentHasFeature = (!item.feature || hasFeature(item.feature)) && (!item.anyFeature || item.anyFeature.some(hasFeature))
       const parentHasPermission = hasAnyPermission(item.permissions)
       if (!parentHasPermission) return acc
       if (!parentHasFeature) {
@@ -45,7 +45,8 @@ export function filterNavItems(
       acc.push({ ...item, items: subItems } as NavCollapsible)
     } else {
       if (!hasAnyPermission(item.permissions)) return acc
-      if (item.feature && !hasFeature(item.feature)) {
+      if ((item.feature && !hasFeature(item.feature))
+        || (item.anyFeature && !item.anyFeature.some(hasFeature))) {
         if (item.lockedWhenUnlicensed) acc.push(lockedLink(item))
         return acc
       }
