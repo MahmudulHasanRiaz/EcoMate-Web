@@ -149,7 +149,7 @@ function ClockSkeleton() {
     <div
       aria-hidden='true'
       data-clock-skeleton
-      className='h-9 w-[7rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
+      className='h-9 w-[8rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
     />
   )
 }
@@ -218,14 +218,14 @@ function ClockBody() {
           type='button'
           aria-label='Attendance clock'
           className={cn(
-            'group inline-flex h-9 w-[7rem] shrink-0 items-center justify-center gap-1.5 rounded-[4px] px-2 text-xs',
+            'group inline-flex h-9 w-auto min-w-[8rem] shrink-0 flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] px-2.5 text-xs leading-none',
             'border transition-colors duration-150',
             STATE_TONE[state],
             'hover:brightness-[0.98] dark:hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50'
           )}
         >
           <Clock className='size-3.5 shrink-0 opacity-70' />
-          <span className='font-semibold tabular-nums'>{clock}</span>
+          <span className='whitespace-nowrap font-semibold tabular-nums'>{clock}</span>
           <span aria-hidden='true' className='h-3 w-px bg-current opacity-20' />
           {state === 'working' || state === 'on_break' ? (
             <span className='relative flex size-2 shrink-0 items-center justify-center'>
@@ -245,7 +245,7 @@ function ClockBody() {
           ) : (
             <span className={cn('size-1.5 shrink-0 rounded-full', STATE_DOT[state])} />
           )}
-          <span className='font-semibold'>{STATE_SHORT_LABEL[state]}</span>
+          <span className='whitespace-nowrap font-semibold'>{STATE_SHORT_LABEL[state]}</span>
         </button>
       </PopoverTrigger>
 

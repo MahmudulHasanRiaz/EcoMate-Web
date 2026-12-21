@@ -52,8 +52,8 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
       {...props}
     >
       <div className='relative flex h-full min-w-0 flex-nowrap items-center gap-2 px-3 sm:gap-3 sm:px-4 [&>*]:min-w-0'>
-        <SidebarTrigger className='size-8' />
-        <Separator orientation='vertical' className='hidden h-5 shrink-0 min-[420px]:block' />
+        <SidebarTrigger className='size-9 shrink-0' />
+        <Separator orientation='vertical' className='hidden h-5 shrink-0 md:block' />
         {/* Page-supplied header content is marked "chrome already provided" so
             a screen that still renders its own ThemeSwitch/ProfileDropdown
             collapses to nothing instead of duplicating them. The header's own
@@ -76,7 +76,7 @@ export function Header({ className, fixed, children, ...props }: HeaderProps) {
             <div
               aria-hidden='true'
               data-clock-slot-skeleton
-              className='h-9 w-[7rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
+              className='h-9 w-[8rem] shrink-0 animate-pulse rounded-[4px] border border-border/50 bg-muted/40'
             />
           )}
           {showAccountInHeader && <NavUser variant='header' />}

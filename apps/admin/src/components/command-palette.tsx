@@ -129,8 +129,17 @@ export function CommandPalette() {
   const showApiSection = trimmedQuery.length >= 2 && !isLoading && !error
 
   return (
-    <CommandDialog modal shouldFilter={false} open={open} onOpenChange={setOpen}>
+    <CommandDialog
+      modal
+      shouldFilter={false}
+      open={open}
+      onOpenChange={setOpen}
+      // Mobile: top-anchored full-width sheet (keyboard rises below it,
+      // results stay visible); desktop keeps the centered palette.
+      className='max-md:top-3 max-md:max-w-[calc(100%-1.5rem)] max-md:translate-y-0'
+    >
       <CommandInput
+        autoFocus
         placeholder={mode === 'search' ? 'Search orders, products, customers...' : 'Type a command or search...'}
         value={query}
         onValueChange={search}
